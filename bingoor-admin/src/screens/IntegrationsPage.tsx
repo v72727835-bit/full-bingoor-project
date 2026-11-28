@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { fetchIntegrations, IntegrationsView, saveIntegrations, testRazorpayKeys, testRazorpayx, testShiprocket } from '../api/admin';
+import { fetchIntegrations, IntegrationsView, saveIntegrations, testRazorpayKeys, testRazorpayx, testRoadDistance, testShiprocket } from '../api/admin';
 import { getErrorMessage } from '../api/client';
 import { Badge, Button, CenterSpinner, ErrorBanner, Field } from '../components/ui';
 
@@ -358,6 +358,12 @@ export default function IntegrationsPage() {
           >
             {busy === 'maps' ? 'Saving…' : 'Save Google Maps'}
           </Button>
+          <Button variant="secondary" disabled={busy === 'test'} onClick={() => test(testRoadDistance)}>
+            {busy === 'test' ? 'Checking…' : 'Check road distance (km)'}
+          </Button>
+        </div>
+        <div className="page-subtitle" style={{ marginTop: 10 }}>
+          Kilometres everywhere (nearest warehouse, delivery time and fee, rider pay) are worked out like the rider&apos;s <b>Navigate to customer</b> map: Google&apos;s routes, the shortest of them, from the warehouse to the customer. For that the server also needs this key with the <b>Directions API</b> turned on and allowed from the server. Press <b>Check road distance</b> to see whether Google is answering.
         </div>
       </div>
     </>

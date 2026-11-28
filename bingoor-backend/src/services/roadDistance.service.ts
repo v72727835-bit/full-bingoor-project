@@ -1,4 +1,6 @@
+import mongoose from 'mongoose';
 import { env } from '../config/env';
+import { getIntegrations } from './integrations.service';
 import { haversineKm } from '../utils/helpers';
 
 /**
@@ -6,8 +8,10 @@ import { haversineKm } from '../utils/helpers';
  * merely the quickest road. Delivery time, delivery fees, the rider's pay and the route the rider is sent on
  * all go by this one route, so every screen shows the same kilometres.
  *
- * Roads come from Google Directions when a server key is set (GOOGLE_DIRECTIONS_API_KEY), otherwise from an
- * OSRM routing server (OpenStreetMap). Each is asked for its alternative routes and the shortest by distance is
+ * Roads come from Google Directions, exactly like the rider's "Navigate to customer" map (Google's routes, the
+ * shortest of them, from the warehouse / rider TO the customer), using GOOGLE_DIRECTIONS_API_KEY or else the Google
+ * Maps key saved in the admin panel. If Google refuses the key (e.g. it only works on the website), an OSRM routing
+ * server (OpenStreetMap) is used instead and the admin panel says why. Each is asked for its alternative routes and the shortest by distance is
  * used. When nothing can answer, the straight line plus a road allowance is used, marked `road: false`, and the
  * real road is asked for again on the next request.
  */
@@ -35,7 +39,17 @@ export interface RoadRoute extends RoadLeg {
 const routeCache = new Map<string, { value: RoadRoute; until: number }>();
 let downUntil = 0;
 let googleDownUntil = 0;
+/** What the last Google call said, for the admin panel's "Road distance" check. */
+let googleStatus: { at: Date; status: string; message?: string } | null = null;
+export const roadProviderStatus = () => googleStatus;
 export const clearRoadCache = () => { routeCache.clear(); downUntil = 0; googleDownUntil = 0; };
+
+/** The Google key: a server key if one is set, else the Maps key the admin saved (the same one the maps use). */
+async function googleKey(): Promise<string | undefined> {
+  if (process.env.GOOGLE_DIRECTIONS_API_KEY) return process.env.GOOGLE_DIRECTIONS_API_KEY;
+  if (mongoose.connection.readyState !== 1) return undefined;
+  try { return (await getIntegrations()).googleMapsApiKey; } catch { return undefined; }
+}
 
 function remember(k: string, value: RoadRoute, ttl: number) {
   if (routeCache.size >= MAX_ENTRIES) routeCache.delete(routeCache.keys().next().value as string);
@@ -77,12 +91,14 @@ export function waypointsAlong(points: [number, number][], count: number): Pt[] 
 
 /** Google Directions with alternatives: the shortest by distance. Null when it cannot answer. */
 async function googleShortest(from: Pt, to: Pt): Promise<{ km: number; points: [number, number][] } | null> {
-  const apiKey = process.env.GOOGLE_DIRECTIONS_API_KEY;
-  if (!apiKey || Date.now() < googleDownUntil) return null;
+  if (Date.now() < googleDownUntil) return null;
+  const apiKey = await googleKey();
+  if (!apiKey) return null;
   try {
     const url = `https://maps.googleapis.com/maps/api/directions/json?origin=${from.lat},${from.lng}&destination=${to.lat},${to.lng}&mode=driving&alternatives=true&key=${encodeURIComponent(apiKey)}`;
     const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
     const json = res.ok ? await res.json() : null;
+    googleStatus = { at: new Date(), status: String(json?.status ?? `HTTP ${res.status}`), message: json?.error_message };
     if (json?.status === 'OK' && Array.isArray(json.routes) && json.routes.length) {
       const best = [...json.routes].sort((a: any, b: any) => (a.legs?.[0]?.distance?.value ?? Infinity) - (b.legs?.[0]?.distance?.value ?? Infinity))[0];
       const meters = best?.legs?.[0]?.distance?.value;
@@ -129,6 +145,22 @@ export async function roadRoute(from: Pt, to: Pt): Promise<RoadRoute> {
   // Only when the service answered "no road there" is the estimate remembered; a service that is down is retried.
   if (found === null) remember(k, value, NO_ROAD_TTL_MS);
   return value;
+}
+
+/** Shortest-road km from each place in `froms` TO one place (e.g. every warehouse to the customer). Never throws. */
+export async function roadLegsTo(froms: Pt[], to: Pt): Promise<RoadLeg[]> {
+  if (straightMode()) return froms.map((f) => straight(f, to));
+  return Promise.all(froms.map(async (f) => { const r = await roadRoute(f, to); return { km: r.km, road: r.road }; }));
+}
+
+/** Admin "Road distance" check: asks Google now (ignoring any pause) and says which service answered and why. */
+export async function testRoadDistance(from: Pt, to: Pt) {
+  googleDownUntil = 0;
+  routeCache.delete(key(from, to));
+  const hasKey = !!(await googleKey());
+  const google = hasKey ? await googleShortest(from, to) : null;
+  const r = google ? { km: google.km, road: true } : await roadRoute(from, to);
+  return { provider: google ? 'google' : r.road ? 'osrm' : 'estimate', km: r.km, googleKey: hasKey, google: googleStatus };
 }
 
 /** Shortest-road km from `from` to each place in `tos`. Never throws. */

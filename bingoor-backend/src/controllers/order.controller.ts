@@ -58,7 +58,7 @@ async function distanceTo(
 ): Promise<{ km: number; road: boolean } | null> {
   const c = shop.location?.coordinates;
   if (!c || c.length < 2 || !to?.lat || !to?.lng) return null;
-  const [leg] = await roadLegs({ lat: to.lat, lng: to.lng }, [{ lat: c[1], lng: c[0] }]);
+  const [leg] = await roadLegs({ lat: c[1], lng: c[0] }, [{ lat: to.lat, lng: to.lng }]); // warehouse -> customer
   return leg;
 }
 

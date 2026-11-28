@@ -138,7 +138,7 @@ async function quoteFor(groups: ResolvedGroup[], point: { lat: number; lng: numb
     const subtotal = g.lines.reduce((s, l) => (lineIssue(g, l) ? s : s + l.product.price * l.quantity), 0);
     const c = g.shop.location?.coordinates;
     // Road km, as a rider drives it.
-    const km = point && c ? await roadKm(point, { lat: c[1], lng: c[0] }) : null;
+    const km = point && c ? await roadKm({ lat: c[1], lng: c[0] }, point) : null;
     return { subtotal, distanceKm: km };
   }));
   const q = quoteCart(settings, { groups: legs, slot });

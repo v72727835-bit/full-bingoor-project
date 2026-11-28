@@ -13,7 +13,7 @@ import { asyncHandler } from '../utils/asyncHandler';
 import { escapeRegex, idOrSlugFilter } from '../utils/helpers';
 import { ok, pageMeta } from '../utils/response';
 import { haversineKm } from '../utils/helpers';
-import { ROAD_FACTOR, roadLegs, roadRoute, RoadLeg } from '../services/roadDistance.service';
+import { ROAD_FACTOR, roadLegsTo, roadRoute, RoadLeg } from '../services/roadDistance.service';
 import { cachedSettings, loadSettings, productRules } from '../services/settings.service';
 import { mapLimit } from '../utils/mapLimit';
 
@@ -163,7 +163,8 @@ async function shopsServing(lat: number, lng: number) {
   const measure = async (batch: typeof list) => {
     const todo = batch.filter((sh) => !measured.has(String(sh._id)));
     if (!todo.length) return;
-    const legs = await roadLegs(here, todo.map((sh) => ({ lat: sh.lat!, lng: sh.lng! })));
+    // From each warehouse TO the customer, the way a rider drives it.
+    const legs = await roadLegsTo(todo.map((sh) => ({ lat: sh.lat!, lng: sh.lng! })), here);
     todo.forEach((sh, i) => measured.set(String(sh._id), legs[i]));
   };
   const best = (onlyOpen: boolean) => Math.min(Infinity, ...list.filter((sh) => (!onlyOpen || sh.isOpen) && measured.has(String(sh._id))).map((sh) => measured.get(String(sh._id))!.km));
@@ -284,7 +285,7 @@ export const coverage = asyncHandler(async (req, res) => {
     nearest: {
       distanceKm, road: sh.road, lat: sh.lat, lng: sh.lng, isOpen: sh.isOpen, deliveryDays: q.days, deliveryText,
       // The road to draw on the map, as [lat, lng] points (only when asked for; never a straight line).
-      ...(route === '1' || route === 'true' ? { route: (await roadRoute({ lat, lng }, { lat: sh.lat!, lng: sh.lng! })).points } : {}),
+      ...(route === '1' || route === 'true' ? { route: (await roadRoute({ lat: sh.lat!, lng: sh.lng! }, { lat, lng })).points } : {}),
     },
   });
 });

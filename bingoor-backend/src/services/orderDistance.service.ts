@@ -5,7 +5,7 @@ import { roadLegs } from './roadDistance.service';
 
 
 /** Marks a saved km as the shortest road route (version 1 = a straight line, unmarked/road-fastest = measured again). */
-export const ROUTE_VERSION = 2;
+export const ROUTE_VERSION = 3; // 3 = Google-first shortest route, warehouse -> customer
 
 /**
  * The km of an order, BY ROAD, from the warehouse to the delivery pin. Orders placed while distances were
@@ -21,7 +21,7 @@ export async function ensureRoadKm(orderId: Types.ObjectId | string): Promise<nu
   const shop = await Shop.findById(order.shop).select('location').lean();
   const c = shop?.location?.coordinates;
   if (!dest?.lat || !dest?.lng || !c || c.length < 2) return order.distanceKm ?? null;
-  const [leg] = await roadLegs({ lat: dest.lat, lng: dest.lng }, [{ lat: c[1], lng: c[0] }]);
+  const [leg] = await roadLegs({ lat: c[1], lng: c[0] }, [{ lat: dest.lat, lng: dest.lng }]); // warehouse -> customer
   if (leg.road) await Order.updateOne({ _id: order._id }, { $set: { distanceKm: leg.km, distanceRoad: true, distanceV: ROUTE_VERSION } });
   return leg.km;
 }

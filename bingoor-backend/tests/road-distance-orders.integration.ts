@@ -65,7 +65,7 @@ test('old straight-line orders are corrected to road km, and the customer sees r
     mock.restoreAll();
     let calls = 0;
     mock.method(globalThis, 'fetch', async (url: any, options: any) => { if (String(url).startsWith('https://router.project-osrm.org/')) { calls++; throw new Error('should not be asked'); } return originalFetch(url, options); });
-    const newId = await mk({ distanceKm: 12.3, distanceRoad: true, distanceV: 2 });
+    const newId = await mk({ distanceKm: 12.3, distanceRoad: true, distanceV: 3 });
     assert.equal((await ridersForOrder(String(newId))).distanceKm, 12.3);
     assert.equal(calls, 0);
 
@@ -78,7 +78,7 @@ test('old straight-line orders are corrected to road km, and the customer sees r
     });
     const quickest = await mk({ distanceKm: 20.8, distanceRoad: true });
     assert.equal((await ridersForOrder(String(quickest))).distanceKm, 17.3, 'the shortest road, not the quickest');
-    assert.equal((await Order.findById(quickest).lean() as any)?.distanceV, 2);
+    assert.equal((await Order.findById(quickest).lean() as any)?.distanceV, 3);
 
     // 4. The customer's live km to the door is the road from the rider's position.
     mock.restoreAll();

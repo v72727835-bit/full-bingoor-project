@@ -4,7 +4,7 @@ import { Cart } from '../models/Cart';
 import { IProduct, Product } from '../models/Product';
 import { IShop } from '../models/Shop';
 import { round2 } from '../utils/helpers';
-import { roadLegs } from './roadDistance.service';
+import { roadLegsTo } from './roadDistance.service';
 import { User } from '../models/User';
 import { pointsTarget } from './pricing.service';
 import { loadSettings, productRules } from './settings.service';
@@ -167,7 +167,7 @@ export async function basketKm(groups: ResolvedGroup[], point?: { lat?: number; 
     .filter((c): c is [number, number] => !!c && c.length >= 2)
     .map((c) => ({ lat: c[1], lng: c[0] }));
   if (!places.length) return null;
-  const legs = await roadLegs({ lat: point.lat, lng: point.lng }, places);
+  const legs = await roadLegsTo(places, { lat: point.lat, lng: point.lng }); // each warehouse -> the customer
   return Math.max(...legs.map((l) => l.km));
 }
 

@@ -1,7 +1,7 @@
 import './env';
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, mock, test } from 'node:test';
-import { clearRoadCache, decodePolyline, ROAD_FACTOR, roadKm, roadLegs, roadRoute, waypointsAlong } from '../src/services/roadDistance.service';
+import { clearRoadCache, decodePolyline, ROAD_FACTOR, roadKm, roadLegs, roadLegsTo, roadRoute, testRoadDistance, waypointsAlong } from '../src/services/roadDistance.service';
 import { haversineKm } from '../src/utils/helpers';
 
 /* Distances are by the SHORTEST ROAD route (as a map app lists its alternatives), never a straight line. */
@@ -117,4 +117,30 @@ test('waypointsAlong picks a few points along the road so a map app follows the 
   assert.deepEqual(w.map((p) => p.lat), [26.03, 26.05, 26.08], 'evenly spaced along the road');
   assert.deepEqual(waypointsAlong(pts.slice(0, 2), 3), [], 'a two-point road needs none');
   assert.deepEqual(decodePolyline('_p~iF~ps|U_ulLnnqC_mqNvxq`@')[0], [38.5, -120.2]);
+});
+
+test('roadLegsTo measures from each warehouse TO the customer (the direction a rider drives)', async () => {
+  reply = (url) => osrm(url.includes('/75.8,26.9;') ? 9000 : 12000)();
+  const legs = await roadLegsTo([B, C], A); // two warehouses -> the customer at A
+  assert.deepEqual(legs.map((l) => l.km), [9, 12]);
+  assert.ok(urls.every((u) => /;75\.773166,26\.814162\?/.test(u)), 'every trip ends at the customer');
+});
+
+test('the admin check says which service answered and what Google said', async () => {
+  process.env.GOOGLE_DIRECTIONS_API_KEY = 'web-only-key';
+  reply = (url) => (url.startsWith('https://maps.googleapis.com')
+    ? new Response(JSON.stringify({ status: 'REQUEST_DENIED', error_message: 'API keys with referer restrictions cannot be used with this API.' }), { status: 200 })
+    : osrm(9400)());
+  const r = await testRoadDistance(A, B);
+  assert.equal(r.provider, 'osrm');
+  assert.equal(r.km, 9.4);
+  assert.equal(r.googleKey, true);
+  assert.equal(r.google?.status, 'REQUEST_DENIED');
+  assert.match(String(r.google?.message), /referer restrictions/);
+  reply = (url) => (url.startsWith('https://maps.googleapis.com')
+    ? new Response(JSON.stringify({ status: 'OK', routes: [{ legs: [{ distance: { value: 9100 } }], overview_polyline: { points: '_p~iF~ps|U_ulLnnqC' } }] }), { status: 200 })
+    : osrm(9400)());
+  const ok = await testRoadDistance(A, B);
+  assert.equal(ok.provider, 'google');
+  assert.equal(ok.km, 9.1);
 });

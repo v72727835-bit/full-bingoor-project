@@ -57,9 +57,10 @@ test('nearest warehouse, delivery time, fee and rider pay all go by road km, not
       if (!u.startsWith('https://router.project-osrm.org/')) return originalFetch(url, options);
       osrmCalls++;
       const coords = (u.split('/driving/')[1].split('?')[0]).split(';').map((c) => c.split(',').map(Number)); // [lng, lat]
-      if (u.includes('/table/')) return new Response(JSON.stringify({ code: 'Ok', distances: [[0, ...coords.slice(1).map(([lng, lat]) => roadFor(lng, lat))]] }), { status: 200 });
-      const [dlng, dlat] = coords[1];
-      return new Response(JSON.stringify({ code: 'Ok', routes: [{ distance: roadFor(dlng, dlat), geometry: { coordinates: [coords[0], [coords[0][0] + 0.01, coords[0][1] + 0.02], coords[1]] } }] }), { status: 200 });
+      // Trips start at the warehouse and end at the customer, like navigating to the customer.
+      assert.ok(Math.abs(coords[1][1] - P.lat) < 0.01 && Math.abs(coords[1][0] - P.lng) < 0.01, 'the route ends at the customer');
+      const [olng, olat] = coords[0];
+      return new Response(JSON.stringify({ code: 'Ok', routes: [{ distance: roadFor(olng, olat), geometry: { coordinates: [coords[0], [coords[0][0] + 0.01, coords[0][1] + 0.02], coords[1]] } }] }), { status: 200 });
     });
     const auth = { authorization: `Bearer ${signAccessToken(String(customer._id), 'customer')}` };
     const get = async (path: string) => ({ ...(await (await originalFetch(base + path, { headers: auth })).json() as any) });

@@ -1,3 +1,5 @@
+import { Shop } from '../models/Shop';
+import { testRoadDistance } from '../services/roadDistance.service';
 import crypto from 'crypto';
 import { FilterQuery, Types } from 'mongoose';
 import { AdminAlert } from '../models/AdminAlert';
@@ -690,3 +692,21 @@ export const listMediaPublic = (kind: 'photo' | 'video') =>
     const items = await MediaItem.find({ kind, isActive: true }).sort({ sortOrder: 1, createdAt: -1 }).limit(200).lean();
     ok(res, items.map(presentMedia));
   });
+
+/**
+ * "Road distance" check: is the server getting kilometres from Google (the same as the rider's "Navigate to customer"
+ * map), or from the OpenStreetMap fallback, and if Google refused, why. Uses the first warehouse and a point near it.
+ */
+export const testRoadDistanceAdmin = asyncHandler(async (_req, res) => {
+  const shop = await Shop.findOne({ isActive: true, 'location.coordinates.0': { $ne: 0 } }).select('name location').lean();
+  const c = shop?.location?.coordinates;
+  const from = c ? { lat: c[1], lng: c[0] } : { lat: 26.8142, lng: 75.7732 };
+  const to = { lat: from.lat + 0.02, lng: from.lng + 0.01 };
+  const r = await testRoadDistance(from, to);
+  const message = r.provider === 'google'
+    ? `Google answered: ${r.km} km (from ${shop?.name ?? 'a test point'}). Every km on the website, the apps and the rider's pay now matches "Navigate to customer".`
+    : !r.googleKey
+      ? `No Google key is saved, so km come from OpenStreetMap (${r.km} km). Save the Google Maps key above.`
+      : `Google refused the key (${r.google?.status}${r.google?.message ? `: ${r.google.message}` : ''}), so km come from OpenStreetMap (${r.km} km) and can differ from Google Maps. Fix: in Google Cloud turn on the Directions API for this key, and allow it to be used from your server (the website-only restriction blocks the server).`;
+  ok(res, { ...r, message });
+});

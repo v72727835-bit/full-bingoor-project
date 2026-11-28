@@ -483,6 +483,8 @@ export const saveIntegrations = async (body: Record<string, unknown>): Promise<I
   (await api.put('/admin/integrations', body)).data.data;
 export const testRazorpayKeys = async (): Promise<string> => (await api.post('/admin/integrations/razorpay/test')).data.data.message;
 
+export const testRoadDistance = async (): Promise<string> => (await api.post('/admin/integrations/road/test', {}, { timeout: 30000 })).data.data.message;
+
 export const testShiprocket = async (): Promise<string> => {
   const d = (await api.post('/admin/integrations/shiprocket/test')).data.data as { pickupLocations: string[] };
   const list = d.pickupLocations.length ? d.pickupLocations.join(', ') : 'none set up yet';
