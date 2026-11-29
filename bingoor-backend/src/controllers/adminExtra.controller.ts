@@ -699,7 +699,8 @@ export const listMediaPublic = (kind: 'photo' | 'video') =>
 
 /**
  * "Road distance" check: is the server getting kilometres from Google (the same as the rider's "Navigate to customer"
- * map), or from the OpenStreetMap fallback, and if Google refused, why. Uses the first warehouse and a point near it.
+ * map), from the Mapbox backup, or only from a straight-line estimate — and if Google refused, why. Uses the first
+ * warehouse and a point near it.
  */
 export const testRoadDistanceAdmin = asyncHandler(async (_req, res) => {
   const shop = await Shop.findOne({ isActive: true, 'location.coordinates.0': { $ne: 0 } }).select('name location').lean();
@@ -707,12 +708,11 @@ export const testRoadDistanceAdmin = asyncHandler(async (_req, res) => {
   const from = c ? { lat: c[1], lng: c[0] } : { lat: 26.8142, lng: 75.7732 };
   const to = { lat: from.lat + 0.02, lng: from.lng + 0.01 };
   const r = await testRoadDistance(from, to);
-  const message = r.provider === 'mapbox'
-    ? `Mapbox answered: ${r.km} km (from ${shop?.name ?? 'a test point'}). Every km on the website, the apps and the rider's pay now matches the rider's in-app navigation exactly.`
-    : r.provider === 'google'
-      ? `Google answered: ${r.km} km. (Save the Mapbox token above to match the rider's in-app navigation exactly.)`
-      : !(r as { mapboxToken?: boolean }).mapboxToken
-        ? `No Mapbox token is saved, so km come from OpenStreetMap (${r.km} km) and can differ a little from the navigation. Paste the Mapbox token above and press this again.`
-        : `The Mapbox token did not work, so km come from OpenStreetMap (${r.km} km). Check that the token is the public token (pk…) from your Mapbox account.`;
+  const googleMsg = r.google?.message ? ` (Google said: ${r.google.message})` : '';
+  const message = r.provider === 'google'
+    ? `Google answered: ${r.km} km (from ${shop?.name ?? 'a test point'}). Every km on the website, the apps and the rider's pay now comes from Google and matches the rider's "Navigate to customer" route.`
+    : !r.googleKey
+      ? `No Google Maps key is saved, so km are only a straight-line estimate (${r.km} km) and can be wrong. Save the Google Maps key above (with the Directions API enabled and usable from a server) and press this again.`
+      : `The Google key did not work, so km are only a straight-line estimate (${r.km} km) and can be wrong.${googleMsg} Enable the Directions API on the key and remove its website (HTTP referrer) restriction so it works from the server, then press this again.`;
   ok(res, { ...r, message });
 });

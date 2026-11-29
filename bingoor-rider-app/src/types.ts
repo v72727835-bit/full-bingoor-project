@@ -119,6 +119,10 @@ export interface RiderOrder {
   /** 9-15 km: shown in red so the rider knows it is a longer run. */
   redOrder?: boolean;
   longDistance?: boolean;
+  /** Road km from the NEAREST WAREHOUSE to the customer (the same number the customer saw and the rider is paid on). */
+  distanceKm?: number;
+  /** True when distanceKm is a real road route (Google); false when it is only a straight-line estimate. */
+  distanceRoad?: boolean;
   items: { name: string; quantity: number; price?: number; lineTotal: number }[];
   deliveredAt?: string;
   address: { name: string; phone: string; line1: string; line2?: string; landmark?: string; city: string; state: string; pincode: string; location?: { lat: number; lng: number } };

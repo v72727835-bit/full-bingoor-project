@@ -296,7 +296,14 @@ function OrderCard({ order, saving, riderLocation, onAccept, onDeliver, onCancel
   // The distance is not shown before the order is accepted: riders were
   // cherry-picking the short runs and leaving the far ones for nobody.
   const accepted = !isNew(order);
-  const roadKm = useRoadKm(accepted, riderLocation, order.address.location);
+  // The km shown (and the rider is paid on) is ALWAYS nearest-warehouse -> customer, the same number the
+  // customer saw before ordering - never the rider's own current location. For old orders with no stored
+  // distance yet, fall back to a live warehouse -> customer measure.
+  const warehouse = order.shop?.location?.coordinates
+    ? { latitude: order.shop.location.coordinates[1], longitude: order.shop.location.coordinates[0] }
+    : null;
+  const liveKm = useRoadKm(accepted && order.distanceKm == null, warehouse, order.address.location);
+  const roadKm = order.distanceKm != null ? { km: order.distanceKm, road: order.distanceRoad ?? true } : liveKm;
 
   const slotText = order.deliveryDays ? `${order.deliveryDays} day${order.deliveryDays > 1 ? 's' : ''} delivery` : order.slot === 'twoHour' ? 'Within 2 hours' : order.slot === 'nextDay' ? 'Next day delivery' : 'Deliver in 19 minutes';
   // Date and time, so an order from another day is never mistaken for today's.
@@ -324,7 +331,7 @@ function OrderCard({ order, saving, riderLocation, onAccept, onDeliver, onCancel
         <Text style={[styles.payText, { color: order.paymentMethod === 'cod' ? '#B45309' : colors.success }]}>{order.paymentMethod === 'cod' ? `Cash on delivery · collect ${money(order.total)}` : 'Paid online · nothing to collect'}</Text>
       </View>
     </View>
-    {roadKm ? <Text style={styles.items}>{roadKm.road ? `${roadKm.km.toFixed(1)} km by road` : `about ${roadKm.km.toFixed(1)} km by road`}</Text> : null}
+    {roadKm ? <Text style={styles.items}>{roadKm.road ? `${roadKm.km.toFixed(1)} km by road (warehouse → customer)` : `about ${roadKm.km.toFixed(1)} km by road (warehouse → customer)`}</Text> : null}
     {isNew(order) ? <View>
       <Button title={saving ? 'Accepting...' : 'Accept order'} onPress={onAccept} loading={saving} style={{ marginTop: 14 }} />
       {order.status !== 'ready_for_pickup' ? <Text style={styles.packNote}>The warehouse is packing it - accept now and pick it up when it is ready.</Text> : null}

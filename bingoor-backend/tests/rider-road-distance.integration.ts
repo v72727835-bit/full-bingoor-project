@@ -21,15 +21,18 @@ test('the rider gets the road km from their position to the customer, not the st
   const base = `http://127.0.0.1:${(server.address() as { port: number }).port}/api/v1`;
   const originalFetch = globalThis.fetch;
   process.env.ROAD_DISTANCE_MODE = 'road';
+  process.env.GOOGLE_DIRECTIONS_API_KEY = 'test-key'; // Google is the only road provider.
   clearRoadCache();
+  // A real Google encoded polyline: decodes to 3 points, so there is a road to draw.
+  const POLY = '_p~iF~ps|U_ulLnnqC_mqNvxq`@';
   try {
     const rider = await User.create({ name: 'Rider', phone: '9000000001', password: 'test-password', role: 'rider' });
     const customer = await User.create({ name: 'Cust', phone: '9000000002', password: 'test-password', role: 'customer' });
     const from = { lat: 26.85, lng: 75.80 }; // the rider now
     const to = { lat: 26.96, lng: 75.86 }; // the customer: about 14 km straight
     mock.method(globalThis, 'fetch', async (url: any, options: any) => {
-      if (!String(url).startsWith('https://router.project-osrm.org/')) return originalFetch(url, options);
-      return new Response(JSON.stringify({ code: 'Ok', routes: [{ distance: 20000, geometry: { coordinates: [[75.8, 26.8], [75.9, 26.9]] } }] }), { status: 200 }); // the road is 20 km
+      if (!String(url).startsWith('https://maps.googleapis.com/')) return originalFetch(url, options);
+      return new Response(JSON.stringify({ status: 'OK', routes: [{ legs: [{ distance: { value: 20000 } }], overview_polyline: { points: POLY } }] }), { status: 200 }); // the road is 20 km
     });
     const call = async (who: { _id: unknown; role: string }, q: string) => {
       const r = await originalFetch(`${base}/rider/road-distance?${q}`, { headers: { Authorization: `Bearer ${signAccessToken(String(who._id), who.role)}` } });
@@ -61,7 +64,7 @@ test('the rider gets the road km from their position to the customer, not the st
     clearRoadCache();
     mock.restoreAll();
     mock.method(globalThis, 'fetch', async (url: any, options: any) => {
-      if (!String(url).startsWith('https://router.project-osrm.org/')) return originalFetch(url, options);
+      if (!String(url).startsWith('https://maps.googleapis.com/')) return originalFetch(url, options);
       throw new Error('down');
     });
     const est = await call(rider, q);
@@ -69,6 +72,7 @@ test('the rider gets the road km from their position to the customer, not the st
     assert.ok(est.body.data.km > straight, 'an estimate is longer than the straight line');
   } finally {
     process.env.ROAD_DISTANCE_MODE = 'straight';
+    delete process.env.GOOGLE_DIRECTIONS_API_KEY;
     mock.restoreAll();
     server.close();
     await mongoose.disconnect();

@@ -29,7 +29,10 @@ test('nearest warehouse, delivery time, fee and rider pay all go by road km, not
   const base = `http://127.0.0.1:${(server.address() as { port: number }).port}/api/v1`;
   const originalFetch = globalThis.fetch;
   process.env.ROAD_DISTANCE_MODE = 'road';
+  process.env.GOOGLE_DIRECTIONS_API_KEY = 'test-key'; // Google is the only road provider.
   clearRoadCache();
+  // A real Google encoded polyline: decodes to 3 points, so there is a road to draw.
+  const POLY = '_p~iF~ps|U_ulLnnqC_mqNvxq`@';
   try {
     const P = { lat: 26.85, lng: 75.80 }; // the customer
     const S1 = { lat: P.lat + 4 / 111, lng: P.lng }; // 4 km away in a straight line, but across a river: the road is long
@@ -51,16 +54,17 @@ test('nearest warehouse, delivery time, fee and rider pay all go by road km, not
     // The roads (metres): S1 is far by road, S2 is near. Mutable so each scenario sets its own.
     const roads: Record<string, number> = {};
     const roadFor = (lng: number, lat: number) => (Math.abs(lat - S1.lat) < 1e-4 && Math.abs(lng - S1.lng) < 1e-4 ? roads.s1 : roads.s2);
-    let osrmCalls = 0;
+    let osrmCalls = 0; // now counts Google Directions calls
     mock.method(globalThis, 'fetch', async (url: any, options: any) => {
       const u = String(url);
-      if (!u.startsWith('https://router.project-osrm.org/')) return originalFetch(url, options);
+      if (!u.startsWith('https://maps.googleapis.com/')) return originalFetch(url, options);
       osrmCalls++;
-      const coords = (u.split('/driving/')[1].split('?')[0]).split(';').map((c) => c.split(',').map(Number)); // [lng, lat]
+      const q = new URL(u).searchParams;
+      const [olat, olng] = (q.get('origin') ?? '').split(',').map(Number); // warehouse
+      const [dlat, dlng] = (q.get('destination') ?? '').split(',').map(Number); // customer
       // Trips start at the warehouse and end at the customer, like navigating to the customer.
-      assert.ok(Math.abs(coords[1][1] - P.lat) < 0.01 && Math.abs(coords[1][0] - P.lng) < 0.01, 'the route ends at the customer');
-      const [olng, olat] = coords[0];
-      return new Response(JSON.stringify({ code: 'Ok', routes: [{ distance: roadFor(olng, olat), geometry: { coordinates: [coords[0], [coords[0][0] + 0.01, coords[0][1] + 0.02], coords[1]] } }] }), { status: 200 });
+      assert.ok(Math.abs(dlat - P.lat) < 0.01 && Math.abs(dlng - P.lng) < 0.01, 'the route ends at the customer');
+      return new Response(JSON.stringify({ status: 'OK', routes: [{ legs: [{ distance: { value: roadFor(olng, olat) } }], overview_polyline: { points: POLY } }] }), { status: 200 });
     });
     const auth = { authorization: `Bearer ${signAccessToken(String(customer._id), 'customer')}` };
     const get = async (path: string) => ({ ...(await (await originalFetch(base + path, { headers: auth })).json() as any) });
@@ -116,6 +120,7 @@ test('nearest warehouse, delivery time, fee and rider pay all go by road km, not
     void shop1;
   } finally {
     process.env.ROAD_DISTANCE_MODE = 'straight';
+    delete process.env.GOOGLE_DIRECTIONS_API_KEY;
     mock.restoreAll();
     server.close();
     await mongoose.disconnect();
