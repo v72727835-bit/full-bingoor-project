@@ -144,3 +144,22 @@ test('the admin check says which service answered and what Google said', async (
   assert.equal(ok.provider, 'google');
   assert.equal(ok.km, 9.1);
 });
+
+test('Mapbox is used first (so the km match the rider navigation), then Google, then OSRM', async () => {
+  process.env.MAPBOX_TOKEN = 'pk.test';
+  const mapbox = () => new Response(JSON.stringify({ code: 'Ok', routes: [{ distance: 20000, geometry: { coordinates: [[75.77, 26.81], [75.8, 26.9]] } }, { distance: 16200, geometry: { coordinates: [[75.77, 26.81], [75.8, 26.9]] } }] }), { status: 200 });
+  reply = (url) => (url.startsWith('https://api.mapbox.com/directions') ? mapbox() : osrm(99999)());
+  const r = await roadRoute(A, B);
+  assert.equal(r.km, 16.2, 'the shortest of Mapbox routes, not OSRM');
+  assert.match(urls[0], /^https:\/\/api\.mapbox\.com\/directions\/v5\/mapbox\/driving\/75\.773166,26\.814162;75\.8,26\.9\?/);
+  const t = await testRoadDistance(A, B);
+  assert.equal(t.provider, 'mapbox');
+  // A bad token (401): falls back to OSRM, and is not hammered.
+  clearRoadCache();
+  reply = (url) => (url.startsWith('https://api.mapbox.com/directions') ? new Response('{}', { status: 401 }) : osrm(18000)());
+  assert.equal((await roadLegs(A, [B]))[0].km, 18);
+  const before = urls.filter((u) => u.includes('api.mapbox.com')).length;
+  await roadLegs(A, [C]);
+  assert.equal(urls.filter((u) => u.includes('api.mapbox.com')).length, before, 'not asked again after a 401');
+  delete process.env.MAPBOX_TOKEN;
+});

@@ -44,6 +44,34 @@ let googleStatus: { at: Date; status: string; message?: string } | null = null;
 export const roadProviderStatus = () => googleStatus;
 export const clearRoadCache = () => { routeCache.clear(); downUntil = 0; googleDownUntil = 0; };
 
+/** The Mapbox public token the rider's navigation uses, so the km shown match the navigation route exactly. */
+async function mapboxToken(): Promise<string | undefined> {
+  if (process.env.MAPBOX_TOKEN) return process.env.MAPBOX_TOKEN;
+  if (mongoose.connection.readyState !== 1) return undefined;
+  try { return (await getIntegrations()).mapboxToken; } catch { return undefined; }
+}
+
+let mapboxDownUntil = 0;
+/** Mapbox Directions with alternatives: the shortest by distance. Null when it cannot answer. */
+async function mapboxShortest(from: Pt, to: Pt): Promise<{ km: number; points: [number, number][] } | null> {
+  if (Date.now() < mapboxDownUntil) return null;
+  const token = await mapboxToken();
+  if (!token) return null;
+  try {
+    const url = `https://api.mapbox.com/directions/v5/mapbox/driving/${coord(from)};${coord(to)}?alternatives=true&overview=full&geometries=geojson&access_token=${encodeURIComponent(token)}`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    const json = res.ok ? await res.json() : null;
+    if (json?.code === 'Ok' && Array.isArray(json.routes) && json.routes.length) {
+      const best = [...json.routes].sort((a: any, b: any) => (a.distance ?? Infinity) - (b.distance ?? Infinity))[0];
+      if (typeof best?.distance === 'number') return { km: round2(best.distance / 1000), points: (best.geometry?.coordinates ?? []).map(([lng, lat]: number[]) => [lat, lng] as [number, number]) };
+    }
+    if (res.status === 401 || res.status === 403) mapboxDownUntil = Date.now() + GOOGLE_DENIED_FOR_MS;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 /** The Google key: a server key if one is set, else the Maps key the admin saved (the same one the maps use). */
 async function googleKey(): Promise<string | undefined> {
   if (process.env.GOOGLE_DIRECTIONS_API_KEY) return process.env.GOOGLE_DIRECTIONS_API_KEY;
@@ -135,7 +163,8 @@ export async function roadRoute(from: Pt, to: Pt): Promise<RoadRoute> {
   const k = key(from, to);
   const hit = routeCache.get(k);
   if (hit && hit.until > Date.now()) return hit.value;
-  const found = (await googleShortest(from, to)) ?? (await osrmShortest(from, to));
+  // Mapbox first, so the km shown everywhere matches the rider's Mapbox navigation route exactly; then Google, then OSRM.
+  const found = (await mapboxShortest(from, to)) ?? (await googleShortest(from, to)) ?? (await osrmShortest(from, to));
   if (found) {
     const value: RoadRoute = { km: found.km, road: true, points: found.points.length > 1 ? found.points : null };
     remember(k, value, ROAD_TTL_MS);
@@ -157,10 +186,15 @@ export async function roadLegsTo(froms: Pt[], to: Pt): Promise<RoadLeg[]> {
 export async function testRoadDistance(from: Pt, to: Pt) {
   googleDownUntil = 0;
   routeCache.delete(key(from, to));
+  mapboxDownUntil = 0;
+  const hasMapbox = !!(await mapboxToken());
+  const mapbox = hasMapbox ? await mapboxShortest(from, to) : null;
+  if (mapbox) return { provider: 'mapbox' as const, km: mapbox.km, mapboxToken: true, googleKey: false, google: null as typeof googleStatus };
   const hasKey = !!(await googleKey());
   const google = hasKey ? await googleShortest(from, to) : null;
   const r = google ? { km: google.km, road: true } : await roadRoute(from, to);
-  return { provider: google ? 'google' : r.road ? 'osrm' : 'estimate', km: r.km, googleKey: hasKey, google: googleStatus };
+  const provider = google ? 'google' : r.road ? 'osrm' : 'estimate';
+  return { provider, km: r.km, mapboxToken: hasMapbox, googleKey: hasKey, google: googleStatus };
 }
 
 /** Shortest-road km from `from` to each place in `tos`. Never throws. */

@@ -16,6 +16,8 @@ export interface LiveIntegrations {
   razorpayEnabled: boolean;
   /** Google Maps JS API key (client-side). Required for maps; no alternative provider is used. */
   googleMapsApiKey?: string;
+  /** Mapbox public token (pk...). Drives the rider's in-app navigation and the km shown everywhere, so both match. */
+  mapboxToken?: string;
   shiprocket: {
     email?: string;
     password?: string;
@@ -69,6 +71,7 @@ export async function getIntegrations(): Promise<LiveIntegrations> {
     razorpayWebhookSecret: safeOpen(doc?.razorpay?.webhookSecretEnc) || env.RAZORPAY_WEBHOOK_SECRET,
     razorpayEnabled: doc?.razorpay?.enabled ?? true,
     googleMapsApiKey: (doc?.maps?.googleApiKey || env.GOOGLE_MAPS_API_KEY)?.trim() || undefined,
+    mapboxToken: (doc?.maps?.mapboxToken || env.MAPBOX_TOKEN)?.trim() || undefined,
     shiprocket: {
       email: doc?.shiprocket?.email || undefined,
       password: safeOpen(doc?.shiprocket?.passwordEnc) || undefined,

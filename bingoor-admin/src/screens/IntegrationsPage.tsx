@@ -37,6 +37,7 @@ export default function IntegrationsPage() {
   const [rxOn, setRxOn] = useState(false);
   const [rxAuto, setRxAuto] = useState(false);
   const [mapsKey, setMapsKey] = useState('');
+  const [mapboxToken, setMapboxToken] = useState('');
 
   const apply = (d: IntegrationsView) => {
     setData(d);
@@ -55,6 +56,7 @@ export default function IntegrationsPage() {
     setRxOn(d.razorpayxEnabled);
     setRxAuto(d.razorpayxAutoPayout);
     setMapsKey(d.googleMapsApiKey);
+    setMapboxToken(d.mapboxToken);
     setFbSecret('');
     setRzSecret('');
     setSrPass('');
@@ -363,7 +365,18 @@ export default function IntegrationsPage() {
           </Button>
         </div>
         <div className="page-subtitle" style={{ marginTop: 10 }}>
-          Kilometres everywhere (nearest warehouse, delivery time and fee, rider pay) are worked out like the rider&apos;s <b>Navigate to customer</b> map: Google&apos;s routes, the shortest of them, from the warehouse to the customer. For that the server also needs this key with the <b>Directions API</b> turned on and allowed from the server. Press <b>Check road distance</b> to see whether Google is answering.
+          Kilometres everywhere (nearest warehouse, delivery time and fee, rider pay) and the rider&apos;s in-app navigation both use <b>Mapbox</b>, so the km shown always matches the route the rider drives. Paste the Mapbox <b>public token</b> (pk…) below, then press <b>Check road distance</b>.
+        </div>
+        <Field label="Mapbox public token (pk…)">
+          <input value={mapboxToken} onChange={(e) => setMapboxToken(e.target.value)} placeholder="pk.eyJ… (for km + the rider's in-app navigation)" autoComplete="off" />
+        </Field>
+        <div className="modal-actions">
+          <Button
+            disabled={busy === 'mapbox'}
+            onClick={() => save('mapbox', { mapboxToken }, mapboxToken.trim() ? 'Mapbox token saved. Km and the rider navigation now use Mapbox.' : 'Mapbox token cleared.')}
+          >
+            {busy === 'mapbox' ? 'Saving…' : 'Save Mapbox token'}
+          </Button>
         </div>
       </div>
     </>

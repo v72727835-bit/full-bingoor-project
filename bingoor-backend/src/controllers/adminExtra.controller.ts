@@ -534,6 +534,7 @@ async function integrationsView() {
     razorpayEnabled: doc?.razorpay?.enabled ?? true,
     // Google Maps key (client-side; shown in full so the admin can see/edit it).
     googleMapsApiKey: doc?.maps?.googleApiKey ?? '',
+    mapboxToken: doc?.maps?.mapboxToken ?? '',
     shiprocketEmail: doc?.shiprocket?.email ?? '',
     shiprocketPasswordSaved: !!doc?.shiprocket?.passwordEnc,
     shiprocketPickupLocation: doc?.shiprocket?.pickupLocation ?? '',
@@ -554,6 +555,7 @@ async function integrationsView() {
       shiprocket: !!(live.shiprocket.enabled && live.shiprocket.email && live.shiprocket.password),
       razorpayx: !!(live.razorpayx.enabled && live.razorpayx.accountNumber && live.razorpayx.keyId && live.razorpayx.keySecret),
       googleMaps: !!live.googleMapsApiKey,
+      mapbox: !!live.mapboxToken,
     },
   };
 }
@@ -578,6 +580,7 @@ export const updateIntegrationsAdmin = asyncHandler(async (req, res) => {
     clearRazorpayWebhook?: boolean;
     razorpayEnabled?: boolean;
     googleMapsApiKey?: string;
+    mapboxToken?: string;
     shiprocketEmail?: string;
     shiprocketPassword?: string;
     clearShiprocketPassword?: boolean;
@@ -616,6 +619,7 @@ export const updateIntegrationsAdmin = asyncHandler(async (req, res) => {
   else if (b.clearRazorpayWebhook) unset['razorpay.webhookSecretEnc'] = 1;
   if (b.razorpayEnabled !== undefined) set['razorpay.enabled'] = b.razorpayEnabled;
   if (b.googleMapsApiKey !== undefined) set['maps.googleApiKey'] = b.googleMapsApiKey.trim();
+  if (b.mapboxToken !== undefined) set['maps.mapboxToken'] = b.mapboxToken.trim();
   if (b.shiprocketEmail !== undefined) set['shiprocket.email'] = b.shiprocketEmail;
   if (b.shiprocketPassword) set['shiprocket.passwordEnc'] = seal(b.shiprocketPassword);
   else if (b.clearShiprocketPassword) unset['shiprocket.passwordEnc'] = 1;
@@ -703,10 +707,12 @@ export const testRoadDistanceAdmin = asyncHandler(async (_req, res) => {
   const from = c ? { lat: c[1], lng: c[0] } : { lat: 26.8142, lng: 75.7732 };
   const to = { lat: from.lat + 0.02, lng: from.lng + 0.01 };
   const r = await testRoadDistance(from, to);
-  const message = r.provider === 'google'
-    ? `Google answered: ${r.km} km (from ${shop?.name ?? 'a test point'}). Every km on the website, the apps and the rider's pay now matches "Navigate to customer".`
-    : !r.googleKey
-      ? `No Google key is saved, so km come from OpenStreetMap (${r.km} km). Save the Google Maps key above.`
-      : `Google refused the key (${r.google?.status}${r.google?.message ? `: ${r.google.message}` : ''}), so km come from OpenStreetMap (${r.km} km) and can differ from Google Maps. Fix: in Google Cloud turn on the Directions API for this key, and allow it to be used from your server (the website-only restriction blocks the server).`;
+  const message = r.provider === 'mapbox'
+    ? `Mapbox answered: ${r.km} km (from ${shop?.name ?? 'a test point'}). Every km on the website, the apps and the rider's pay now matches the rider's in-app navigation exactly.`
+    : r.provider === 'google'
+      ? `Google answered: ${r.km} km. (Save the Mapbox token above to match the rider's in-app navigation exactly.)`
+      : !(r as { mapboxToken?: boolean }).mapboxToken
+        ? `No Mapbox token is saved, so km come from OpenStreetMap (${r.km} km) and can differ a little from the navigation. Paste the Mapbox token above and press this again.`
+        : `The Mapbox token did not work, so km come from OpenStreetMap (${r.km} km). Check that the token is the public token (pk…) from your Mapbox account.`;
   ok(res, { ...r, message });
 });
