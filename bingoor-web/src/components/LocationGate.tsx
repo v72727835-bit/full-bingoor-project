@@ -113,8 +113,18 @@ export function LocationGate() {
     }
     const turn = ++gpsTurn.current;
     setBusy('geo');
+    // Hard stop: whatever happens (a permission prompt left untouched, a reverse-geocode that
+    // stalls), the spinner must never run forever and must never keep the rest of the panel
+    // (the "Use this delivery pin" button, search) locked. After this it gives up and invites typing.
+    const guard = setTimeout(() => {
+      if (turn !== gpsTurn.current) return;
+      gpsTurn.current++; // a late GPS answer after this is ignored
+      setBusy('');
+      setMsg({ tone: 'bad', text: 'Could not find your location. Search your PIN code / area below, or move the pin on the map.' });
+    }, 15000);
     detectHere().then(
       async ({ lat, lng, accuracy, place }) => {
+        clearTimeout(guard);
         if (turn !== gpsTurn.current) return;
         setBusy('');
         setFound(place.line || shortPlace(place));
@@ -132,6 +142,7 @@ export function LocationGate() {
         await choose(lat, lng, shortPlace(place) || place.city, { place, accuracy });
       },
       (err: GeolocationPositionError) => {
+        clearTimeout(guard);
         if (turn !== gpsTurn.current) return;
         setBusy('');
         setMsg({
@@ -240,7 +251,7 @@ export function LocationGate() {
           <Button variant="outline" onClick={() => { gpsTurn.current++; setShowMap((value) => !value); }}>Set an exact pin on map</Button>
           {showMap ? <>
             <LocationPicker showNearest value={pin ?? point ?? undefined} onPick={setPin} />
-            <Button disabled={!pin || !!busy} onClick={() => pin && choose(pin.lat, pin.lng, shortPlace(pin), { place: pin, accuracy: 0 })}>Use this delivery pin</Button>
+            <Button disabled={!pin || busy === 'check'} onClick={() => { if (pin) { gpsTurn.current++; choose(pin.lat, pin.lng, shortPlace(pin), { place: pin, accuracy: 0 }); } }}>Use this delivery pin</Button>
           </> : null}
           <Link href="/addresses" onClick={() => setForced(false)}>Save or edit a delivery address</Link>
         </div>

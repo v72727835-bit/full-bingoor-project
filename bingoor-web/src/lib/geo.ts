@@ -130,7 +130,12 @@ export async function reverseGeocode(lat: number, lng: number): Promise<PlacePar
   try {
     const gc = await geocoder();
     if (gc) {
-      const { results } = await gc.geocode({ location: { lat, lng } });
+      // Bound the lookup: a stalled geocode must not hang "find my location". On timeout we keep
+      // the GPS pin and return no address (the customer can type the missing bits).
+      const { results } = await Promise.race([
+        gc.geocode({ location: { lat, lng } }),
+        new Promise<{ results: GResult[] }>((_, rej) => setTimeout(() => rej(new Error('geocode timeout')), 8000)),
+      ]);
       // The most specific result (a street address / building) comes first.
       if (results?.length) {
         const parts = fromGoogle(results[0]);

@@ -101,8 +101,15 @@ export function AddressForm({
     }
     setLocating(true);
     setGeoMsg({ tone: 'ok', text: 'Finding your exact location… if your browser asks, tap Allow.' });
+    // Hard stop so the spinner can never run forever (a permission prompt left untouched, a
+    // reverse-geocode that stalls): give up after 15s and let the customer type or drop the pin.
+    const guard = setTimeout(() => {
+      setLocating(false);
+      setGeoMsg({ tone: 'bad', text: 'Finding your location took too long. Turn on GPS, or type the address / drop the pin on the map.' });
+    }, 15000);
     detectHere((fix) => set('location', { lat: fix.lat, lng: fix.lng })).then(
       ({ lat, lng, accuracy, place }) => {
+        clearTimeout(guard);
         fillFrom(lat, lng, place, accuracy);
         // The catalogue, the cart's delivery time and the order all follow this spot now.
         setDeliveryPoint({ lat, lng, label: shortPlace(place) || place.city, address: place, accuracy: Math.round(accuracy), at: Date.now() });
@@ -115,6 +122,7 @@ export function AddressForm({
         if (!f.line1) flatRef.current?.focus();
       },
       (err: GeolocationPositionError) => {
+        clearTimeout(guard);
         const text =
           err.code === 1
             ? 'Location is blocked for this site. Tap the lock icon next to the web address → Site settings → Location → Allow, then press the button again.'
