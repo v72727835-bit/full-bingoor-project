@@ -18,7 +18,7 @@ import { cachedSettings, loadSettings, productRules } from '../services/settings
 import { mapLimit } from '../utils/mapLimit';
 
 const CARD_FIELDS =
-  'name slug brand images icon price mrp unit stock attributes foodType rating ratingCount ratingLabel variantGroup variantLabel nameHi shop category paymentMode';
+  'name slug brand images icon price mrp unit stock attributes foodType rating ratingCount ratingLabel realRating realRatingCount variantGroup variantLabel nameHi shop category paymentMode';
 const SHOP_CARD_FIELDS =
   'name slug logo banner description isOpen rating ratingCount deliveryFee minOrderAmount deliveryRadiusKm address location';
 const CAT_FIELDS = 'name nameHi slug icon image tint parent level';
@@ -56,9 +56,32 @@ function oneVariantPerSize<T extends { variantLabel?: string; unit?: string; sto
   return [...bySize.values()];
 }
 
-function toCard<T extends { price: number; mrp: number; stock: number; category?: unknown; paymentMode?: 'both' | 'cod' | 'online' }>(p: T) {
+/**
+ * The rating a customer sees = the admin's starting rating (set when the product is created) PLUS the real
+ * customer reviews: the star average is weighted by both counts and the count is both added together, so every
+ * real review makes the shown number go up. A product with no real review shows exactly the admin's rating.
+ * A numeric ratingLabel (e.g. "12") is counted up too; a text one ("5L+", "20K") stays as the admin typed it.
+ */
+export function blendRating(p: { rating?: number; ratingCount?: number; ratingLabel?: string; realRating?: number; realRatingCount?: number }) {
+  const real = p.realRatingCount ?? 0;
+  if (real <= 0) return {};
+  const baseN = p.ratingCount ?? 0;
+  const total = baseN + real;
+  const avg = ((p.rating ?? 0) * baseN + (p.realRating ?? 0) * real) / total;
+  const label = p.ratingLabel?.trim();
   return {
-    ...p,
+    rating: Math.round(avg * 10) / 10,
+    ratingCount: total,
+    ...(label && /^\d+$/.test(label) ? { ratingLabel: String(Number(label) + real) } : {}),
+  };
+}
+
+function toCard<T extends { price: number; mrp: number; stock: number; category?: unknown; paymentMode?: 'both' | 'cod' | 'online' }>(p: T) {
+  // The real-review numbers are internal: they are folded into rating/ratingCount and not sent on.
+  const { realRating: _rr, realRatingCount: _rc, ...rest } = p as T & { realRating?: number; realRatingCount?: number };
+  return {
+    ...rest,
+    ...blendRating(p as T & { rating?: number; ratingCount?: number; ratingLabel?: string; realRating?: number; realRatingCount?: number }),
     // 6-day aisles and aisles without cash on delivery, set in the admin panel.
     ...productRules(p.category, p.paymentMode),
     discountPercent: p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0,
@@ -234,16 +257,25 @@ async function farRule(lat?: number, lng?: number): Promise<{ match: FilterQuery
       cur = parentOf.get(cur) ?? null;
     }
   }
-  const below = new Set(picked);
-  for (let grew = true; grew; ) {
-    grew = false;
-    for (const c of all) {
-      const parent = c.parent ? String(c.parent) : null;
-      if (parent && below.has(parent) && !below.has(String(c._id))) {
-        below.add(String(c._id));
-        grew = true;
-      }
-    }
+  // The narrowest tick wins: a ticked group with nothing ticked inside it means "everything under it", but
+  // as soon as something inside it is ticked too, only what is actually ticked shows (not its unticked
+  // siblings). So ticking "All Rice" under "Atta, Dal, Other flour" shows rice only, never dal or flour.
+  const pickedSet = new Set(picked);
+  const childrenOf = new Map<string, string[]>();
+  for (const c of all) {
+    const parent = c.parent ? String(c.parent) : null;
+    if (parent) childrenOf.set(parent, [...(childrenOf.get(parent) ?? []), String(c._id)]);
+  }
+  const hasPickedInside = (id: string): boolean => (childrenOf.get(id) ?? []).some((k) => pickedSet.has(k) || hasPickedInside(k));
+  const below = new Set<string>();
+  const addAll = (id: string) => {
+    if (below.has(id)) return;
+    below.add(id);
+    (childrenOf.get(id) ?? []).forEach(addAll);
+  };
+  for (const id of picked) {
+    if (hasPickedInside(id)) below.add(id); // only this level's own products; the ticked children add themselves
+    else addAll(id); // nothing narrower ticked: the whole group
   }
   const oid = (id: string) => new Types.ObjectId(id);
   const either: FilterQuery<IProduct>[] = [];

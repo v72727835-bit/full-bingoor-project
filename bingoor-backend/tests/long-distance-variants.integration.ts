@@ -47,6 +47,23 @@ test('long-distance customers see only the ticked categories, standard rows and 
     // Near the warehouse: everything.
     assert.deepEqual(await names(24.701, 83.071), ['Aashirvaad Atta', 'Festival sweet', 'Plain sweet', 'Row sweet']);
 
+    // The narrowest tick wins: a ticked sub-category AND one category inside it shows only that one inside,
+    // never its unticked siblings (the old behaviour showed everything under a ticked group).
+    const flour = await Category.create({ name: 'Atta Dal Flour', level: 2 });
+    const rice = await Category.create({ name: 'All Rice', parent: flour._id, level: 3 });
+    const dal = await Category.create({ name: 'All Dal', parent: flour._id, level: 3 });
+    await make('Basmati', rice._id);
+    await make('Toor dal', dal._id);
+    await Settings.updateOne({ key: 'global' }, { $set: { 'pricing.beyondCategories': [flour._id, rice._id], 'pricing.beyondStandardCategories': [], 'pricing.beyondProducts': [] } });
+    clearCatalogCache();
+    assert.deepEqual(await names(25.336, 83.008), ['Basmati'], 'only the ticked "All Rice", not the unticked dal');
+    // Only the group ticked (nothing inside it): everything under it, as the admin page says.
+    await Settings.updateOne({ key: 'global' }, { $set: { 'pricing.beyondCategories': [flour._id] } });
+    clearCatalogCache();
+    assert.deepEqual(await names(25.336, 83.008), ['Basmati', 'Toor dal']);
+    await Settings.updateOne({ key: 'global' }, { $set: { 'pricing.beyondCategories': [atta._id], 'pricing.beyondStandardCategories': [row._id], 'pricing.beyondProducts': [festProduct._id] } });
+    clearCatalogCache();
+
     // Point 22: each size's card lists both sizes, cheapest first; single-size items have none.
     const cards = (await get('/products?limit=50')).data as { name: string; variants?: { label: string; price: number }[] }[];
     const five = cards.find((c) => c.name === 'Aashirvaad Atta')!;

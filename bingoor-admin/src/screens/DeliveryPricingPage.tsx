@@ -287,7 +287,7 @@ function PricingCard({ settings, onSave }: { settings: Settings; onSave: Save })
       </div>
       <Field label="Long distance: categories shown">
         <div className="page-subtitle" style={{ marginBottom: 8 }}>
-          A ticked group or sub category includes everything under it.
+          Tick only what long-distance customers should see. A group with nothing ticked inside it shows everything under it; as soon as you tick something inside it, only the ticked ones show.
         </div>
         <div style={{ maxHeight: 260, overflowY: 'auto', border: '1px solid var(--line, #e5e7eb)', borderRadius: 8, padding: 8 }}>
           {ordered.map((c) => (
