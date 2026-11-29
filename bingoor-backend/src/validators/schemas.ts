@@ -488,6 +488,16 @@ export const adminSettingsBody = z
     cod: z.object({ disabledCategories: z.array(objectId).max(100), message: z.string().trim().max(300), cutoffEnabled: z.boolean(), cutoffTime: z.string().trim().regex(/^([01]\d|2[0-3]):[0-5]\d$/), cutoffMessage: z.string().trim().max(200) }).partial(),
     riderCodLimit: z.coerce.number().min(0).max(1_000_000),
     riderDirectDelivery: z.boolean(),
+    coins: z
+      .object({
+        signupCoins: z.coerce.number().int().min(0).max(100_000),
+        referrerCoins: z.coerce.number().int().min(0).max(100_000),
+        firstOrderCoins: z.coerce.number().int().min(0).max(100_000),
+        orderCoins: z.coerce.number().int().min(0).max(100_000),
+        videoUrl: z.string().trim().max(500).refine((u) => u === '' || /^https?:\/\//i.test(u), 'Enter the full link, starting with https://'),
+        moreVideosUrl: z.string().trim().max(500).refine((u) => u === '' || /^https?:\/\//i.test(u), 'Enter the full link, starting with https://'),
+      })
+      .partial(),
     riderPay: z
       .object({
         enabled: z.boolean(),
@@ -732,6 +742,8 @@ export const standardCategoryBody = z.object({
 export const standardCategoryUpdateBody = standardCategoryBody.partial();
 
 /** Secrets are only changed when a new value is sent; `clear...` removes a saved one. */
+export const referralCodeBody = z.object({ code: z.string().trim().min(4).max(20) });
+
 export const integrationsBody = z.object({
   googleClientId: z
     .string()

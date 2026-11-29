@@ -32,6 +32,8 @@ export type AppStackParamList = {
   EditProfile: undefined;
   ChangePassword: undefined;
   DeleteAccount: undefined;
+  Coins: undefined;
+  WorkFromHome: undefined;
 };
 
 export type AppNav = NativeStackNavigationProp<AppStackParamList>;

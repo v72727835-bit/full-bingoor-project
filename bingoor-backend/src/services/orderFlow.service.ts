@@ -7,6 +7,7 @@ import { ApiError } from '../utils/ApiError';
 import { ONLINE_WINDOW_MS } from './rider.service';
 import { createShiprocketOrder } from './shiprocket.service';
 import { creditSellerEarnings } from './sellerPay.service';
+import { awardOrderCoins } from './coins.service';
 
 /**
  * Where the store side (admin or seller) may move an order next. A rider
@@ -45,7 +46,10 @@ export async function moveOrderStatus(orderId: string, status: IOrder['status'],
     await Promise.all(updated.items.map((i) => Product.updateOne({ _id: i.product }, { $inc: { stock: i.quantity, soldCount: -i.quantity } })));
   }
   // A store-side delivery (e.g. a Shiprocket order marked delivered) still earns the sellers their share.
-  if (status === 'delivered') await creditSellerEarnings(updated._id).catch(() => undefined);
+  if (status === 'delivered') {
+    await creditSellerEarnings(updated._id).catch(() => undefined);
+    await awardOrderCoins(updated._id).catch(() => undefined);
+  }
   return updated;
 }
 

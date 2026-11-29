@@ -304,6 +304,17 @@ export const setRiderLongDistance = async (id: string, longDistance: boolean): P
   await api.patch(`/admin/riders/${id}/long-distance`, { longDistance });
 };
 
+/* ---------- referrals ---------- */
+export interface ReferralRow {
+  _id: string;
+  name: string;
+  phone: string;
+  usedAt?: string;
+  referrer: { name: string; phone: string; code?: string } | null;
+  firstOrderBonusPaid: boolean;
+}
+export const fetchReferrals = async (): Promise<ReferralRow[]> => (await api.get('/admin/referrals')).data.data;
+
 /* ---------- contact forms ---------- */
 export const fetchEnquiries = (params: { page?: number; limit?: number; kind?: string }) => paged<Enquiry>('/admin/enquiries', params);
 export const deleteEnquiry = async (id: string): Promise<void> => {

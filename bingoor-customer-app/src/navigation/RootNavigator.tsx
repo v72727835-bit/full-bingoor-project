@@ -14,6 +14,8 @@ import { LoginScreen } from '../screens/LoginScreen';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
 import { OrderDetailScreen } from '../screens/OrderDetailScreen';
 import { OrderSuccessScreen } from '../screens/OrderSuccessScreen';
+import { CoinsScreen } from '../screens/CoinsScreen';
+import { WorkFromHomeScreen } from '../screens/WorkFromHomeScreen';
 import { ProductDetailScreen } from '../screens/ProductDetailScreen';
 import { ProductListScreen } from '../screens/ProductListScreen';
 import { SearchScreen } from '../screens/SearchScreen';
@@ -91,6 +93,8 @@ function AppFlow() {
       <AppStack.Screen name="EditProfile" component={EditProfileScreen} />
       <AppStack.Screen name="ChangePassword" component={ChangePasswordScreen} />
       <AppStack.Screen name="DeleteAccount" component={DeleteAccountScreen} />
+      <AppStack.Screen name="Coins" component={CoinsScreen} />
+      <AppStack.Screen name="WorkFromHome" component={WorkFromHomeScreen} />
     </AppStack.Navigator>
   );
 }

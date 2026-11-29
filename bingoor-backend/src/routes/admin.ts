@@ -87,6 +87,7 @@ router.patch('/users/:id', validate({ params: v.idParam, body: v.adminUserUpdate
 router.delete('/users/:id', validate({ params: v.idParam }), admin.deleteUserAdmin);
 
 router.get('/settings', extra.getSettings);
+router.get('/referrals', extra.listReferralsAdmin);
 router.patch('/settings', validate({ body: v.adminSettingsBody }), extra.updateSettings);
 
 router.get('/media', validate({ query: v.mediaQuery }), extra.listMediaAdmin);

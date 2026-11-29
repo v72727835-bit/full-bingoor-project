@@ -296,6 +296,7 @@ export interface Settings {
   cod: { disabledCategories: (CategoryRef | string)[]; message: string; cutoffEnabled?: boolean; cutoffTime?: string; cutoffMessage?: string };
   riderCodLimit: number;
   riderDirectDelivery?: boolean;
+  coins?: { signupCoins: number; referrerCoins: number; firstOrderCoins: number; orderCoins: number; videoUrl?: string; moreVideosUrl?: string };
   riderPay?: {
     enabled: boolean;
     baseFare: number;

@@ -72,6 +72,7 @@ export default function SettingsStorePage() {
       <DeliveryCard settings={settings} subCategories={subCategories} onSave={save} />
       <CodCard settings={settings} subCategories={subCategories} onSave={save} />
       <RiderCard settings={settings} onSave={save} />
+      <CoinsCard settings={settings} onSave={save} />
       <RiderPayCard settings={settings} onSave={save} />
       <SellerPayCard settings={settings} onSave={save} />
       <CompanyCard settings={settings} onSave={save} />
@@ -509,6 +510,68 @@ function RiderPayCard({ settings, onSave }: { settings: Settings; onSave: (patch
       </div>
       <div className="modal-actions">
         <Button onClick={submit} disabled={saving}>{saving ? 'Saving…' : 'Save'}</Button>
+      </div>
+    </div>
+  );
+}
+
+function CoinsCard({ settings, onSave }: { settings: Settings; onSave: (patch: Record<string, unknown>) => Promise<void> }) {
+  const c = settings.coins ?? { signupCoins: 50, referrerCoins: 100, firstOrderCoins: 100, orderCoins: 50, videoUrl: '', moreVideosUrl: '' };
+  const [signup, setSignup] = useState(String(c.signupCoins));
+  const [referrer, setReferrer] = useState(String(c.referrerCoins));
+  const [first, setFirst] = useState(String(c.firstOrderCoins));
+  const [order, setOrder] = useState(String(c.orderCoins));
+  const [video, setVideo] = useState(c.videoUrl ?? '');
+  const [more, setMore] = useState(c.moreVideosUrl ?? '');
+  const [saving, setSaving] = useState(false);
+
+  const submit = async () => {
+    setSaving(true);
+    await onSave({
+      coins: {
+        signupCoins: Math.max(0, Math.round(Number(signup) || 0)),
+        referrerCoins: Math.max(0, Math.round(Number(referrer) || 0)),
+        firstOrderCoins: Math.max(0, Math.round(Number(first) || 0)),
+        orderCoins: Math.max(0, Math.round(Number(order) || 0)),
+        videoUrl: video.trim(),
+        moreVideosUrl: more.trim(),
+      },
+    });
+    setSaving(false);
+  };
+
+  return (
+    <div className="card card-pad" style={{ marginBottom: 18 }}>
+      <h2 className="card-title">Gold coins &amp; Work from home</h2>
+      <div className="page-subtitle" style={{ marginBottom: 12 }}>
+        What customers earn, and the video shown at the top of the customer app&apos;s <b>Total coins</b> and <b>Work from home</b> pages. Who used whose referral code (with phone numbers) is under <b>Referrals</b>.
+      </div>
+      <div className="field-row">
+        <Field label="Welcome coins: a customer who enters a friend's code gets">
+          <input type="number" min={0} value={signup} onChange={(e) => setSignup(e.target.value)} />
+        </Field>
+        <Field label="The friend whose code was used gets">
+          <input type="number" min={0} value={referrer} onChange={(e) => setReferrer(e.target.value)} />
+        </Field>
+      </div>
+      <div className="field-row">
+        <Field label="The friend gets this again on the new customer's 1st delivered order">
+          <input type="number" min={0} value={first} onChange={(e) => setFirst(e.target.value)} />
+        </Field>
+        <Field label="Every delivered order earns the customer">
+          <input type="number" min={0} value={order} onChange={(e) => setOrder(e.target.value)} />
+        </Field>
+      </div>
+      <div className="field-row">
+        <Field label="Video link (YouTube / Vimeo / uploaded .mp4)">
+          <input value={video} onChange={(e) => setVideo(e.target.value)} placeholder="https://www.youtube.com/watch?v=…" />
+        </Field>
+        <Field label='"More videos" link (your YouTube channel)'>
+          <input value={more} onChange={(e) => setMore(e.target.value)} placeholder="https://www.youtube.com/@bingoor" />
+        </Field>
+      </div>
+      <div className="modal-actions">
+        <Button onClick={submit} disabled={saving}>{saving ? 'Saving…' : 'Save coins'}</Button>
       </div>
     </div>
   );

@@ -32,6 +32,7 @@ const BlogPage = dynamic(() => import('./screens/BlogPage'), { ssr: false });
 const ProductSellersPage = dynamic(() => import('./screens/ProductSellersPage'), { ssr: false });
 const WarehouseRequestsPage = dynamic(() => import('./screens/WarehouseRequestsPage'), { ssr: false });
 const EnquiriesPage = dynamic(() => import('./screens/EnquiriesPage'), { ssr: false });
+const ReferralsPage = dynamic(() => import('./screens/ReferralsPage'), { ssr: false });
 const StandardCategoriesPage = dynamic(() => import('./screens/StandardCategoriesPage'), { ssr: false });
 const IntegrationsPage = dynamic(() => import('./screens/IntegrationsPage'), { ssr: false });
 const SellerApp = dynamic(() => import('./seller/SellerApp'), { ssr: false });
@@ -99,6 +100,8 @@ function CurrentPage({ pathname }: { pathname: string }) {
       return <WarehouseRequestsPage />;
     case '/enquiries':
       return <EnquiriesPage />;
+    case '/referrals':
+      return <ReferralsPage />;
     case '/store-settings':
       return <SettingsStorePage />;
     case '/settings':

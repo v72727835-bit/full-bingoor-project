@@ -14,6 +14,7 @@ import type { AppNav } from '../navigation/types';
 import { colors, gutter, ms, radius, space, themed, useTheme } from '../theme';
 import type { ThemePreference } from '../theme';
 import type { IconName } from '../ui/Button';
+import { ReferralBox } from '../components/ReferralBox';
 import { LogoMark } from '../ui/Logo';
 import { Divider } from '../ui/Surface';
 import { Txt } from '../ui/Text';
@@ -75,6 +76,18 @@ export function ProfileScreen(_props: TabScreenProps) {
       title: 'Your orders',
       subtitle: 'Track deliveries and reorder in one tap',
       onPress: () => goToTab('orders'),
+    },
+    {
+      icon: 'logo-bitcoin',
+      title: 'Total coins',
+      subtitle: 'On every shopping you get 50 coins',
+      onPress: () => navigation.navigate('Coins'),
+    },
+    {
+      icon: 'laptop-outline',
+      title: 'Work from home',
+      subtitle: 'Share your referral code and earn coins',
+      onPress: () => navigation.navigate('WorkFromHome'),
     },
   ];
 
@@ -152,6 +165,9 @@ export function ProfileScreen(_props: TabScreenProps) {
             <Stat label="Orders" value="View" onPress={() => goToTab('orders')} />
           </View>
         </SafeAreaView>
+
+        {/* ------------------------------------- referral code -- */}
+        <ReferralBox />
 
         {/* -------------------------------------------------- menus -- */}
         <Section title="Your account" items={account} />

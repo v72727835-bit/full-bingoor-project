@@ -8,6 +8,7 @@ import { ok, pageMeta } from '../utils/response';
 import { RequestHandler } from 'express';
 import { autoPauseIfOverLimit, codSummary } from '../services/rider.service';
 import { creditDeliveryEarning } from '../services/riderPay.service';
+import { awardOrderCoins } from '../services/coins.service';
 import { creditSellerEarnings } from '../services/sellerPay.service';
 import { loadSettings } from '../services/settings.service';
 
@@ -149,6 +150,8 @@ export const deliverOrder = asyncHandler(async (req, res) => {
   await creditDeliveryEarning(order._id).catch(() => undefined);
   // Sellers earn their net (item sales minus commission) on the same delivery.
   await creditSellerEarnings(order._id).catch(() => undefined);
+  // The customer earns their shopping coins (and a friend who referred them is paid on their first order).
+  await awardOrderCoins(order._id).catch(() => undefined);
   const result = await Order.findById(order._id).select('-statusHistory -deliveryOtp').populate('shop', 'name').populate('user', 'name phone').lean();
   // Cash on delivery: pause the rider once their unsubmitted cash crosses the limit.
   if (order.paymentMethod === 'cod') await autoPauseIfOverLimit(req.user!.id);

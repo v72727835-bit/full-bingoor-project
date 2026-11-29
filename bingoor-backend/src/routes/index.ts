@@ -8,6 +8,7 @@ import * as orders from '../controllers/order.controller';
 import * as invoices from '../controllers/invoice.controller';
 import * as reviews from '../controllers/review.controller';
 import * as me from '../controllers/user.controller';
+import * as coins from '../controllers/coins.controller';
 import * as rider from '../controllers/rider.controller';
 import * as wallet from '../controllers/riderWallet.controller';
 import * as extra from '../controllers/adminExtra.controller';
@@ -130,6 +131,8 @@ router.put('/products/:id/reviews', ...customerOnly, invalidateOnWrite, validate
 router.delete('/reviews/:id', ...customerOnly, invalidateOnWrite, validate({ params: v.idParam }), reviews.deleteReview);
 
 /* ============ Profile, addresses, wishlist (login) ============ */
+router.get('/coins', ...customerOnly, coins.getCoins);
+router.post('/coins/referral', ...customerOnly, validate({ body: v.referralCodeBody }), coins.useReferralCode);
 router.get('/me', ...customerOnly, me.getMe);
 router.delete('/me', ...customerOnly, validate({ body: v.deleteMeBody }), me.deleteMe);
 router.patch('/me', ...customerOnly, validate({ body: v.updateProfileBody }), me.updateMe);

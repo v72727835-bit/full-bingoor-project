@@ -43,6 +43,8 @@ export interface ISettings {
   riderCodLimit: number;
   /** When off, a rider can only mark an order delivered with the customer's 4-digit OTP. */
   riderDirectDelivery: boolean;
+  /** Gold coins: what each action earns, plus the Total coins / Work from home page video and channel link. */
+  coins: { signupCoins: number; referrerCoins: number; firstOrderCoins: number; orderCoins: number; videoUrl?: string; moreVideosUrl?: string };
   /** How a rider earns per delivery, by distance. */
   riderPay: {
     enabled: boolean;
@@ -180,6 +182,14 @@ const settingsSchema = new Schema<ISettings>(
     },
     riderCodLimit: { type: Number, default: 2000, min: 0 },
     riderDirectDelivery: { type: Boolean, default: true },
+    coins: {
+      signupCoins: { type: Number, default: 50, min: 0 },
+      referrerCoins: { type: Number, default: 100, min: 0 },
+      firstOrderCoins: { type: Number, default: 100, min: 0 },
+      orderCoins: { type: Number, default: 50, min: 0 },
+      videoUrl: { type: String, trim: true },
+      moreVideosUrl: { type: String, trim: true },
+    },
     riderPay: {
       enabled: { type: Boolean, default: true },
       baseFare: { type: Number, default: 10, min: 0 },

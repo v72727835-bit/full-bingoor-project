@@ -22,6 +22,13 @@ export interface IUser {
   email?: string;
   /** A customer's own GST number, printed under their name on every bill (old ones too). */
   gstin?: string;
+  /** Gold coins earned from referrals and from shopping (the balance; every movement is a CoinTxn). */
+  coins?: number;
+  /** The customer's own shareable referral code (made the first time they open Total coins / Work from home). */
+  referralCode?: string;
+  /** Who referred this customer: set once, when they enter someone's referral code. */
+  referredBy?: Types.ObjectId;
+  referredAt?: Date;
   password: string;
   role: 'customer' | 'rider' | 'shop' | 'admin' | 'seller';
   /** Riders: the first warehouse (kept for old data). `warehouses` is the full list they deliver for. */
@@ -124,6 +131,10 @@ const userSchema = new Schema<IUser, UserModel, IUserMethods>(
     phone: { type: String, required: true, trim: true },
     email: { type: String, lowercase: true, trim: true },
     gstin: { type: String, uppercase: true, trim: true },
+    coins: { type: Number, default: 0, min: 0 },
+    referralCode: { type: String, uppercase: true, trim: true },
+    referredBy: { type: Schema.Types.ObjectId, ref: 'User', index: true },
+    referredAt: Date,
     password: { type: String, required: true, select: false },
     role: {
       type: String,

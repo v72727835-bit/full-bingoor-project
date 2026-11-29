@@ -155,6 +155,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         { to: '/support', label: 'Customer Care', icon: <IconBell />, badge: careUnread, badgeTone: 'brand' },
         { to: '/notifications', label: 'Notifications', icon: <IconVolume /> },
         { to: '/customers', label: 'Customers', icon: <IconUsers /> },
+        { to: '/referrals', label: 'Referrals', icon: <IconUsers /> },
         { to: '/enquiries', label: 'Enquiries', icon: <IconBell /> },
       ],
     },

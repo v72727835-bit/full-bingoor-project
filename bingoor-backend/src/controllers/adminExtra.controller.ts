@@ -16,6 +16,7 @@ import { Ticket } from '../models/Ticket';
 import { User } from '../models/User';
 import { WalletTxn } from '../models/WalletTxn';
 import { walletSummary, earningsSeries } from '../services/riderPay.service';
+import { listReferrals } from '../services/coins.service';
 import { clearCatalogCache } from '../middleware/cache';
 import { getIntegrations, invalidateIntegrations } from '../services/integrations.service';
 import { razorpayKeys, testRazorpayKeys } from '../services/razorpay.service';
@@ -54,6 +55,11 @@ async function adminSettingsView() {
   if (settings.cartPoints) settings.cartPoints.suggestions = present(settings.cartPoints.suggestions);
   return settings;
 }
+
+/** Who used whose referral code (with phone numbers) and whether the first-order bonus was paid. */
+export const listReferralsAdmin = asyncHandler(async (_req, res) => {
+  ok(res, await listReferrals());
+});
 
 export const getSettings = asyncHandler(async (_req, res) => {
   await getSettingsDoc(); // creates the defaults on first use
