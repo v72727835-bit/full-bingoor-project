@@ -25,6 +25,7 @@ import { Pill } from '../ui/Surface';
 import { Txt } from '../ui/Text';
 import { TextField } from '../ui/TextField';
 import { TipPicker } from '../components/TipPicker';
+import { GstBox } from '../components/GstBox';
 import { setTip, useTip } from '../store/tip';
 import { useToast } from '../ui/Toast';
 
@@ -522,6 +523,7 @@ export function CheckoutScreen() {
         {/* -------------------------------------------------- tip --- */}
         <View style={styles.section}>
           <TipPicker />
+          <GstBox />
         </View>
 
         {/* ---------------------------------------------------- note -- */}

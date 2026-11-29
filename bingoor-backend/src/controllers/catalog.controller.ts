@@ -1003,7 +1003,7 @@ export const publicSettings = asyncHandler(async (_req, res) => {
     googleReviewUrl: settings.googleReviewUrl ?? '',
     // Maps: clients use Google Maps when a key is set in the admin panel, else
     // they show a Google Maps configuration error. The key is a client-side (referrer-restricted) key.
-    maps: { provider: 'google', googleMapsApiKey: live.googleMapsApiKey ?? null, mapboxToken: live.mapboxToken ?? null },
+    maps: { provider: 'google', googleMapsApiKey: live.googleMapsApiKey ?? null },
     cartPointsOn: !!settings.cartPoints?.enabled,
     // #36: the ways to pay at checkout, with the admin's charges (percent of the bill).
     paymentOptions: paymentOptions(settings).filter((o) => o.enabled),

@@ -486,6 +486,15 @@
   border-color: var(--brand);
   background: var(--brand-tint, var(--surface));
 }
+.gstInput {
+  flex: 1 1 180px;
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: var(--r-pill);
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  letter-spacing: 0.04em;
+}
 .tipInput {
   width: 74px;
   padding: 6px 10px;

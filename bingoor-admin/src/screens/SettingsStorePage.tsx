@@ -495,9 +495,12 @@ function RiderPayCard({ settings, onSave }: { settings: Settings; onSave: (patch
         </div>
       ))}
       <Button variant="secondary" size="sm" onClick={() => setSlabs((cur) => [...cur, { maxKm: '', pay: '' }])}>+ Add band</Button>
+      <div className="page-subtitle" style={{ marginTop: 8 }}>
+        Want to pay purely by the kilometre? Remove every band and set the rate below: a rider then earns the base fare + (km × this rate).
+      </div>
 
       <div className="field-row" style={{ marginTop: 12 }}>
-        <Field label="Each km beyond the last band (₹)">
+        <Field label="Each km beyond the last band (₹) — or every km when there are no bands">
           <input type="number" min={0} value={perKmBeyond} onChange={(e) => setPerKmBeyond(e.target.value)} />
         </Field>
         <Field label="Smallest a rider can withdraw (₹)">

@@ -12,7 +12,9 @@ export interface IIntegrations {
   instagram?: { appId?: string; appSecretEnc?: string };
   razorpay?: { keyId?: string; keySecretEnc?: string; webhookSecretEnc?: string; enabled?: boolean };
   /** Google Maps JS API key. Client-side (restricted by referrer), so it is NOT a hidden secret. */
-  maps?: { googleApiKey?: string; mapboxToken?: string };
+  maps?: { googleApiKey?: string };
+  /** WhatsApp order alerts (Meta WhatsApp Cloud API): sent to the customer the moment an order is placed. */
+  whatsapp?: { phoneNumberId?: string; tokenEnc?: string; templateName?: string; templateLang?: string; enabled?: boolean };
   /** Shiprocket courier: API user email + password, and the pickup location to ship from. */
   shiprocket?: { email?: string; passwordEnc?: string; pickupLocation?: string; channelId?: string; enabled?: boolean };
   /** RazorpayX payouts: pay a rider's withdrawal to their UPI/bank automatically. */
@@ -26,7 +28,8 @@ const schema = new Schema<IIntegrations>(
     facebook: { appId: { type: String, trim: true }, appSecretEnc: String },
     instagram: { appId: { type: String, trim: true }, appSecretEnc: String },
     razorpay: { keyId: { type: String, trim: true }, keySecretEnc: String, webhookSecretEnc: String, enabled: { type: Boolean, default: true } },
-    maps: { googleApiKey: { type: String, trim: true }, mapboxToken: { type: String, trim: true } },
+    maps: { googleApiKey: { type: String, trim: true } },
+    whatsapp: { phoneNumberId: { type: String, trim: true }, tokenEnc: String, templateName: { type: String, trim: true }, templateLang: { type: String, trim: true }, enabled: { type: Boolean, default: true } },
     shiprocket: {
       email: { type: String, trim: true },
       passwordEnc: String,

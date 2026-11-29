@@ -534,7 +534,11 @@ async function integrationsView() {
     razorpayEnabled: doc?.razorpay?.enabled ?? true,
     // Google Maps key (client-side; shown in full so the admin can see/edit it).
     googleMapsApiKey: doc?.maps?.googleApiKey ?? '',
-    mapboxToken: doc?.maps?.mapboxToken ?? '',
+    whatsappPhoneNumberId: doc?.whatsapp?.phoneNumberId ?? '',
+    whatsappTokenSaved: !!doc?.whatsapp?.tokenEnc,
+    whatsappTemplateName: doc?.whatsapp?.templateName ?? '',
+    whatsappTemplateLang: doc?.whatsapp?.templateLang ?? 'en',
+    whatsappEnabled: doc?.whatsapp?.enabled ?? true,
     shiprocketEmail: doc?.shiprocket?.email ?? '',
     shiprocketPasswordSaved: !!doc?.shiprocket?.passwordEnc,
     shiprocketPickupLocation: doc?.shiprocket?.pickupLocation ?? '',
@@ -555,7 +559,7 @@ async function integrationsView() {
       shiprocket: !!(live.shiprocket.enabled && live.shiprocket.email && live.shiprocket.password),
       razorpayx: !!(live.razorpayx.enabled && live.razorpayx.accountNumber && live.razorpayx.keyId && live.razorpayx.keySecret),
       googleMaps: !!live.googleMapsApiKey,
-      mapbox: !!live.mapboxToken,
+      whatsapp: !!(live.whatsapp.enabled && live.whatsapp.token && live.whatsapp.phoneNumberId),
     },
   };
 }
@@ -580,7 +584,12 @@ export const updateIntegrationsAdmin = asyncHandler(async (req, res) => {
     clearRazorpayWebhook?: boolean;
     razorpayEnabled?: boolean;
     googleMapsApiKey?: string;
-    mapboxToken?: string;
+    whatsappPhoneNumberId?: string;
+    whatsappToken?: string;
+    clearWhatsappToken?: boolean;
+    whatsappTemplateName?: string;
+    whatsappTemplateLang?: string;
+    whatsappEnabled?: boolean;
     shiprocketEmail?: string;
     shiprocketPassword?: string;
     clearShiprocketPassword?: boolean;
@@ -619,7 +628,12 @@ export const updateIntegrationsAdmin = asyncHandler(async (req, res) => {
   else if (b.clearRazorpayWebhook) unset['razorpay.webhookSecretEnc'] = 1;
   if (b.razorpayEnabled !== undefined) set['razorpay.enabled'] = b.razorpayEnabled;
   if (b.googleMapsApiKey !== undefined) set['maps.googleApiKey'] = b.googleMapsApiKey.trim();
-  if (b.mapboxToken !== undefined) set['maps.mapboxToken'] = b.mapboxToken.trim();
+  if (b.whatsappPhoneNumberId !== undefined) set['whatsapp.phoneNumberId'] = b.whatsappPhoneNumberId.trim();
+  if (b.whatsappToken?.trim()) set['whatsapp.tokenEnc'] = seal(b.whatsappToken.trim());
+  else if (b.clearWhatsappToken) unset['whatsapp.tokenEnc'] = 1;
+  if (b.whatsappTemplateName !== undefined) set['whatsapp.templateName'] = b.whatsappTemplateName.trim();
+  if (b.whatsappTemplateLang !== undefined) set['whatsapp.templateLang'] = b.whatsappTemplateLang.trim() || 'en';
+  if (b.whatsappEnabled !== undefined) set['whatsapp.enabled'] = b.whatsappEnabled;
   if (b.shiprocketEmail !== undefined) set['shiprocket.email'] = b.shiprocketEmail;
   if (b.shiprocketPassword) set['shiprocket.passwordEnc'] = seal(b.shiprocketPassword);
   else if (b.clearShiprocketPassword) unset['shiprocket.passwordEnc'] = 1;
@@ -699,8 +713,7 @@ export const listMediaPublic = (kind: 'photo' | 'video') =>
 
 /**
  * "Road distance" check: is the server getting kilometres from Google (the same as the rider's "Navigate to customer"
- * map), from the Mapbox backup, or only from a straight-line estimate — and if Google refused, why. Uses the first
- * warehouse and a point near it.
+ * map) or only from a straight-line estimate, and if Google refused, why. Uses the first warehouse and a point near it.
  */
 export const testRoadDistanceAdmin = asyncHandler(async (_req, res) => {
   const shop = await Shop.findOne({ isActive: true, 'location.coordinates.0': { $ne: 0 } }).select('name location').lean();

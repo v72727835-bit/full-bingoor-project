@@ -37,6 +37,11 @@ export default function IntegrationsPage() {
   const [rxOn, setRxOn] = useState(false);
   const [rxAuto, setRxAuto] = useState(false);
   const [mapsKey, setMapsKey] = useState('');
+  const [waPhone, setWaPhone] = useState('');
+  const [waToken, setWaToken] = useState('');
+  const [waTemplate, setWaTemplate] = useState('');
+  const [waLang, setWaLang] = useState('en');
+  const [waOn, setWaOn] = useState(true);
 
   const apply = (d: IntegrationsView) => {
     setData(d);
@@ -55,6 +60,11 @@ export default function IntegrationsPage() {
     setRxOn(d.razorpayxEnabled);
     setRxAuto(d.razorpayxAutoPayout);
     setMapsKey(d.googleMapsApiKey);
+    setWaPhone(d.whatsappPhoneNumberId);
+    setWaTemplate(d.whatsappTemplateName);
+    setWaLang(d.whatsappTemplateLang || 'en');
+    setWaOn(d.whatsappEnabled);
+    setWaToken('');
     setFbSecret('');
     setRzSecret('');
     setSrPass('');
@@ -284,6 +294,56 @@ export default function IntegrationsPage() {
             }
           >
             {busy === 'sr' ? 'Saving…' : 'Save Shiprocket'}
+          </Button>
+        </div>
+      </div>
+
+      <div className="card card-pad" style={{ marginTop: 18 }}>
+        <h2 className="card-title">
+          WhatsApp order message {status(data.live.whatsapp)}
+        </h2>
+        <div className="page-subtitle" style={{ marginBottom: 12 }}>
+          The moment a customer places an order (app or website) they get a WhatsApp message. developers.facebook.com → your app → <b>WhatsApp</b> → API Setup: copy the <b>Phone number ID</b> and a
+          permanent <b>access token</b> (System user token). WhatsApp only lets a business start a chat with an <b>approved message template</b>: create one in WhatsApp Manager with 5 variables in the body
+          (1 customer name, 2 order number, 3 items, 4 total, 5 payment), then type its name below. With no template name a plain message is sent, which WhatsApp delivers only to customers who wrote to you in the last 24 hours.
+        </div>
+        <div className="field-row">
+          <Field label="Phone number ID">
+            <input value={waPhone} onChange={(e) => setWaPhone(e.target.value)} placeholder="e.g. 104857392011234" autoComplete="off" />
+          </Field>
+          <Field label={data.whatsappTokenSaved ? 'Access token (saved - type a new one to replace)' : 'Access token'}>
+            <input type="password" value={waToken} onChange={(e) => setWaToken(e.target.value)} placeholder={data.whatsappTokenSaved ? '••••••••••••' : ''} autoComplete="off" />
+          </Field>
+        </div>
+        <div className="field-row">
+          <Field label="Approved template name (recommended)">
+            <input value={waTemplate} onChange={(e) => setWaTemplate(e.target.value)} placeholder="e.g. order_placed" autoComplete="off" />
+          </Field>
+          <Field label="Template language">
+            <input value={waLang} onChange={(e) => setWaLang(e.target.value)} placeholder="en" />
+          </Field>
+        </div>
+        <label className="checkbox-row" style={{ marginBottom: 8 }}>
+          <input type="checkbox" checked={waOn} onChange={(e) => setWaOn(e.target.checked)} />
+          <span>Send the order message on WhatsApp</span>
+        </label>
+        <div className="modal-actions">
+          {data.whatsappTokenSaved && (
+            <Button variant="ghost" disabled={!!busy} onClick={() => save('waclear', { clearWhatsappToken: true }, 'WhatsApp token removed.')}>
+              Remove saved token
+            </Button>
+          )}
+          <Button
+            disabled={busy === 'wa'}
+            onClick={() =>
+              save(
+                'wa',
+                { whatsappPhoneNumberId: waPhone, whatsappTemplateName: waTemplate, whatsappTemplateLang: waLang, whatsappEnabled: waOn, ...(waToken ? { whatsappToken: waToken } : {}) },
+                'WhatsApp saved. The next order will send the message.',
+              )
+            }
+          >
+            {busy === 'wa' ? 'Saving…' : 'Save WhatsApp'}
           </Button>
         </div>
       </div>

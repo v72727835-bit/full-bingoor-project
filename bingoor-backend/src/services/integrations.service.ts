@@ -16,8 +16,8 @@ export interface LiveIntegrations {
   razorpayEnabled: boolean;
   /** Google Maps JS API key (client-side). Required for maps; no alternative provider is used. */
   googleMapsApiKey?: string;
-  /** Mapbox public token (pk...). Drives the rider's in-app navigation and the km shown everywhere, so both match. */
-  mapboxToken?: string;
+  /** WhatsApp order alerts (Meta Cloud API). On when a token and phone number id are saved and it is not switched off. */
+  whatsapp: { enabled: boolean; phoneNumberId?: string; token?: string; templateName?: string; templateLang: string };
   shiprocket: {
     email?: string;
     password?: string;
@@ -71,7 +71,13 @@ export async function getIntegrations(): Promise<LiveIntegrations> {
     razorpayWebhookSecret: safeOpen(doc?.razorpay?.webhookSecretEnc) || env.RAZORPAY_WEBHOOK_SECRET,
     razorpayEnabled: doc?.razorpay?.enabled ?? true,
     googleMapsApiKey: (doc?.maps?.googleApiKey || env.GOOGLE_MAPS_API_KEY)?.trim() || undefined,
-    mapboxToken: (doc?.maps?.mapboxToken || env.MAPBOX_TOKEN)?.trim() || undefined,
+    whatsapp: {
+      phoneNumberId: (doc?.whatsapp?.phoneNumberId || env.WHATSAPP_PHONE_NUMBER_ID)?.trim() || undefined,
+      token: (safeOpen(doc?.whatsapp?.tokenEnc) || env.WHATSAPP_TOKEN)?.trim() || undefined,
+      templateName: doc?.whatsapp?.templateName?.trim() || undefined,
+      templateLang: doc?.whatsapp?.templateLang?.trim() || 'en',
+      enabled: doc?.whatsapp?.enabled ?? true,
+    },
     shiprocket: {
       email: doc?.shiprocket?.email || undefined,
       password: safeOpen(doc?.shiprocket?.passwordEnc) || undefined,

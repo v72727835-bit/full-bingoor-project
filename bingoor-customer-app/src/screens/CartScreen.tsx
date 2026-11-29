@@ -10,6 +10,7 @@ import { useHomeQuery } from '../store/catalogApi';
 import { deliveryPointParams, useDeliveryPointKey } from '../store/deliveryPoint';
 import { CartQuote, fetchCartQuote } from '../api/orders';
 import { TipPicker } from '../components/TipPicker';
+import { GstBox } from '../components/GstBox';
 import { useTip } from '../store/tip';
 import { WEB_URL } from '../config';
 import { distanceDeliveryText, shortDelivery } from '../utils/delivery';
@@ -216,6 +217,7 @@ export function CartScreen({ active }: TabScreenProps) {
 
         <View style={styles.bill}>
           <TipPicker />
+          <GstBox />
         </View>
 
         <View style={styles.bill}>

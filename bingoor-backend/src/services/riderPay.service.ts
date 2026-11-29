@@ -21,7 +21,9 @@ export function payRules(settings: { riderPay?: Partial<RiderPayRules> }): Rider
   return {
     enabled: p.enabled ?? DEFAULTS.enabled,
     baseFare: p.baseFare ?? DEFAULTS.baseFare,
-    slabs: (p.slabs && p.slabs.length ? p.slabs : DEFAULTS.slabs).slice().sort((a, b) => a.maxKm - b.maxKm),
+    // Bands the admin never set fall back to the defaults, but bands the admin deliberately emptied stay empty:
+    // then every km is paid at the "each km" rate (base fare + km x rate).
+    slabs: (p.slabs ?? DEFAULTS.slabs).slice().sort((a, b) => a.maxKm - b.maxKm),
     perKmBeyond: p.perKmBeyond ?? DEFAULTS.perKmBeyond,
     minPerOrder: p.minPerOrder ?? DEFAULTS.minPerOrder,
     minWithdraw: p.minWithdraw ?? DEFAULTS.minWithdraw,

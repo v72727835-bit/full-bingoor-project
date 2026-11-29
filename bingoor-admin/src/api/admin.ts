@@ -476,8 +476,12 @@ export interface IntegrationsView {
   razorpayxEnabled: boolean;
   razorpayxAutoPayout: boolean;
   googleMapsApiKey: string;
-  mapboxToken: string;
-  live: { google: boolean; facebook: boolean; instagram?: boolean; razorpay: boolean; shiprocket: boolean; razorpayx: boolean; googleMaps: boolean; mapbox: boolean };
+  whatsappPhoneNumberId: string;
+  whatsappTokenSaved: boolean;
+  whatsappTemplateName: string;
+  whatsappTemplateLang: string;
+  whatsappEnabled: boolean;
+  live: { google: boolean; facebook: boolean; instagram?: boolean; razorpay: boolean; shiprocket: boolean; razorpayx: boolean; googleMaps: boolean; whatsapp: boolean };
 }
 export const fetchIntegrations = async (): Promise<IntegrationsView> => (await api.get('/admin/integrations')).data.data;
 export const saveIntegrations = async (body: Record<string, unknown>): Promise<IntegrationsView> =>

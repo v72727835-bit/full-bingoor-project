@@ -3,6 +3,8 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
+import { updateMe } from '../../api/account';
 import { useCart } from '../../context/CartContext';
 import { useCatalog } from '../../context/CatalogContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -374,6 +376,7 @@ function CartInner() {
           {tip > 0 ? <Row label="Tip for delivery partner" value={`₹${tip}`} /> : null}
           <Row label={t('toPay')} value={`₹${(quote ? quote.total : cart.total) + tip}`} big />
           <TipPicker tip={tip} onPick={chooseTip} />
+          <GstBox />
           <div className={s.policy}>
             <b>Cancellation policy</b>
             <p>
@@ -475,6 +478,63 @@ function TipPicker({ tip, onPick }: { tip: number; onPick: (n: number) => void }
           }}
         />
       </div>
+    </div>
+  );
+}
+
+const GSTIN = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+
+/** Blinkit-style: the customer's GST number, right under the tip. It is saved on their profile and printed on the invoice under their name. */
+function GstBox() {
+  const { user, setUser } = useAuth();
+  const { show } = useToast();
+  const saved = user?.gstin ?? '';
+  const [gst, setGst] = useState(saved);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  useEffect(() => setGst(saved), [saved]);
+  if (!user) return null;
+  const clean = gst.trim().toUpperCase();
+  const save = async () => {
+    setErr('');
+    if (clean && !GSTIN.test(clean)) {
+      setErr('Enter a valid 15-character GST number, e.g. 09ABCDE1234F1Z5');
+      return;
+    }
+    setBusy(true);
+    try {
+      const u = await updateMe({ gstin: clean });
+      setUser(u);
+      try {
+        localStorage.setItem('bingoor_user', JSON.stringify(u));
+      } catch {
+        /* private mode: the server copy is still updated */
+      }
+      show(clean ? 'GST number saved. It will show on your invoice.' : 'GST number removed', 'success');
+    } catch (e) {
+      setErr(getErrorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className={s.tip}>
+      <b>GST number (optional)</b>
+      <p>Add your GST number and it will be printed on your invoice, just under your name.</p>
+      <div className={s.tipRow}>
+        <input
+          className={s.gstInput}
+          placeholder="e.g. 09ABCDE1234F1Z5"
+          maxLength={15}
+          autoCapitalize="characters"
+          value={gst}
+          onChange={(e) => setGst(e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, ''))}
+        />
+        <button type="button" className={s.tipChip} disabled={busy || clean === saved} onClick={save}>
+          {busy ? 'Saving…' : 'Save'}
+        </button>
+      </div>
+      {err ? <p style={{ color: 'var(--bad, #c0392b)' }}>{err}</p> : null}
     </div>
   );
 }

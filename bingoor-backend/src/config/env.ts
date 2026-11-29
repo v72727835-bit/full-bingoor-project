@@ -47,8 +47,6 @@ const schema = z.object({
   OSRM_URL: z.string().url().default('https://router.project-osrm.org'),
   /** Optional: a Google SERVER key with the Directions API on; when set, roads (shortest of Google's alternatives) come from Google first. */
   GOOGLE_DIRECTIONS_API_KEY: z.string().optional(),
-  /** Optional: Mapbox public token fallback (admin panel value takes precedence). */
-  MAPBOX_TOKEN: z.string().optional(),
   FREE_DELIVERY_ABOVE: z.coerce.number().min(0).default(499),
 });
 
