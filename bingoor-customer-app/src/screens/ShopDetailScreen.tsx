@@ -50,7 +50,7 @@ export function ShopDetailScreen() {
         <EmptyState
           icon="cloud-offline-outline"
           tone="danger"
-          title="Could not load this shop"
+          title="Could not load this warehouse"
           message={error}
           actionLabel="Try again"
           onAction={() => load()}
@@ -63,7 +63,7 @@ export function ShopDetailScreen() {
     return (
       <SafeAreaView style={styles.root} edges={['top']}>
         <BackButton onPress={() => navigation.goBack()} />
-        <FullScreenLoader label={params.name ?? 'Loading shop…'} />
+        <FullScreenLoader label={params.name ?? 'Loading warehouse…'} />
       </SafeAreaView>
     );
   }
@@ -163,7 +163,7 @@ export function ShopDetailScreen() {
               ))}
             </View>
           ) : (
-            <EmptyState icon="basket-outline" title="No products listed" message="This shop has not added anything to its catalogue yet." />
+            <EmptyState icon="basket-outline" title="No products listed" message="This warehouse has not added anything to its catalogue yet." />
           )
         }
         renderItem={({ item }) => (

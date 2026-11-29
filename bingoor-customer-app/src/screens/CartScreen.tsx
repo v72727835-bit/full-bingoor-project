@@ -82,7 +82,7 @@ export function CartScreen({ active }: TabScreenProps) {
         <EmptyState
           icon="cart-outline"
           title="Your cart is empty"
-          message="Browse the shop and add a few things."
+          message="Browse the products and add a few things."
           actionLabel="Start shopping"
           onAction={() => goToTab('home')}
         />
@@ -288,7 +288,7 @@ function CartItems({
   return (
     <View style={styles.group}>
       {closed ? (
-        <Banner tone="danger" message="Some items cannot be delivered right now. Remove them, or order once the shop reopens." style={styles.groupBanner} />
+        <Banner tone="danger" message="Some items cannot be delivered right now. Remove them, or order once the warehouse reopens." style={styles.groupBanner} />
       ) : null}
 
       {items.map((item, index) => (

@@ -218,7 +218,7 @@ export default function DashboardScreen() {
           <View style={styles.hero}>
             <View style={{ flex: 1 }}>
               <Text style={styles.heroTitle}>Fast & reliable shopping</Text>
-              <Text style={styles.heroText}>Groceries and daily needs from shops near you, delivered to your door.</Text>
+              <Text style={styles.heroText}>Groceries and daily needs from warehouses near you, delivered to your door.</Text>
             </View>
             <Ionicons name="bicycle" size={54} color="rgba(255,255,255,0.9)" />
           </View>
@@ -253,7 +253,7 @@ export default function DashboardScreen() {
 
           {home && home.shops.length > 0 ? (
             <>
-              <SectionHeader title="Shops for you" />
+              <SectionHeader title="Warehouses for you" />
               <View style={{ paddingHorizontal: 16 }}>
                 {home.shops.map((s) => (
                   <ShopCard key={s._id} shop={s} />
@@ -268,7 +268,7 @@ export default function DashboardScreen() {
           home.shops.length === 0 ? (
             <View style={styles.center}>
               <Ionicons name="storefront-outline" size={44} color="#CBD5E1" />
-              <Text style={styles.emptyText}>No shops or products yet. Check back soon!</Text>
+              <Text style={styles.emptyText}>No warehouses or products yet. Check back soon!</Text>
             </View>
           ) : null}
         </ScrollView>

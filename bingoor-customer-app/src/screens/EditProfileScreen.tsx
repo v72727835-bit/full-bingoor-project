@@ -152,7 +152,7 @@ export function EditProfileScreen() {
             <Ionicons name="lock-closed-outline" size={ms(17)} color={colors.inkFaint} />
           </View>
           <Txt variant="caption" tone="faint" style={styles.lockedNote}>
-            Your mobile number is how shops and delivery partners reach you, so it cannot be changed from the app. Contact
+            Your mobile number is how warehouses and delivery partners reach you, so it cannot be changed from the app. Contact
             support if you need to update it.
           </Txt>
         </ScrollView>

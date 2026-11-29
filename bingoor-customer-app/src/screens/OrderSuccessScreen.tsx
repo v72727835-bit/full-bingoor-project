@@ -64,7 +64,7 @@ export function OrderSuccessScreen() {
           </Txt>
           <Txt variant="bodyLg" center style={styles.subtitle}>
             {count === 1
-              ? 'Your order is on its way to the shop. We will tell you as soon as they accept it.'
+              ? 'Your order is on its way to the warehouse. We will tell you as soon as they accept it.'
               : `Your order is packed in ${count} parts so it reaches you fastest. Each part is tracked on its own.`}
           </Txt>
 

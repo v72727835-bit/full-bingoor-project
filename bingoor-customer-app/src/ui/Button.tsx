@@ -51,7 +51,8 @@ export function Button({
     ghost: { bg: 'transparent', fg: c.brandText, bd: 'transparent', press: c.brandSurface },
     danger: { bg: c.danger, fg: '#FFFFFF', bd: c.danger, press: c.danger },
     onBrand: { bg: c.onBrand, fg: c.brand, bd: c.onBrand, press: 'rgba(255,255,255,0.86)' },
-    ghostOnBrand: { bg: 'rgba(255,255,255,0.16)', fg: c.onHeader, bd: 'rgba(255,255,255,0.34)', press: 'rgba(255,255,255,0.28)' },
+    // Always sits on the solid brand colour (e.g. the Order placed screen), so its text is white in every theme.
+    ghostOnBrand: { bg: 'rgba(255,255,255,0.16)', fg: '#FFFFFF', bd: 'rgba(255,255,255,0.34)', press: 'rgba(255,255,255,0.28)' },
   };
   const t = look[variant];
   const p = PAD[size];

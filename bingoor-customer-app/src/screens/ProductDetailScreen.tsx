@@ -248,7 +248,7 @@ export function ProductDetailScreen() {
           {soldOut ? (
             <Banner tone="danger" message="This product is out of stock right now. Ask us to message you the moment it is back." style={styles.stockBanner} />
           ) : lowStock ? (
-            <Banner tone="warning" message={`Hurry, only ${product.stock} left at this shop.`} style={styles.stockBanner} />
+            <Banner tone="warning" message={`Hurry, only ${product.stock} left at this warehouse.`} style={styles.stockBanner} />
           ) : null}
         </View>
 
@@ -347,8 +347,8 @@ export function ProductDetailScreen() {
                 ? { icon: 'cash-outline' as const, title: 'COD only', body: 'Pay when it arrives' }
                 : { icon: 'cash-outline' as const, title: 'COD & online', body: 'Pay as you like' },
             product.shop && product.shop.deliveryFee > 0
-              ? { icon: 'bicycle-outline' as const, title: `${currency(product.shop.deliveryFee)} delivery`, body: 'From this shop' }
-              : { icon: 'bicycle-outline' as const, title: 'Free delivery', body: 'From this shop' },
+              ? { icon: 'bicycle-outline' as const, title: `${currency(product.shop.deliveryFee)} delivery`, body: 'From this warehouse' }
+              : { icon: 'bicycle-outline' as const, title: 'Free delivery', body: 'From this warehouse' },
             product.deliveryDays && product.deliveryDays > 1
               ? { icon: 'calendar-outline' as const, title: `${product.deliveryDays} day delivery`, body: area ? 'To your location' : 'For this aisle' }
               : product.deliveryDays === 1
@@ -513,7 +513,7 @@ export function ProductDetailScreen() {
         {/* ------------------------------------------------- related -- */}
         {!product.relatedRows && product.related?.length ? (
           <View style={styles.relatedSection}>
-            <SectionHeader title="You might also like" subtitle="Similar items from nearby shops" />
+            <SectionHeader title="You might also like" subtitle="Similar items from nearby warehouses" />
             <FlatList
               horizontal
               data={product.related}

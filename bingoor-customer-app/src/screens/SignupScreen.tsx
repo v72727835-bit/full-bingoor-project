@@ -83,7 +83,7 @@ export function SignupScreen() {
             Let&apos;s get you set up
           </Txt>
           <Txt variant="bodyLg" tone="muted" center style={styles.subtitle}>
-            It takes about a minute. Your number is how shops reach you about an order.
+            It takes about a minute. Your number is how warehouses reach you about an order.
           </Txt>
 
           {formError ? <Banner tone="danger" message={formError} style={styles.banner} /> : null}

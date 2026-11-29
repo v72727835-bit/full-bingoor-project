@@ -231,7 +231,6 @@ export default function ProductPage() {
 
           <div className={s.facts}>
             <FoodMark type={p.foodType} size={16} />
-            {p.unit ? <span className={s.unit}>{p.unit}</span> : null}
             {/* Blinkit-style: "4.2 ★ | 20,187" (no "ratings" word, as asked). */}
             {p.rating ? (
               <span className={`num ${s.ratingBox}`} title={`${p.rating} out of 5`}>
@@ -244,6 +243,13 @@ export default function ProductPage() {
             ) : null}
             {p.ratingLabel ? <span className={s.ratingLabel}>{p.ratingLabel}</span> : null}
           </div>
+          {/* The weight / pack size on its own line, laid out separately for desktop and mobile. */}
+          {p.unit ? (
+            <div className={s.weightRow}>
+              <span className={s.weightLabel}>Net weight</span>
+              <span className={s.weightValue}>{p.unit}</span>
+            </div>
+          ) : null}
 
           <div className={s.priceBox}>
             <div className={s.priceRow}>

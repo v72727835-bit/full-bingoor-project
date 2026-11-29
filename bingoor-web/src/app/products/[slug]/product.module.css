@@ -542,3 +542,39 @@
   color: #fff;
 }
 
+
+/* Weight on its own line. Mobile: a compact pill under the rating. Desktop: a labelled line. */
+.weightRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: -6px 0 16px;
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2, transparent);
+}
+.weightLabel {
+  display: none;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.weightValue {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+@media (min-width: 880px) {
+  .weightRow {
+    display: flex;
+    width: fit-content;
+    padding: 6px 14px;
+    margin: -6px 0 18px;
+  }
+  .weightLabel {
+    display: inline;
+  }
+  .weightValue {
+    font-size: 15px;
+  }
+}

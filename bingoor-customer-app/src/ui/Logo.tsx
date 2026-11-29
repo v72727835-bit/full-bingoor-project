@@ -49,7 +49,7 @@ export function Logo({
         </Txt>
         {showTagline ? (
           <Txt variant="overline" style={[s.tagline, { color: onDark ? c.onHeaderMuted : c.inkMuted }]}>
-            Shops near you
+            Warehouses near you
           </Txt>
         ) : null}
       </View>

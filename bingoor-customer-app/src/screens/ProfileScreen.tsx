@@ -177,7 +177,7 @@ export function ProfileScreen(_props: TabScreenProps) {
             Bingoor {'·'} version 1.0.0
           </Txt>
           <Txt variant="caption" tone="faint" center style={styles.footerNote}>
-            Made for neighbourhood shops.
+            Made for neighbourhood warehouses.
           </Txt>
         </View>
       </ScrollView>

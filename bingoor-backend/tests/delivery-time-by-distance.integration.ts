@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server-core';
 import app from '../src/app';
+import { clearCatalogCache } from '../src/middleware/cache';
 import { User } from '../src/models/User';
 import { Shop } from '../src/models/Shop';
 import { Settings } from '../src/models/Settings';
@@ -23,8 +24,8 @@ test('delivery time follows distance: 0-15 km 19 minutes, 15-30 km next day, 30+
     const owner = await User.create({ name: 'Owner', phone: '9000000000', password: 'test-password', role: 'seller' });
     await Shop.create({ name: 'Sanganer', owner: owner._id, deliveryRadiusKm: 1000, isOpen: true, location: { type: 'Point', coordinates: [75.773166, 26.814162] } });
     await Shop.init();
-    // The live admin saved a label with no time in it - the header must not show it.
-    await Settings.create({ key: 'global', deliverySlots: [{ key: 'instant', label: 'fast delivery', enabled: true }] });
+    // The admin's own 1st delivery time (even with no digits in it) is what the header and pin card show.
+    await Settings.create({ key: 'global', deliverySlots: [{ key: 'instant', label: 'Delivery go', enabled: true }, { key: 'twoHour', label: '2 hours', enabled: true }] });
 
     const at = async (kmNorth: number | null) => {
       const q = kmNorth === null ? '' : `?lat=${26.814162 + kmNorth / 111}&lng=75.773166`;
@@ -34,7 +35,7 @@ test('delivery time follows distance: 0-15 km 19 minutes, 15-30 km next day, 30+
     for (const km of [0, 5, 14]) {
       const h = await at(km);
       assert.equal(h.deliveryDays, 0, `${km} km is same day`);
-      assert.equal(h.deliveryText, '19 minutes', `${km} km shows 19 minutes`);
+      assert.equal(h.deliveryText, 'Delivery go', `${km} km shows the admin's 1st delivery time`);
     }
     for (const km of [16, 25, 29]) {
       const h = await at(km);
@@ -47,8 +48,12 @@ test('delivery time follows distance: 0-15 km 19 minutes, 15-30 km next day, 30+
       assert.equal(h.deliveryDays, 3, `${km} km is 3 days`);
       assert.equal(h.deliveryText, '3 days delivery');
     }
-    // No location yet: the default promise is still a real time, not "fast delivery".
-    assert.equal((await at(null)).deliveryText, '19 minutes');
+    // No location yet: the admin's 1st delivery time.
+    assert.equal((await at(null)).deliveryText, 'Delivery go');
+    // Switch the 1st off: the next one still on takes its place.
+    await Settings.updateOne({ key: 'global' }, { $set: { 'deliverySlots.0.enabled': false } });
+    clearCatalogCache();
+    assert.equal((await at(null)).deliveryText, '2 hours');
   } finally {
     server.close();
     await mongoose.disconnect();

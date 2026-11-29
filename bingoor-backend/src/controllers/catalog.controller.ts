@@ -308,8 +308,10 @@ export const coverage = asyncHandler(async (req, res) => {
   const sh = serving.find((x) => x.isOpen) ?? serving[0];
   if (!sh) return ok(res, { serviceable: false, warehouses: [], nearest: null });
   const distanceKm = Math.round(sh.km * 10) / 10;
-  const q = quoteDelivery((await loadSettings()).settings, { subtotal: 0, distanceKm: sh.km, slot: 'instant' });
-  const deliveryText = q.days >= 2 ? `${q.days} days delivery` : q.days === 1 ? 'Next day delivery' : '19 minutes';
+  const covSettings = (await loadSettings()).settings;
+  const q = quoteDelivery(covSettings, { subtotal: 0, distanceKm: sh.km, slot: 'instant' });
+  const firstLabel = covSettings.deliverySlots?.find((x) => x.enabled && x.label?.trim())?.label.trim();
+  const deliveryText = q.days >= 2 ? `${q.days} days delivery` : q.days === 1 ? 'Next day delivery' : firstLabel || '19 minutes';
   ok(res, {
     serviceable: true,
     warehouses: [{ name: sh.name, distanceKm, isOpen: sh.isOpen }],
@@ -537,12 +539,11 @@ export const home = asyncHandler(async (req, res) => {
   if (shops.length) sections.push({ type: 'storeTiles', id: 'stores', title: 'Warehouses near you', items: shops });
 
   const homeSettings = (await loadSettings()).settings;
-  const instant = homeSettings.deliverySlots?.find((x) => x.key === 'instant');
-  // The admin's default promise (shown when no address/location is set).
-  // A label with no time in it ("fast delivery") tells the customer nothing, so it
-  // falls back to the real 19-minute promise; "2 hours" or "30 minutes" are kept.
-  const slotLabel = instant?.label?.trim() ?? '';
-  const defaultText = /\d/.test(slotLabel) ? slotLabel : '19 minutes';
+  // The admin's 1st delivery time (the first one still switched on) is what the header shows, exactly as
+  // they typed it ("Delivery go", "2 hours", "19 minutes"). Only a blank label falls back to 19 minutes.
+  const firstSlot = homeSettings.deliverySlots?.find((x) => x.enabled && x.label?.trim()) ?? homeSettings.deliverySlots?.find((x) => x.key === 'instant');
+  const slotLabel = firstSlot?.label?.trim() ?? '';
+  const defaultText = slotLabel || '19 minutes';
   // Point 1/2/6: with a location, show the real promise for that distance;
   // without one, keep the admin's default. The nearest serving shop's distance
   // drives the delivery days through the same pricing bands checkout uses.
@@ -705,7 +706,7 @@ export const getShop = asyncHandler(async (req, res) => {
   const shop = await Shop.findOne({ ...idOrSlugFilter(req.params.idOrSlug), isActive: true })
     .select(`${SHOP_CARD_FIELDS} phone`)
     .lean();
-  if (!shop) throw new ApiError(404, 'Shop not found');
+  if (!shop) throw new ApiError(404, 'Warehouse not found');
 
   // Roll the shop's level-3 categories up to their level-2 tiles for the tabs.
   const leafIds = await Product.find({ shop: shop._id, isActive: true }).distinct('category');

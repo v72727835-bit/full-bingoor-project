@@ -10,7 +10,7 @@ import { Txt } from '../ui/Text';
 import type { AuthNav } from '../navigation/types';
 
 const PITCH: { icon: IconName; title: string; body: string }[] = [
-  { icon: 'storefront-outline', title: 'Local shops', body: 'Kirana, dairy and bakery you trust' },
+  { icon: 'storefront-outline', title: 'Local warehouses', body: 'Kirana, dairy and bakery you trust' },
   { icon: 'flash-outline', title: 'Fast delivery', body: 'Tracked live to your door' },
   { icon: 'wallet-outline', title: 'Pay your way', body: 'Cash or online, clear bill' },
 ];
@@ -32,7 +32,7 @@ export function OnboardingScreen() {
             Your neighbourhood,{'\n'}delivered
           </Txt>
           <Txt variant="bodyLg" center style={styles.heroBody}>
-            Everything from your local shops, in one order.
+            Everything from your nearby warehouses, in one order.
           </Txt>
         </View>
       </SafeAreaView>

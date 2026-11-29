@@ -61,7 +61,7 @@ export function OrderDetailScreen() {
 
   const confirmCancel = () => {
     if (!order) return;
-    Alert.alert('Cancel this order?', `Order ${order.orderNumber} will be cancelled and the shop notified.`, [
+    Alert.alert('Cancel this order?', `Order ${order.orderNumber} will be cancelled and the warehouse notified.`, [
       { text: 'Keep order', style: 'cancel' },
       {
         text: 'Cancel order',
@@ -227,7 +227,7 @@ export function OrderDetailScreen() {
             <SmartImage uri={order.shop?.logo} icon="shopping-cart" style={styles.shopLogo} radius={radius.sm} />
             <View style={styles.flex}>
               <Txt variant="h4" numberOfLines={1}>
-                {order.shop?.name ?? 'Bingoor shop'}
+                {order.shop?.name ?? 'Bingoor warehouse'}
               </Txt>
               <Txt variant="caption" tone="faint">
                 {itemCount} {itemCount === 1 ? 'item' : 'items'}
@@ -319,7 +319,7 @@ export function OrderDetailScreen() {
           <View style={styles.actions}>
             <Button label="Cancel this order" variant="secondary" loading={cancelling} onPress={confirmCancel} />
             <Txt variant="caption" tone="faint" center style={styles.cancelNote}>
-              You can cancel until the shop starts packing your order.
+              You can cancel until the warehouse starts packing your order.
             </Txt>
           </View>
         ) : null}
@@ -327,7 +327,7 @@ export function OrderDetailScreen() {
         <View style={styles.helpRow}>
           <Ionicons name="headset-outline" size={ms(16)} color={colors.inkMuted} />
           <Txt variant="caption" tone="muted" style={styles.helpText}>
-            Something wrong with this order? Call the shop from the card above.
+            Something wrong with this order? Call the warehouse from the card above.
           </Txt>
         </View>
       </ScrollView>

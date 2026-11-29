@@ -31,7 +31,7 @@ export function SplashScreen() {
           Bingoor
         </Txt>
         <Txt variant="caption" style={styles.tag}>
-          Shops near you
+          Warehouses near you
         </Txt>
       </Animated.View>
 

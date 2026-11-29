@@ -284,7 +284,7 @@ export const createProduct = asyncHandler(async (req, res) => {
 
   if (!shop) throw new ApiError(400, 'Choose a warehouse, or tick "All warehouses".');
   const one = await Shop.findById(shop).select('_id').lean();
-  if (!one) throw new ApiError(400, 'Shop not found');
+  if (!one) throw new ApiError(400, 'Warehouse not found');
   const product = await Product.create({ ...rest, shop });
   created(res, product);
 });
@@ -299,7 +299,7 @@ export const updateProduct = asyncHandler(async (req, res) => {
   if (req.body.category) await assertLeafCategory(req.body.category);
   if (req.body.shop) {
     const shop = await Shop.findById(req.body.shop).select('_id').lean();
-    if (!shop) throw new ApiError(400, 'Shop not found');
+    if (!shop) throw new ApiError(400, 'Warehouse not found');
   }
   const product = await Product.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
   if (!product) throw new ApiError(404, 'Product not found');
@@ -509,7 +509,7 @@ export const updateShop = asyncHandler(async (req, res) => {
   if (location) update.location = { type: 'Point', coordinates: [location.lng, location.lat] };
 
   const shop = await Shop.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
-  if (!shop) throw new ApiError(404, 'Shop not found');
+  if (!shop) throw new ApiError(404, 'Warehouse not found');
   ok(res, shop);
 });
 
@@ -518,8 +518,8 @@ export const deleteShop = asyncHandler(async (req, res) => {
   if (productCount > 0) throw new ApiError(400, 'Move or delete its products first');
 
   const shop = await Shop.findByIdAndDelete(req.params.id);
-  if (!shop) throw new ApiError(404, 'Shop not found');
-  ok(res, { message: 'Shop deleted' });
+  if (!shop) throw new ApiError(404, 'Warehouse not found');
+  ok(res, { message: 'Warehouse deleted' });
 });
 
 /* ============ Users ============ */

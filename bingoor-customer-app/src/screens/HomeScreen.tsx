@@ -203,7 +203,7 @@ export function HomeScreen({ active }: TabScreenProps) {
           {address ? address.label.charAt(0).toUpperCase() + address.label.slice(1) : area ? 'Current location' : 'Add address'}
         </Txt>
         <Txt variant="caption" numberOfLines={1} style={styles.addressText}>
-          {address ? `${address.line1}, ${address.city}` : area ? 'Showing shops that deliver here' : 'to see what delivers to you'}
+          {address ? `${address.line1}, ${address.city}` : area ? 'Showing warehouses that deliver here' : 'to see what delivers to you'}
         </Txt>
         <Icon name="chevron-down" size={ms(13)} color={c.onHeader} />
       </Pressable>
@@ -314,7 +314,7 @@ export function HomeScreen({ active }: TabScreenProps) {
       <EmptyState
         icon="cloud-offline-outline"
         tone="danger"
-        title="Could not load the shop"
+        title="Could not load the warehouse"
         message={error}
         actionLabel="Try again"
         onAction={() => void load()}

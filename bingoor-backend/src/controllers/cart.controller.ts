@@ -22,7 +22,7 @@ export const addItem = asyncHandler(async (req, res) => {
 
   const product = await Product.findOne({ _id: productId, isActive: true }).select('stock shop').lean();
   if (!product) throw new ApiError(404, 'Product not found');
-  if (!(await Shop.exists({ _id: product.shop, isActive: true }))) throw new ApiError(404, 'This shop is not available');
+  if (!(await Shop.exists({ _id: product.shop, isActive: true }))) throw new ApiError(404, 'This warehouse is not available');
   if (product.stock <= 0) throw new ApiError(409, 'This product is out of stock');
 
   const limit = Math.min(MAX_QTY_PER_ITEM, product.stock);

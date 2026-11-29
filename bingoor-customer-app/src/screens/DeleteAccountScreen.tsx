@@ -52,7 +52,7 @@ export function DeleteAccountScreen() {
             <Ionicons name="warning-outline" size={ms(22)} color={colors.danger} />
             <Txt variant="body" tone="body" style={styles.introText}>
               Deleting your account removes your name, phone number, email, addresses, cart and saved items, and you will not be able to
-              sign in again. Bills of past orders are kept for the shop's records. If an order is still on its way, wait until it is
+              sign in again. Bills of past orders are kept for the warehouse's records. If an order is still on its way, wait until it is
               delivered.
             </Txt>
           </View>

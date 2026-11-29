@@ -16,13 +16,13 @@ export const ORDER_META: Record<OrderStatus, Meta> = {
     label: 'Order placed',
     tone: 'info',
     icon: 'receipt-outline',
-    blurb: 'We have sent your order to the shop. Waiting for them to accept it.',
+    blurb: 'We have sent your order to the warehouse. Waiting for them to accept it.',
   },
   accepted: {
     label: 'Accepted',
     tone: 'info',
     icon: 'checkmark-circle-outline',
-    blurb: 'The shop has accepted your order and will start packing shortly.',
+    blurb: 'The warehouse has accepted your order and will start packing shortly.',
   },
   preparing: {
     label: 'Being packed',
@@ -55,10 +55,10 @@ export const ORDER_META: Record<OrderStatus, Meta> = {
     blurb: 'This order was cancelled.',
   },
   rejected: {
-    label: 'Rejected by shop',
+    label: 'Rejected by warehouse',
     tone: 'danger',
     icon: 'close-circle',
-    blurb: 'The shop could not take this order. Any payment will be refunded.',
+    blurb: 'The warehouse could not take this order. Any payment will be refunded.',
   },
 };
 
