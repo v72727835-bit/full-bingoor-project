@@ -63,6 +63,8 @@ export interface IOrder {
   codSettled?: boolean;
   /** Longest delivery promise in the order, in days (e.g. 6); absent = same day. */
   deliveryDays?: number;
+  /** The delivery time shown when it was placed (the admin's text for that distance), e.g. "19 minutes". */
+  deliveryText?: string;
   /** Sellers whose products are in this order (for their dashboards). */
   sellerIds?: Types.ObjectId[];
   /** Which home-page slot the customer picked. */
@@ -139,6 +141,7 @@ const orderSchema = new Schema<IOrder>(
     riderLocation: { lat: Number, lng: Number, at: Date },
     codSettled: { type: Boolean, default: false },
     deliveryDays: Number,
+    deliveryText: { type: String, trim: true },
     slot: { type: String, enum: ['instant', 'twoHour', 'nextDay'] },
     handlingFee: { type: Number, default: 0 },
     payOption: { type: String, enum: ['upi', 'cod', 'debit', 'netbanking', 'credit', 'rupay'] },

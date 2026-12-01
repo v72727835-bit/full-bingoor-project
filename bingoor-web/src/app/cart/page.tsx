@@ -16,7 +16,7 @@ import { useQuote } from '../../lib/useQuote';
 import { DeliverySlots } from '../../components/DeliverySlots';
 import { fitClass } from '../../lib/art';
 import { getErrorMessage } from '../../lib/client';
-import { distanceDeliveryText, shortDelivery } from '../../lib/deliveryText';
+import { quoteDeliveryText, shortDelivery } from '../../lib/deliveryText';
 import { Icon } from '../../components/Icon';
 import { QuantityStepper } from '../../components/QuantityStepper';
 import { TopUpSheet } from '../../components/TopUpSheet';
@@ -47,7 +47,8 @@ function CartInner() {
   // Point 15: the shopping minimum for this customer's distance (₹199, ₹1199…)
   // comes first. Without a priced quote the shops' own minimums stand in.
   // The basket as a whole is what counts here (a top-up from another warehouse must not flip it).
-  const minMet = quote ? quote.subtotal >= quote.minOrder : (cart?.groups ?? []).every((g) => g.meetsMinOrder);
+  // The nearest row lets a smaller basket go with the delivery fee, so the server's meetsMinOrder decides.
+  const minMet = quote ? quote.meetsMinOrder : (cart?.groups ?? []).every((g) => g.meetsMinOrder);
 
   // The hidden points rule: the moment the minimum is met and the basket is
   // still short of points, one top-up (50-point) product is added for the
@@ -88,7 +89,8 @@ function CartInner() {
       const id = pickTopUp(pts.autoAddId);
       if (id) {
         autoAdded.current = id;
-        addItem(id).catch(() => undefined);
+        // As many as it takes to complete the points in one go (the server says how many of its pick).
+        addItem(id, id === String(pts.autoAddId) ? Math.max(1, pts.autoAddQty) : 1).catch(() => undefined);
       }
     } else if (autoTried.current) {
       if (autoAdded.current) removedIds.current.add(autoAdded.current);
@@ -185,13 +187,13 @@ function CartInner() {
         <span className={s.etaTime}>
           {/* The real promise comes from the distance: far addresses are next day or a few working days. */}
           {quote && quote.distanceKm !== null
-            ? `${t('delivery')}: ${distanceDeliveryText(quote.distanceKm)}`
+            ? `${t('delivery')}: ${quoteDeliveryText(quote)}`
             : !guest && !accountQuote
             ? 'Calculating delivery time for your location…'
             : sixDayOnly > 1
             ? `${t('delivery')}: ${sixDayOnly} days`
             : quote && quote.days > 0
-            ? `${t('delivery')}: ${quote.days === 1 ? 'Next day delivery' : `${quote.days} working days`}`
+            ? `${t('delivery')}: ${quoteDeliveryText(quote)}`
             : slot === 'instant' && home
               ? `${t('delivery')}: ${shortDelivery(home)}`
               : `${t('delivery')}: ${label}`}
@@ -205,7 +207,7 @@ function CartInner() {
       ) : null}
       {/* Point 18: the header's delivery time is not repeated here. A same-day
           address only gets the other times on offer, as an optional change. */}
-      {slots.length > 1 && !(quote && quote.distanceKm !== null && quote.distanceKm > 15) ? <DeliverySlots compact laterOnly /> : null}
+      {slots.length > 1 && !(quote && quote.distanceKm !== null && quote.days > 0) ? <DeliverySlots compact laterOnly /> : null}
 
       <div className="page-head">
         <div>
@@ -225,6 +227,11 @@ function CartInner() {
             ? `कम से कम ₹${quote.minOrder} की खरीदारी करें - ₹${Math.ceil(quote.minOrder - quote.subtotal)} का सामान और जोड़ें। (Shop at least ₹${quote.minOrder} to check out — add ₹${Math.ceil(quote.minOrder - quote.subtotal)} more.)`
             : // The basket is big enough, but one warehouse's part of it is not.
               `Each delivery needs at least ₹${quote.minOrder}. Add more from the delivery marked below, or remove it.`}
+        </Alert>
+      ) : null}
+      {quote?.belowMinPaysFee ? (
+        <Alert tone="brand" icon="truck">
+          {`₹${Math.ceil(quote.minOrder - quote.subtotal)} और जोड़ें तो delivery free। अभी भी order कर सकते हैं - ₹${quote.baseDeliveryFee} delivery charge लगेगा। (Add ₹${Math.ceil(quote.minOrder - quote.subtotal)} more for free delivery, or order now with the ₹${quote.baseDeliveryFee} delivery fee.)`}
         </Alert>
       ) : null}
       {quote?.longDistance ? (

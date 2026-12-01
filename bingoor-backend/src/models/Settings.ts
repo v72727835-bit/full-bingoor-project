@@ -90,9 +90,15 @@ export interface ISettings {
   pricing: {
     handlingFee: number;
     /** `points`: cart points needed for checkout in this band (blank = the global Cart points target, 0 = none). */
-    bands: { upToKm: number; minOrder: number; freeAbove: number; fee: number; nextDay: boolean; redOrder: boolean; points?: number }[];
+    /**
+     * One row per distance range (the previous row's km up to `upToKm`). `deliveryText` is what customers see
+     * ("19 minutes", "Next day delivery"); `days` is how many days that is (0 = same day) for order dates and lanes.
+     */
+    bands: { upToKm: number; minOrder: number; freeAbove: number; fee: number; nextDay: boolean; redOrder: boolean; points?: number; deliveryText?: string; days?: number }[];
     /** Beyond the last band: delivery in this many days, COD off. */
     beyondDays: number;
+    /** What customers past the last row see, e.g. "3 days delivery" (blank = "<beyondDays> days delivery"). */
+    beyondDeliveryText?: string;
     beyondMinOrder: number;
     /** Point: delivery fee for customers past the last band (30km+). Falls back to the last band's fee when unset. */
     beyondFee?: number;
@@ -242,17 +248,20 @@ const settingsSchema = new Schema<ISettings>(
             nextDay: { type: Boolean, default: false },
             redOrder: { type: Boolean, default: false },
             points: { type: Number, min: 0 },
+            deliveryText: { type: String, trim: true },
+            days: { type: Number, min: 0 },
             _id: false,
           },
         ],
         default: [
-          { upToKm: 9, minOrder: 0, freeAbove: 199, fee: 39, nextDay: false, redOrder: false, points: 0 },
-          { upToKm: 15, minOrder: 199, freeAbove: 999, fee: 39, nextDay: false, redOrder: true, points: 70 },
-          { upToKm: 25, minOrder: 199, freeAbove: 999, fee: 39, nextDay: true, redOrder: false, points: 150 },
-          { upToKm: 30, minOrder: 199, freeAbove: 1999, fee: 39, nextDay: true, redOrder: false, points: 180 },
+          { upToKm: 9, minOrder: 199, freeAbove: 199, fee: 39, nextDay: false, redOrder: false, deliveryText: '19 minutes', days: 0 },
+          { upToKm: 15, minOrder: 999, freeAbove: 999, fee: 39, nextDay: false, redOrder: true, points: 70, deliveryText: '19 minutes', days: 0 },
+          { upToKm: 25, minOrder: 699, freeAbove: 699, fee: 39, nextDay: true, redOrder: false, points: 150, deliveryText: 'Next day delivery', days: 1 },
+          { upToKm: 30, minOrder: 1199, freeAbove: 1199, fee: 39, nextDay: true, redOrder: false, points: 180, deliveryText: 'Next day delivery', days: 1 },
         ],
       },
       beyondDays: { type: Number, default: 3, min: 1 },
+      beyondDeliveryText: { type: String, trim: true },
       beyondMinOrder: { type: Number, default: 199, min: 0 },
       beyondFee: { type: Number, min: 0 },
       beyondPoints: { type: Number, min: 0 },

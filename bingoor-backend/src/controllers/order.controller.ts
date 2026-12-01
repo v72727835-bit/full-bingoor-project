@@ -5,7 +5,7 @@ import { CUSTOMER_CANCELLABLE, IOrder, Order } from '../models/Order';
 import { Product } from '../models/Product';
 import { User } from '../models/User';
 import { basketKm, cartPointsTotal, getCartView, lineIssue, resolveCart } from '../services/cart.service';
-import { codTimeBlocked, orderDeliveryDays, paymentFeePct, paymentOptions, pointsTarget, quoteCart, quoteDelivery, Slot } from '../services/pricing.service';
+import { codTimeBlocked, deliveryTextFor, orderDeliveryDays, paymentFeePct, paymentOptions, pointsTarget, quoteCart, quoteDelivery, Slot } from '../services/pricing.service';
 import { sendOrderWhatsApp } from '../services/whatsapp.service';
 import { loadSettings, productRules } from '../services/settings.service';
 import { createRazorpayOrder, razorpayEnabled, razorpayKeys, razorpayWebhookSecret, refundRazorpayPayment, verifyRazorpaySignature } from '../services/razorpay.service';
@@ -188,6 +188,8 @@ async function runPlaceOrder(
       user: userId,
       shop: g.shop._id,
       ...(days ? { deliveryDays: days } : {}),
+      // The delivery time the customer was shown for this distance, kept on the order for every later screen.
+      deliveryText: days === cartQuote.days ? cartQuote.deliveryText : deliveryTextFor(settings, days),
       slot,
       handlingFee: quote.handlingFee,
       redOrder: quote.redOrder,

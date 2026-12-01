@@ -349,7 +349,9 @@ export function ProductDetailScreen() {
             product.shop && product.shop.deliveryFee > 0
               ? { icon: 'bicycle-outline' as const, title: `${currency(product.shop.deliveryFee)} delivery`, body: 'From this warehouse' }
               : { icon: 'bicycle-outline' as const, title: 'Free delivery', body: 'From this warehouse' },
-            product.deliveryDays && product.deliveryDays > 1
+            product.deliveryText
+              ? { icon: (product.deliveryDays ?? 0) > 0 ? ('calendar-outline' as const) : ('flash-outline' as const), title: product.deliveryText, body: 'To your location' }
+              : product.deliveryDays && product.deliveryDays > 1
               ? { icon: 'calendar-outline' as const, title: `${product.deliveryDays} day delivery`, body: area ? 'To your location' : 'For this aisle' }
               : product.deliveryDays === 1
                 ? { icon: 'calendar-outline' as const, title: 'Next day delivery', body: area ? 'To your location' : 'For this aisle' }

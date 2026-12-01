@@ -549,10 +549,17 @@ export const adminSettingsBody = z
               nextDay: z.boolean().default(false),
               redOrder: z.boolean().default(false),
               points: z.union([z.null(), z.coerce.number().int().min(0).max(5000)]).optional(),
+              deliveryText: z.string().trim().max(40).optional(),
+              days: z.coerce.number().int().min(0).max(30).optional(),
             }),
           )
-          .max(10),
+          .min(1)
+          .max(30)
+          // The rows are kept nearest first, and two rows can never end at the same km.
+          .transform((rows) => [...rows].sort((a, b) => a.upToKm - b.upToKm))
+          .refine((rows) => rows.every((r, i) => i === 0 || r.upToKm > rows[i - 1].upToKm), 'Two distance rows end at the same km. Give each row a different "Up to (km)".'),
         beyondDays: z.coerce.number().int().min(1).max(30),
+        beyondDeliveryText: z.string().trim().max(40).optional(),
         beyondMinOrder: z.coerce.number().min(0).max(100000),
         beyondFee: z.coerce.number().min(0).max(1000).optional(),
         beyondPoints: z.union([z.null(), z.coerce.number().int().min(0).max(5000)]).optional(),

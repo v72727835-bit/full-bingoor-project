@@ -320,8 +320,9 @@ export interface Settings {
   twoHourCharge: { enabled: boolean; amount: number };
   pricing: {
     handlingFee: number;
-    bands: { upToKm: number; minOrder: number; freeAbove: number; fee: number; nextDay: boolean; redOrder: boolean; points?: number | null }[];
+    bands: { upToKm: number; minOrder: number; freeAbove: number; fee: number; nextDay: boolean; redOrder: boolean; points?: number | null; deliveryText?: string; days?: number }[];
     beyondDays: number;
+    beyondDeliveryText?: string;
     beyondMinOrder: number;
     beyondFee?: number;
     beyondPoints?: number | null;

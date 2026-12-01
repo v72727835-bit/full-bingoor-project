@@ -65,7 +65,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const epoch = useRef(0);
   const counter = useRef(0);
   const empty: CartView = { groups: [], itemCount: 0, subtotal: 0, deliveryFee: 0, total: 0,
-    hasIssues: false, freeDeliveryAbove: 499, points: { enabled: false, met: true, suggestions: [], autoAddId: null } };
+    hasIssues: false, freeDeliveryAbove: 499, points: { enabled: false, met: true, suggestions: [], autoAddId: null, autoAddQty: 0 } };
   const publish = () => setCart(operations.current.reduce((view, op) => op.apply(view), confirmed.current ?? empty));
   const commit = (view: CartView | null, session = epoch.current) => {
     if (session !== epoch.current) return;

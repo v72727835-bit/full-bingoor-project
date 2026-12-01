@@ -56,8 +56,9 @@ export function OrderProgressPopup({ hidden }: { hidden?: boolean }) {
 
   if (!order || !visible || hidden) return null;
 
-  const eta =
-    order.deliveryDays && order.deliveryDays > 1
+  const eta = order.deliveryText
+    ? `(${order.deliveryText})`
+    : order.deliveryDays && order.deliveryDays > 1
       ? `in about ${order.deliveryDays} days`
       : order.deliveryDays === 1
         ? 'by tomorrow'

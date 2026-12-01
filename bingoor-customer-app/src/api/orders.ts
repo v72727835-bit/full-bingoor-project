@@ -61,6 +61,8 @@ export interface CartQuote {
   subtotal: number;
   minOrder: number;
   meetsMinOrder: boolean;
+  /** Nearest distance row only: under the minimum, ordering anyway with the delivery fee. */
+  belowMinPaysFee?: boolean;
   handlingFee: number;
   deliveryFee: number;
   baseDeliveryFee: number;
@@ -68,6 +70,8 @@ export interface CartQuote {
   twoHourFee: number;
   total: number;
   days?: number;
+  /** The admin's delivery time for this distance, e.g. "19 minutes". */
+  deliveryText?: string;
 }
 
 /** The shopping minimum for the customer's distance (e.g. 199 nearby, 1199 far) and the bill lines. */

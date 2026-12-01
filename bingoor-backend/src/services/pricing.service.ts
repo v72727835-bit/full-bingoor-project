@@ -9,6 +9,8 @@ export interface Quote {
   subtotal: number;
   minOrder: number;
   meetsMinOrder: boolean;
+  /** 1st (nearest) row only: under the minimum, but the order may still go because the delivery fee is charged. */
+  belowMinPaysFee: boolean;
   handlingFee: number;
   /** The charge for the slot or distance, before any waiver. */
   baseDeliveryFee: number;
@@ -20,6 +22,8 @@ export interface Quote {
   twoHourFee: number;
   /** Delivery days (0 = same day). */
   days: number;
+  /** The delivery time customers see, exactly as the admin typed it for this distance row. */
+  deliveryText: string;
   redOrder: boolean;
   /** Beyond the last band: routed to the special long-distance rider. */
   longDistance: boolean;
@@ -29,16 +33,16 @@ export interface Quote {
 }
 
 type Pricing = ISettings['pricing'];
+type Band = Pricing['bands'][number];
+type QuoteSettings = Pick<ISettings, 'pricing' | 'twoHourCharge'> & Partial<Pick<ISettings, 'deliverySlots'>>;
 
 const DEFAULTS: Pricing = {
   handlingFee: 2,
   bands: [
-    // ₹199 is the free-delivery threshold, not a checkout block: customers
-    // below it can still place the order and pay the ₹39 delivery fee.
-    { upToKm: 9, minOrder: 0, freeAbove: 199, fee: 39, nextDay: false, redOrder: false, points: 0 },
-    { upToKm: 15, minOrder: 199, freeAbove: 999, fee: 39, nextDay: false, redOrder: true, points: 70 },
-    { upToKm: 25, minOrder: 199, freeAbove: 999, fee: 39, nextDay: true, redOrder: false, points: 150 },
-    { upToKm: 30, minOrder: 199, freeAbove: 1999, fee: 39, nextDay: true, redOrder: false, points: 180 },
+    { upToKm: 9, minOrder: 199, freeAbove: 199, fee: 39, nextDay: false, redOrder: false, deliveryText: '19 minutes', days: 0 },
+    { upToKm: 15, minOrder: 999, freeAbove: 999, fee: 39, nextDay: false, redOrder: true, points: 70, deliveryText: '19 minutes', days: 0 },
+    { upToKm: 25, minOrder: 699, freeAbove: 699, fee: 39, nextDay: true, redOrder: false, points: 150, deliveryText: 'Next day delivery', days: 1 },
+    { upToKm: 30, minOrder: 1199, freeAbove: 1199, fee: 39, nextDay: true, redOrder: false, points: 180, deliveryText: 'Next day delivery', days: 1 },
   ],
   beyondDays: 3,
   beyondMinOrder: 199,
@@ -46,60 +50,96 @@ const DEFAULTS: Pricing = {
   beyondCodMessage: 'For long distance "COD" option is not available',
 };
 
+/** Rows saved before each row had its own time: what that row used to promise (up to 15 km same day, then next day). */
+function legacyDays(b: Band): number {
+  return b.upToKm <= 15 ? 0 : 1;
+}
+
+/** How many days a row promises (0 = same day). */
+export function bandDays(b: Band): number {
+  return typeof b.days === 'number' && b.days >= 0 ? Math.round(b.days) : legacyDays(b);
+}
+
 /**
- * Prices one delivery from the admin's distance bands. Distance to the
- * warehouse picks the band; the slot can add the 2 hour charge. The
- * handling fee is added in every case.
+ * The words for a number of days when the admin typed none: same day = the admin's 1st delivery time
+ * ("19 minutes"), 1 = "Next day delivery", N = "N days delivery".
+ */
+export function deliveryTextFor(settings: Partial<Pick<ISettings, 'deliverySlots'>> | null, days: number): string {
+  if (days >= 2) return `${days} days delivery`;
+  if (days === 1) return 'Next day delivery';
+  return settings?.deliverySlots?.find((x) => x.enabled && x.label?.trim())?.label.trim() || '19 minutes';
+}
+
+/** The rows, nearest first. */
+export function sortedBands(settings: Pick<ISettings, 'pricing'> | null): Band[] {
+  const pricing = settings?.pricing?.bands?.length ? settings.pricing : DEFAULTS;
+  return [...pricing.bands].sort((a, b) => a.upToKm - b.upToKm);
+}
+
+/**
+ * Prices one delivery from the admin's distance rows. The warehouse's road distance to the customer picks the
+ * row (the previous row's km up to this row's km); that row decides the minimum shopping, free delivery, fee,
+ * red order, points AND the delivery time shown to the customer, exactly as the admin typed them. Past the last
+ * row the long-distance rules apply. The handling fee is added in every case.
+ *
+ * The 1st row (nearest customers) is special: a customer below its minimum can still order by paying the
+ * delivery fee. In every other row the minimum must be reached.
  */
 export function quoteDelivery(
-  settings: Pick<ISettings, 'pricing' | 'twoHourCharge'> | null,
+  settings: QuoteSettings | null,
   input: { subtotal: number; distanceKm: number | null; slot: Slot; fallbackFee?: number },
 ): Quote {
   const pricing = settings?.pricing?.bands?.length ? settings.pricing : DEFAULTS;
   const handlingFee = pricing.handlingFee ?? DEFAULTS.handlingFee;
-  const bands = [...pricing.bands].sort((a, b) => a.upToKm - b.upToKm);
+  const bands = sortedBands(settings);
   const { subtotal, distanceKm, slot } = input;
 
-  let minOrder = bands[0].minOrder;
-  let freeAbove = bands[0].freeAbove;
-  let fee = bands[0].fee;
-  // The customer delivery promise follows the requested distance tiers,
-  // independently of the selected slot and configurable fee bands.
-  let days = distanceKm === null ? 0 : distanceKm <= 15 ? 0 : distanceKm <= 30 ? 1 : 3;
+  // Unknown distance (no location yet): the nearest row, so the customer is never blocked before choosing a place.
+  let band: Band | undefined = distanceKm === null ? bands[0] : bands.find((b) => distanceKm <= b.upToKm);
+  const longDistance = !band;
+  let minOrder: number;
+  let freeAbove: number;
+  let fee: number;
+  let days: number;
+  let deliveryText: string;
   let redOrder = false;
-  let longDistance = false;
-
-  if (distanceKm !== null) {
-    const band = bands.find((b) => distanceKm <= b.upToKm);
-    if (band) {
-      // Up to 9 km a customer may place a smaller order by paying delivery;
-      // the first-band minimum from older saved settings must not block it.
-      minOrder = distanceKm <= 9 ? 0 : band.minOrder;
-      freeAbove = band.freeAbove;
-      fee = band.fee;
-      redOrder = band.redOrder;
-    } else {
-      const last = bands[bands.length - 1];
-      minOrder = pricing.beyondMinOrder ?? last.minOrder;
-      freeAbove = last.freeAbove;
-      fee = pricing.beyondFee ?? last.fee;
-      longDistance = true;
-    }
+  if (band) {
+    minOrder = band.minOrder;
+    freeAbove = band.freeAbove;
+    fee = band.fee;
+    redOrder = !!band.redOrder;
+    days = bandDays(band);
+    deliveryText = band.deliveryText?.trim() || deliveryTextFor(settings, days);
+  } else {
+    band = bands[bands.length - 1];
+    minOrder = pricing.beyondMinOrder ?? band.minOrder;
+    freeAbove = band.freeAbove;
+    fee = pricing.beyondFee ?? band.fee;
+    days = pricing.beyondDays ?? 3;
+    deliveryText = pricing.beyondDeliveryText?.trim() || deliveryTextFor(settings, days);
   }
-  // If the distance is unknown, keep the explicit slot as the only available
-  // ETA signal. Once we know the warehouse distance, the three distance tiers
-  // above always win (including for a stale saved next-day slot).
-  if (distanceKm === null && slot === 'nextDay') days = 1;
+  // A stale "next day" slot only matters while the distance is unknown.
+  if (distanceKm === null && slot === 'nextDay' && days < 1) {
+    days = 1;
+    deliveryText = deliveryTextFor(settings, 1);
+  }
+
+  const firstRow = !longDistance && band === bands[0];
+  const belowMin = subtotal < minOrder;
+  // 1st row: under the minimum the order still goes, with the delivery fee always charged.
+  const belowMinPaysFee = firstRow && belowMin;
+  const meetsMinOrder = !belowMin || belowMinPaysFee;
 
   const twoHourFee = slot === 'twoHour' && settings?.twoHourCharge?.enabled ? settings.twoHourCharge.amount : 0;
-  const deliveryFee = subtotal >= freeAbove ? 0 : fee;
-  const addForFree = Math.max(0, round2(freeAbove - subtotal));
+  const deliveryFee = belowMinPaysFee || subtotal < freeAbove ? fee : 0;
+  const addForFree = Math.max(0, round2(Math.max(freeAbove, belowMinPaysFee ? minOrder : 0) - subtotal));
 
   return {
     distanceKm: distanceKm === null ? null : round2(distanceKm),
     subtotal,
     minOrder,
-    meetsMinOrder: subtotal >= minOrder,
+    meetsMinOrder,
+    belowMinPaysFee,
     handlingFee,
     baseDeliveryFee: fee,
     deliveryFee,
@@ -107,6 +147,7 @@ export function quoteDelivery(
     addForFree,
     twoHourFee,
     days,
+    deliveryText,
     redOrder,
     longDistance,
     // Past the last band COD is refused, because a long run is too far to
@@ -174,7 +215,7 @@ export function orderDeliveryDays(quoteDays: number, lineDays: number[]): number
  * are never better than the slowest leg. Fees are charged once.
  */
 export function quoteCart(
-  settings: Pick<ISettings, 'pricing' | 'twoHourCharge'> | null,
+  settings: QuoteSettings | null,
   input: { groups: { subtotal: number; distanceKm: number | null }[]; slot: Slot },
 ): Quote {
   const subtotal = round2(input.groups.reduce((s, g) => s + g.subtotal, 0));

@@ -7,9 +7,12 @@ export function shortDelivery(home: Pick<Home, 'deliveryMins' | 'deliveryText'> 
   return text.replace(/\bminutes?\b/i, 'min');
 }
 
-/** Customer-facing promise for a cart quote's actual warehouse distance. */
-export function distanceDeliveryText(distanceKm: number): string {
-  if (distanceKm <= 15) return '19 minutes';
-  if (distanceKm <= 30) return 'Next day delivery';
-  return '3 days delivery';
+/** Words for a number of days when the server sent none (older responses). */
+export function daysText(days: number): string {
+  return days >= 2 ? `${days} days delivery` : days === 1 ? 'Next day delivery' : '19 minutes';
+}
+
+/** The delivery time for a cart quote: exactly what the admin typed for the customer's distance row. */
+export function quoteDeliveryText(quote: { deliveryText?: string; days: number }): string {
+  return quote.deliveryText?.trim() || daysText(quote.days);
 }

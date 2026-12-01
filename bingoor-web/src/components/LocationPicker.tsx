@@ -249,7 +249,8 @@ export function LocationPicker({ value, onPick, showNearest = false }: { value?:
             <span className={s.nearText}>
               <b>Nearest warehouse: {nearest.distanceKm < 1 ? `${Math.round(nearest.distanceKm * 1000)} m` : `${nearest.distanceKm} km`} {nearest.road === false ? 'away (about)' : 'by road'}</b>
               <span>
-                <Icon name={nearest.deliveryDays > 0 ? 'clock' : 'bolt'} size={13} /> {nearest.deliveryDays === 0 ? 'Delivery in 19 minutes' : nearest.deliveryText}
+                <Icon name={nearest.deliveryDays > 0 ? 'clock' : 'bolt'} size={13} /> {nearest.deliveryDays === 0 && /^\d/.test(nearest.deliveryText) ? `Delivery in ${nearest.deliveryText}` : nearest.deliveryText}
+                {nearest.minOrder ? ` · min ₹${nearest.minOrder}` : ''}
                 {nearest.isOpen ? '' : ' · warehouse closed right now'}
               </span>
             </span>

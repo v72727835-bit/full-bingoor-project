@@ -4,7 +4,7 @@ import { Product } from '../models/Product';
 import { Shop } from '../models/Shop';
 import { User } from '../models/User';
 import { getCartView, guestCartView, lineIssue, resolveCart, ResolvedGroup } from '../services/cart.service';
-import { orderDeliveryDays, paymentFee, paymentOptions, quoteCart, Slot } from '../services/pricing.service';
+import { deliveryTextFor, orderDeliveryDays, paymentFee, paymentOptions, quoteCart, Slot } from '../services/pricing.service';
 import { codMessage, loadSettings, longDistanceCodMessage, productRules } from '../services/settings.service';
 import { round2 } from '../utils/helpers';
 import { roadKm } from '../services/roadDistance.service';
@@ -142,7 +142,7 @@ async function quoteFor(groups: ResolvedGroup[], point: { lat: number; lng: numb
     return { subtotal, distanceKm: km };
   }));
   const q = quoteCart(settings, { groups: legs, slot });
-  const { subtotal, handlingFee, deliveryFee, twoHourFee, total, distanceKm, redOrder, longDistance, addForFree, freeAbove, minOrder, meetsMinOrder, baseDeliveryFee } = q;
+  const { subtotal, handlingFee, deliveryFee, twoHourFee, total, distanceKm, redOrder, longDistance, addForFree, freeAbove, minOrder, meetsMinOrder, belowMinPaysFee, baseDeliveryFee } = q;
   // #31: the cart's ETA must also honour a category's fixed "6 day" delivery,
   // exactly like the placed order does: a 6-day aisle only slows an order that
   // holds nothing but 6-day aisles; mixed with other items the location decides.
@@ -167,6 +167,8 @@ async function quoteFor(groups: ResolvedGroup[], point: { lat: number; lng: numb
     subtotal,
     minOrder,
     meetsMinOrder,
+    /** Nearest row only: under the minimum, ordering anyway with the delivery fee. */
+    belowMinPaysFee,
     handlingFee,
     baseDeliveryFee,
     deliveryFee,
@@ -174,6 +176,8 @@ async function quoteFor(groups: ResolvedGroup[], point: { lat: number; lng: numb
     addForFree,
     twoHourFee,
     days,
+    /** The admin's delivery time for this distance (a slower 6-day aisle shows its own days). */
+    deliveryText: days === q.days ? q.deliveryText : deliveryTextFor(settings, days),
     redOrder,
     longDistance,
     codAllowed,

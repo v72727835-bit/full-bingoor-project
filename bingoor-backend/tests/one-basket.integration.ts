@@ -67,7 +67,7 @@ test('a basket filled by two warehouses has one minimum and one set of fees', { 
   }
 });
 
-test('the basket minimum is judged on the whole cart beyond 9 km', { timeout: 900000 }, async () => {
+test('the basket minimum is judged on the whole cart outside the nearest row', { timeout: 900000 }, async () => {
   const db = await MongoMemoryServer.create({ binary: { version: '8.2.6' }, instance: { launchTimeout: 60000 } });
   await mongoose.connect(db.getUri());
   const server = app.listen(0, '127.0.0.1');
@@ -77,8 +77,8 @@ test('the basket minimum is judged on the whole cart beyond 9 km', { timeout: 90
     const user = await User.create({ name: 'Buyer', phone: '9876543211', password: 'test-password', role: 'customer', addresses: [
       { label: 'home', name: 'Buyer', phone: '9876543211', line1: 'Near', city: 'Jaipur', state: 'Rajasthan', pincode: '302020', location: { lat: 26.85, lng: 75.77 } },
     ] });
-    // Keep this case in the 9–15 km band, which still has a ₹199 checkout
-    // minimum. Within 9 km a smaller basket may be placed with the delivery fee.
+    // Keep this case in the 2nd row (9-15 km), whose minimum is strict. Only the
+    // nearest row lets a smaller basket go by paying the delivery fee.
     const midDistance = { type: 'Point', coordinates: [75.66, 26.851] };
     const a = await Shop.create({ name: 'A', owner: user._id, deliveryRadiusKm: 50, location: midDistance });
     const b = await Shop.create({ name: 'B', owner: user._id, deliveryRadiusKm: 50, location: midDistance });
@@ -94,7 +94,7 @@ test('the basket minimum is judged on the whole cart beyond 9 km', { timeout: 90
     assert.equal(res.status, 409);
     const body = (await res.json()) as { errors?: { reason: string }[]; details?: { reason: string }[] };
     const reasons = (body.errors ?? body.details ?? []).map((p) => p.reason);
-    assert.deepEqual(reasons, ['min_order_199'], 'one cart-level minimum, not one per warehouse');
+    assert.deepEqual(reasons, ['min_order_999'], 'one cart-level minimum (the 9-15 km row), not one per warehouse');
     assert.equal(await Order.countDocuments({ user: user._id }), 0);
   } finally {
     server.close();

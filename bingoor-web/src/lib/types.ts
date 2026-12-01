@@ -36,6 +36,8 @@ export interface RawProduct {
   ratingCount?: number;
   ratingLabel?: string;
   deliveryDays?: number | null;
+  /** The admin's delivery time for the customer's distance (product page). */
+  deliveryText?: string;
   codAvailable?: boolean;
   /** False when the product can only be paid for in cash. */
   onlineAvailable?: boolean;
@@ -165,6 +167,8 @@ export interface Product {
   ratingLabel?: string;
   /** Delivery promise in days for slow aisles; absent = same-day. */
   deliveryDays?: number | null;
+  /** The admin's delivery time for the customer's distance (product page). */
+  deliveryText?: string;
   /** False in aisles where cash on delivery is switched off. */
   codAvailable?: boolean;
   /** False when the product can only be paid for in cash. */
@@ -350,6 +354,8 @@ export interface CartPoints {
   met: boolean;
   suggestions: CartSuggestion[];
   autoAddId: string | null;
+  /** How many of it complete the points in one go. */
+  autoAddQty: number;
 }
 
 export type SlotKey = 'instant' | 'twoHour' | 'nextDay';
@@ -370,6 +376,8 @@ export interface Quote {
   subtotal: number;
   minOrder: number;
   meetsMinOrder: boolean;
+  /** Nearest distance row only: under the minimum, ordering anyway with the delivery fee. */
+  belowMinPaysFee?: boolean;
   handlingFee: number;
   baseDeliveryFee: number;
   deliveryFee: number;
@@ -377,6 +385,8 @@ export interface Quote {
   addForFree: number;
   twoHourFee: number;
   days: number;
+  /** The admin's delivery time for this distance, e.g. "19 minutes". */
+  deliveryText?: string;
   redOrder: boolean;
   longDistance: boolean;
   codAllowed: boolean;
@@ -425,6 +435,8 @@ export interface Order {
   orderNumber: string;
   /** Delivery promise in days for slow aisles; absent = same-day. */
   deliveryDays?: number | null;
+  /** The delivery time the customer was shown when ordering (the admin's text for that distance). */
+  deliveryText?: string;
   status: OrderStatus;
   items: OrderItem[];
   address: Address;

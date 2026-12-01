@@ -166,9 +166,15 @@ export interface NearestWarehouse {
   lat?: number;
   lng?: number;
   isOpen: boolean;
-  /** 0 = within 15 km (19 minutes), 1 = 15-30 km (next day), 3 = beyond 30 km. */
+  /** Days for the admin's distance row (0 = same day). */
   deliveryDays: number;
+  /** The admin's delivery time for this distance, exactly as typed ("19 minutes", "Next day delivery"). */
   deliveryText: string;
+  /** The admin's row for this distance: minimum shopping and the delivery fee. */
+  minOrder?: number;
+  freeAbove?: number;
+  deliveryFee?: number;
+  longDistance?: boolean;
 }
 
 export interface Coverage {

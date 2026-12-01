@@ -10,7 +10,10 @@ export function NearestWarehouseCard({ nearest, loading }: { nearest: NearestWar
   const { c } = useTheme();
   if (!nearest && !loading) return null;
   const km = nearest ? (nearest.distanceKm < 1 ? `${Math.round(nearest.distanceKm * 1000)} m` : `${nearest.distanceKm} km`) : '';
-  const when = nearest ? (nearest.deliveryDays === 0 ? 'Delivery in 19 minutes' : nearest.deliveryText) : '';
+  // The admin's delivery time for this distance row, and its minimum shopping.
+  const when = nearest
+    ? `${nearest.deliveryDays === 0 && /^\d/.test(nearest.deliveryText) ? `Delivery in ${nearest.deliveryText}` : nearest.deliveryText}${nearest.minOrder ? ` · min ₹${nearest.minOrder}` : ''}`
+    : '';
   return (
     <View style={styles.card} accessibilityRole="summary" accessibilityLabel={nearest ? `Nearest warehouse ${km} by road. ${when}` : 'Finding the nearest warehouse'}>
       <View style={styles.icon}>

@@ -1,6 +1,6 @@
 import { Types } from 'mongoose';
 import { env } from '../config/env';
-import { Cart } from '../models/Cart';
+import { Cart, MAX_QTY_PER_ITEM } from '../models/Cart';
 import { IProduct, Product } from '../models/Product';
 import { IShop } from '../models/Shop';
 import { round2 } from '../utils/helpers';
@@ -176,12 +176,12 @@ async function pointsView(groups: ResolvedGroup[], distanceKm: number | null = n
   const rule = settings.cartPoints;
   // The points needed depend on how far the customer is (see pointsTarget).
   const target = pointsTarget(settings, distanceKm);
-  if (!rule?.enabled || target <= 0) return { enabled: !!rule?.enabled, met: true, suggestions: [], autoAddId: null };
+  if (!rule?.enabled || target <= 0) return { enabled: !!rule?.enabled, met: true, suggestions: [], autoAddId: null, autoAddQty: 0 };
 
   const inCart = new Set(groups.flatMap((g) => g.lines.map((l) => String(l.product._id))));
   const total = cartPointsTotal(groups);
   const needed = Math.max(0, target - total);
-  if (needed === 0) return { enabled: true, met: true, suggestions: [], autoAddId: null };
+  if (needed === 0) return { enabled: true, met: true, suggestions: [], autoAddId: null, autoAddQty: 0 };
 
   // The top-up pool = products the admin ticked on the product form
   // (cartFeatured), plus any picked in the global Delivery & Pricing list (#35).
@@ -205,10 +205,13 @@ async function pointsView(groups: ResolvedGroup[], distanceKm: number | null = n
   // client saw the same two again and again when it was always the cheapest one.
   const anyOf = (list: typeof usable) => (list.length ? list[Math.floor(Math.random() * list.length)] : undefined);
   const pick = anyOf(usable.filter(closes)) ?? [...usable].sort((a, b) => b.points - a.points)[0];
+  // As many of it as it takes to complete the points in one go (no single product may carry enough), never above its stock.
+  const autoAddQty = pick ? Math.max(1, Math.min(Math.ceil(needed / pick.points), pick.stock, MAX_QTY_PER_ITEM)) : 0;
   return {
     enabled: true,
     met: false,
     autoAddId: pick ? String(pick._id) : null,
+    autoAddQty,
     // The admin's sort code decides the order of the rows under the cart.
     suggestions: usable
       .sort((a, b) => (a.sortCode ?? 1_000_000) - (b.sortCode ?? 1_000_000) || a.price - b.price)

@@ -48,7 +48,8 @@ test('nearest warehouse, delivery time, fee and rider pay all go by road km, not
     await Settings.create({ key: 'global' });
     const cat = await Category.create({ name: 'Dairy', isActive: true, level: 1 });
     const milk = await Product.create({ name: 'Milk', shop: shop2._id, category: cat._id, price: 40, mrp: 45, stock: 50 });
-    await Cart.create({ user: customer._id, items: [{ product: milk._id, quantity: 6 }] });
+    // 20 x Rs 40 = Rs 800: above the 15-25 km row's Rs 699 minimum.
+    await Cart.create({ user: customer._id, items: [{ product: milk._id, quantity: 20 }] });
     assert.ok(haversineKm(P.lat, P.lng, S1.lat, S1.lng) < haversineKm(P.lat, P.lng, S2.lat, S2.lng), 'in a straight line S1 is nearer');
 
     // The roads (metres): S1 is far by road, S2 is near. Mutable so each scenario sets its own.

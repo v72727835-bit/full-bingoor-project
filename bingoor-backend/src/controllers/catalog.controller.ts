@@ -1,6 +1,6 @@
 import { FilterQuery, SortOrder, Types } from 'mongoose';
 import { pointsProductIds } from '../services/cart.service';
-import { codTimeBlocked, paymentOptions, quoteDelivery } from '../services/pricing.service';
+import { codTimeBlocked, deliveryTextFor, paymentOptions, quoteDelivery } from '../services/pricing.service';
 import { Banner } from '../models/Banner';
 import { Category } from '../models/Category';
 import { IProduct, Product } from '../models/Product';
@@ -164,7 +164,7 @@ const visible = { isActive: true, stock: { $gt: 0 } };
 
 /**
  * Active shops that can serve a point, nearest first BY ROAD. Every customer is served by the nearest
- * warehouse and the distance decides the promise (0-15 km 19 minutes, 15-30 km next day, 30+ km 3 days),
+ * warehouse and the distance decides the promise (the admin's distance rows: their delivery time, minimum, fees),
  * so a warehouse's own `deliveryRadiusKm` must not hide it. The km are what a rider drives, not a straight
  * line: the straight-line nearest few (and the nearest open one) are measured by road, and any other
  * warehouse whose straight line is already shorter than the best road found is measured too, since a road
@@ -308,16 +308,17 @@ export const coverage = asyncHandler(async (req, res) => {
   const sh = serving.find((x) => x.isOpen) ?? serving[0];
   if (!sh) return ok(res, { serviceable: false, warehouses: [], nearest: null });
   const distanceKm = Math.round(sh.km * 10) / 10;
-  const covSettings = (await loadSettings()).settings;
-  const q = quoteDelivery(covSettings, { subtotal: 0, distanceKm: sh.km, slot: 'instant' });
-  const firstLabel = covSettings.deliverySlots?.find((x) => x.enabled && x.label?.trim())?.label.trim();
-  const deliveryText = q.days >= 2 ? `${q.days} days delivery` : q.days === 1 ? 'Next day delivery' : firstLabel || '19 minutes';
+  // The admin's row for this distance decides the time shown ("19 minutes", "Next day delivery", ...).
+  const q = quoteDelivery((await loadSettings()).settings, { subtotal: 0, distanceKm: sh.km, slot: 'instant' });
+  const deliveryText = q.deliveryText;
   ok(res, {
     serviceable: true,
     warehouses: [{ name: sh.name, distanceKm, isOpen: sh.isOpen }],
     /** For the pin picker: how far the serving warehouse is, where it is, and when an order arrives. */
     nearest: {
       distanceKm, road: sh.road, lat: sh.lat, lng: sh.lng, isOpen: sh.isOpen, deliveryDays: q.days, deliveryText,
+      /** The admin's row for this distance, so the pin card can say what ordering here takes. */
+      minOrder: q.minOrder, freeAbove: q.freeAbove, deliveryFee: q.baseDeliveryFee, longDistance: q.longDistance,
       // The road to draw on the map, as [lat, lng] points (only when asked for; never a straight line).
       ...(route === '1' || route === 'true' ? { route: (await roadRoute({ lat: sh.lat!, lng: sh.lng! }, { lat, lng })).points } : {}),
     },
@@ -539,29 +540,13 @@ export const home = asyncHandler(async (req, res) => {
   if (shops.length) sections.push({ type: 'storeTiles', id: 'stores', title: 'Warehouses near you', items: shops });
 
   const homeSettings = (await loadSettings()).settings;
-  // The admin's 1st delivery time (the first one still switched on) is what the header shows, exactly as
-  // they typed it ("Delivery go", "2 hours", "19 minutes"). Only a blank label falls back to 19 minutes.
-  const firstSlot = homeSettings.deliverySlots?.find((x) => x.enabled && x.label?.trim()) ?? homeSettings.deliverySlots?.find((x) => x.key === 'instant');
-  const slotLabel = firstSlot?.label?.trim() ?? '';
-  const defaultText = slotLabel || '19 minutes';
-  // Point 1/2/6: with a location, show the real promise for that distance;
-  // without one, keep the admin's default. The nearest serving shop's distance
-  // drives the delivery days through the same pricing bands checkout uses.
-  // The near-band promise is always in minutes (19 min within 15 km), not a vague
-  // "Fast delivery" label, so the header shows a real time when the customer is close.
-  const deliveryMins = Number(/(\d+)\s*min/i.exec(defaultText)?.[1]) || 19;
-  let deliveryText = defaultText;
-  let deliveryDays = 0;
-  if (lat !== undefined && lng !== undefined) {
-    const nearestKm = (await shopsServing(lat, lng))[0]?.km ?? null;
-    if (nearestKm !== null) {
-      const q = quoteDelivery(homeSettings, { subtotal: 0, distanceKm: nearestKm, slot: 'instant' });
-      deliveryDays = q.days;
-      // Near band: exactly what the admin set for the fast slot ("19 minutes", or
-      // "2 hours" when they change it), so every customer sees the admin's promise.
-      deliveryText = q.days >= 2 ? `${q.days} days delivery` : q.days === 1 ? 'Next day delivery' : defaultText;
-    }
-  }
+  // The header shows the delivery time of the admin's distance row for this customer (warehouse -> customer by
+  // road), exactly as typed. With no location yet: the nearest row's time.
+  const nearestKm = lat !== undefined && lng !== undefined ? ((await shopsServing(lat, lng))[0]?.km ?? null) : null;
+  const hq = quoteDelivery(homeSettings, { subtotal: 0, distanceKm: nearestKm, slot: 'instant' });
+  const deliveryText = hq.deliveryText;
+  const deliveryDays = hq.days;
+  const deliveryMins = Number(/(\d+)\s*min/i.exec(deliveryText)?.[1]) || 19;
 
   // One tab per group, never two with the same label, even if the data drifts.
   const seen = new Set<string>();
@@ -915,9 +900,12 @@ export const getProduct = asyncHandler(async (req, res) => {
   if (lat !== undefined && lng !== undefined) {
     const nearestKm = (await shopsServing(lat, lng))[0]?.km ?? null;
     if (nearestKm !== null) {
-      const dq = quoteDelivery((await loadSettings()).settings, { subtotal: 0, distanceKm: nearestKm, slot: 'instant' });
+      const settings = (await loadSettings()).settings;
+      const dq = quoteDelivery(settings, { subtotal: 0, distanceKm: nearestKm, slot: 'instant' });
       const eff = Math.max(card.deliveryDays ?? 0, dq.days);
       card.deliveryDays = eff > 0 ? eff : null;
+      // The admin's words for this distance, unless a slower 6-day aisle wins.
+      (card as typeof card & { deliveryText?: string }).deliveryText = eff === dq.days ? dq.deliveryText : deliveryTextFor(settings, eff);
     }
   }
   ok(res, {

@@ -13,7 +13,7 @@ import { TipPicker } from '../components/TipPicker';
 import { GstBox } from '../components/GstBox';
 import { useTip } from '../store/tip';
 import { WEB_URL } from '../config';
-import { distanceDeliveryText, shortDelivery } from '../utils/delivery';
+import { quoteDeliveryText, shortDelivery } from '../utils/delivery';
 import { colors, currency, gutter, ms, radius, space, themed } from '../theme';
 import { CartGroup, CartItem } from '../types';
 import { AppHeader } from '../ui/AppHeader';
@@ -58,7 +58,8 @@ export function CartScreen({ active }: TabScreenProps) {
       .catch(() => { if (live) setMinQuote(null); });
     return () => { live = false; };
   }, [active, area, cart.subtotal, cart.itemCount]);
-  const minMet = minQuote ? minQuote.subtotal >= minQuote.minOrder : cart.groups.every((g) => g.meetsMinOrder);
+  // The nearest distance row lets a smaller basket go with the delivery fee, so the server decides.
+  const minMet = minQuote ? minQuote.meetsMinOrder : cart.groups.every((g) => g.meetsMinOrder);
   const minShort = minQuote ? Math.max(0, Math.ceil(minQuote.minOrder - minQuote.subtotal)) : 0;
   // The delivery time at the top of the cart follows the customer's distance: the
   // server's quote carries the days for their band (0 = same day / minutes, 1 =
@@ -120,8 +121,8 @@ export function CartScreen({ active }: TabScreenProps) {
           <Txt variant="h3" tone="brand" numberOfLines={1}>
             {slowDays > 1
               ? `Delivery in ${slowDays} days`
-              : minQuote?.distanceKm != null
-                ? distanceDeliveryText(minQuote.distanceKm)
+              : minQuote && (minQuote.distanceKm != null || (minQuote.days ?? 0) > 0)
+                ? quoteDeliveryText(minQuote)
                 : etaDays >= 2
                   ? `Delivery in ${etaDays} days`
                   : etaDays === 1
@@ -129,6 +130,14 @@ export function CartScreen({ active }: TabScreenProps) {
                     : `Delivery in ${shortDelivery(home)}`}
           </Txt>
         </View>
+
+        {minQuote?.belowMinPaysFee ? (
+          <Banner
+            tone="info"
+            message={`${currency(minShort)} और जोड़ें तो delivery free। अभी भी order कर सकते हैं - ${currency(minQuote.baseDeliveryFee)} delivery charge लगेगा।\nAdd ${currency(minShort)} more for free delivery, or order now with the ${currency(minQuote.baseDeliveryFee)} delivery fee.`}
+            style={styles.topBanner}
+          />
+        ) : null}
 
         {!minMet && minQuote ? (
           <Banner

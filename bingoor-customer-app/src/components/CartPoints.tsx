@@ -71,7 +71,8 @@ export function CartPoints({ ready = true }: { ready?: boolean }) {
     }
     if (!tried.current && pts.autoAddId) {
       tried.current = true;
-      void add(pts.autoAddId);
+      // As many as it takes to complete the points in one go (the server says how many).
+      void add(pts.autoAddId, Math.max(1, pts.autoAddQty ?? 1));
     } else if (tried.current) {
       setRemoved(true);
     }

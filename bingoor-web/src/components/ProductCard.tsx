@@ -42,7 +42,7 @@ export function ProductCard({
   const { user } = useAuth();
   const { quantityOf, addItem, updateItem } = useCart();
   const { home } = useCatalog();
-  // The longer of the aisle's own days and the customer's distance (15-30 km next day, 30+ km 3 days).
+  // The longer of the aisle's own days and the customer's distance row (the admin's delivery time for it).
   const days = Math.max(product.deliveryDays ?? 0, home?.deliveryDays ?? 0);
   const { show } = useToast();
   const router = useRouter();
@@ -176,10 +176,11 @@ export function ProductCard({
           </div>
         ) : null}
 
-        {days > 1 ? (
-          <span className={s.days}>Delivery in {days} days</span>
-        ) : days === 1 ? (
-          <span className={s.days}>Next day delivery</span>
+        {days > 0 ? (
+          <span className={s.days}>
+            {/* The customer's distance row decides it (the admin's own words); a slower aisle says its days. */}
+            {home?.deliveryText && days === (home.deliveryDays ?? 0) ? home.deliveryText : days === 1 ? 'Next day delivery' : `Delivery in ${days} days`}
+          </span>
         ) : null}
 
         <div className={s.buy}>

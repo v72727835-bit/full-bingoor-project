@@ -344,7 +344,9 @@ export default function ProductPage() {
             </li>
             <li>
               <Icon name="bolt" size={16} />
-              {p.deliveryDays && p.deliveryDays > 1
+              {p.deliveryText
+                ? `Delivery time: ${p.deliveryText}`
+                : p.deliveryDays && p.deliveryDays > 1
                 ? `Delivered in ${p.deliveryDays} days`
                 : p.deliveryDays === 1
                   ? 'Next day delivery'

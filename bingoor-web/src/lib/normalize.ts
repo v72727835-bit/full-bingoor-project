@@ -116,6 +116,7 @@ export function product(raw: RawProduct): Product {
     ratingCount: raw.ratingCount,
     ratingLabel: labelStars(raw.ratingLabel) ? undefined : raw.ratingLabel || undefined,
     deliveryDays: raw.deliveryDays ?? null,
+    deliveryText: (raw as { deliveryText?: string }).deliveryText || undefined,
     codAvailable: raw.codAvailable !== false,
     onlineAvailable: raw.onlineAvailable !== false,
     variants: (raw.variants ?? []).map((v) => ({
@@ -364,6 +365,7 @@ export function cart(raw: Record<string, unknown>): CartView {
     enabled: (pts.enabled as boolean) ?? false,
     met: (pts.met as boolean) ?? true,
     autoAddId: (pts.autoAddId as string) ?? null,
+    autoAddQty: (pts.autoAddQty as number) || 1,
     suggestions: ((pts.suggestions as Record<string, unknown>[]) ?? []).map((x) => ({
       productId: (x.productId as string) ?? '',
       name: (x.name as string) ?? '',
@@ -407,6 +409,7 @@ export function order(raw: Record<string, unknown>): Order {
     id: idOf(raw as { _id?: string; id?: string }),
     orderNumber: (raw.orderNumber as string) ?? '',
     deliveryDays: (raw.deliveryDays as number) ?? null,
+    deliveryText: (raw.deliveryText as string) || undefined,
     status: (raw.status as Order['status']) ?? 'placed',
     items,
     address: address((raw.address as Record<string, unknown>) ?? {}),

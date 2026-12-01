@@ -111,6 +111,8 @@ export interface ProductSummary {
   ratingLabel?: string;
   /** Delivery promise in days for slow aisles; null means same-day. */
   deliveryDays?: number | null;
+  /** The admin's delivery time for the customer's distance (product page). */
+  deliveryText?: string;
   /** False in aisles where the admin switched cash on delivery off. */
   codAvailable?: boolean;
   /** False when the product can only be paid for in cash. */
@@ -352,6 +354,8 @@ export interface CartView {
     enabled: boolean;
     met: boolean;
     autoAddId: string | null;
+    /** How many of it complete the points in one go. */
+    autoAddQty?: number;
     suggestions: { productId: string; name: string; slug: string; image?: string | null; icon?: string; unit?: string; price: number; mrp?: number }[];
   };
 }
@@ -418,6 +422,8 @@ export interface Order {
   note?: string;
   /** Promised days where the aisle is on the slower schedule. */
   deliveryDays?: number | null;
+  /** The delivery time the customer was shown when ordering (the admin's text for that distance). */
+  deliveryText?: string;
   deliveryOtp?: string;
   cancelledBy?: 'customer' | 'shop' | 'admin';
   cancelReason?: string;

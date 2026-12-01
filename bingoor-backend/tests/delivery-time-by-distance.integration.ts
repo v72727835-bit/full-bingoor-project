@@ -10,11 +10,10 @@ import { Shop } from '../src/models/Shop';
 import { Settings } from '../src/models/Settings';
 
 /*
- * The header's delivery promise follows the customer's distance from the nearest
- * warehouse: up to 15 km "19 minutes", 15-30 km "Next day delivery", beyond 30 km
- * "3 days delivery" - even when the admin's fast-slot label has no time in it.
+ * The header and the pin card show the delivery time the admin typed for the customer's distance row
+ * (warehouse -> customer). Rows and their times are the admin's, not fixed km in the code.
  */
-test('delivery time follows distance: 0-15 km 19 minutes, 15-30 km next day, 30+ km 3 days', { timeout: 900000 }, async () => {
+test('the header and pin card show the delivery time of the admin row for that distance', { timeout: 900000 }, async () => {
   const db = await MongoMemoryServer.create({ binary: { version: '8.2.6' }, instance: { launchTimeout: 60000 } });
   await mongoose.connect(db.getUri());
   const server = app.listen(0, '127.0.0.1');
@@ -24,36 +23,44 @@ test('delivery time follows distance: 0-15 km 19 minutes, 15-30 km next day, 30+
     const owner = await User.create({ name: 'Owner', phone: '9000000000', password: 'test-password', role: 'seller' });
     await Shop.create({ name: 'Sanganer', owner: owner._id, deliveryRadiusKm: 1000, isOpen: true, location: { type: 'Point', coordinates: [75.773166, 26.814162] } });
     await Shop.init();
-    // The admin's own 1st delivery time (even with no digits in it) is what the header and pin card show.
-    await Settings.create({ key: 'global', deliverySlots: [{ key: 'instant', label: 'Delivery go', enabled: true }, { key: 'twoHour', label: '2 hours', enabled: true }] });
+    const row = (upToKm: number, minOrder: number, deliveryText: string, days: number) => ({ upToKm, minOrder, freeAbove: minOrder, fee: 39, nextDay: days > 0, redOrder: false, deliveryText, days });
+    await Settings.create({
+      key: 'global',
+      deliverySlots: [{ key: 'instant', label: 'Delivery go', enabled: true }],
+      pricing: {
+        handlingFee: 2,
+        bands: [row(9, 199, '19 minutes', 0), row(15, 999, '25 minutes', 0), row(25, 699, 'Next day delivery', 1), row(30, 1199, 'Next day by 9 PM', 1), row(40, 1500, '2 days delivery', 2)],
+        beyondDays: 3,
+        beyondDeliveryText: '3 to 4 days',
+      },
+    });
 
-    const at = async (kmNorth: number | null) => {
+    const home = async (kmNorth: number | null) => {
       const q = kmNorth === null ? '' : `?lat=${26.814162 + kmNorth / 111}&lng=75.773166`;
       return ((await (await fetch(`${base}/home${q}`)).json()) as { data: { deliveryDays: number; deliveryText: string; serviceable: boolean } }).data;
     };
+    const pin = async (kmNorth: number) =>
+      ((await (await fetch(`${base}/coverage?lat=${26.814162 + kmNorth / 111}&lng=75.773166`)).json()) as { data: { nearest: { deliveryText: string; minOrder: number; deliveryDays: number } } }).data.nearest;
 
-    for (const km of [0, 5, 14]) {
-      const h = await at(km);
-      assert.equal(h.deliveryDays, 0, `${km} km is same day`);
-      assert.equal(h.deliveryText, 'Delivery go', `${km} km shows the admin's 1st delivery time`);
+    for (const [km, text, days, min] of [
+      [3, '19 minutes', 0, 199], [8, '19 minutes', 0, 199], [12, '25 minutes', 0, 999], [20, 'Next day delivery', 1, 699],
+      [28, 'Next day by 9 PM', 1, 1199], [35, '2 days delivery', 2, 1500], [60, '3 to 4 days', 3, 199],
+    ] as const) {
+      const h = await home(km);
+      assert.equal(h.deliveryText, text, `${km} km header`);
+      assert.equal(h.deliveryDays, days, `${km} km days`);
+      assert.equal(h.serviceable, true);
+      const p = await pin(km);
+      assert.equal(p.deliveryText, text, `${km} km pin card`);
+      assert.equal(p.minOrder, min, `${km} km minimum`);
     }
-    for (const km of [16, 25, 29]) {
-      const h = await at(km);
-      assert.equal(h.deliveryDays, 1, `${km} km is next day`);
-      assert.equal(h.deliveryText, 'Next day delivery');
-    }
-    for (const km of [31, 45, 120]) {
-      const h = await at(km);
-      assert.equal(h.serviceable, true, `${km} km is still served`);
-      assert.equal(h.deliveryDays, 3, `${km} km is 3 days`);
-      assert.equal(h.deliveryText, '3 days delivery');
-    }
-    // No location yet: the admin's 1st delivery time.
-    assert.equal((await at(null)).deliveryText, 'Delivery go');
-    // Switch the 1st off: the next one still on takes its place.
-    await Settings.updateOne({ key: 'global' }, { $set: { 'deliverySlots.0.enabled': false } });
+    // No location yet: the nearest row's time.
+    assert.equal((await home(null)).deliveryText, '19 minutes');
+
+    // A row saved before rows had their own time falls back to the admin's 1st delivery time.
+    await Settings.updateOne({ key: 'global' }, { $unset: { 'pricing.bands.0.deliveryText': 1, 'pricing.bands.0.days': 1 } });
     clearCatalogCache();
-    assert.equal((await at(null)).deliveryText, '2 hours');
+    assert.equal((await home(3)).deliveryText, 'Delivery go');
   } finally {
     server.close();
     await mongoose.disconnect();

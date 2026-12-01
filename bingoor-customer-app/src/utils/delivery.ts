@@ -5,9 +5,12 @@ export function shortDelivery(home: { deliveryMins?: number; deliveryText?: stri
   return text.replace(/\bminutes?\b/i, 'min');
 }
 
-/** The fixed customer-facing ETA schedule for the active warehouse distance. */
-export function distanceDeliveryText(distanceKm: number): string {
-  if (distanceKm <= 15) return 'Delivery in 19 minutes';
-  if (distanceKm <= 30) return 'Next day delivery';
-  return 'Delivery in 3 days';
+/** Words for a number of days when the server sent none (older responses). */
+export function daysText(days: number): string {
+  return days >= 2 ? `${days} days delivery` : days === 1 ? 'Next day delivery' : '19 minutes';
+}
+
+/** The delivery time for a cart quote: exactly what the admin typed for the customer's distance row. */
+export function quoteDeliveryText(q: { deliveryText?: string; days?: number }): string {
+  return q.deliveryText?.trim() || daysText(q.days ?? 0);
 }
