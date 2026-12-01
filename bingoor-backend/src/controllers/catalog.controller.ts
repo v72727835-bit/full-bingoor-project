@@ -579,8 +579,22 @@ export const home = asyncHandler(async (req, res) => {
 
 /* ---------------- categories ---------------- */
 /** Whole three-level tree in one request; the Categories tab renders it directly. */
+
+/**
+ * lat/lng from the query as real numbers. Routes without a query validator get strings ("26.85"), and the
+ * distance code then failed now and then ("Something went wrong" on a product page). A bad or half point is
+ * ignored, so the page still opens without the location instead of breaking.
+ */
+function pointFromQuery(q: Record<string, unknown>): { lat?: number; lng?: number } {
+  const lat = Number(q.lat);
+  const lng = Number(q.lng);
+  const ok = q.lat !== undefined && q.lng !== undefined && q.lat !== '' && q.lng !== '' &&
+    Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+  return ok ? { lat, lng } : {};
+}
+
 export const categoryTree = asyncHandler(async (req, res) => {
-  const { lat, lng } = req.query as unknown as { lat?: number; lng?: number };
+  const { lat, lng } = pointFromQuery(req.query as Record<string, unknown>);
   const all = await visibleToFarCustomer(
     await Category.find({ isActive: true }).sort({ sortOrder: 1, name: 1 }).select(CAT_FIELDS).lean(),
     lat,
@@ -627,7 +641,7 @@ export const listCategories = asyncHandler(async (req, res) => {
 
 /** One tile's page: the category, its child rail, and which child is first. */
 export const getCategory = asyncHandler(async (req, res) => {
-  const { lat, lng } = req.query as unknown as { lat?: number; lng?: number };
+  const { lat, lng } = pointFromQuery(req.query as Record<string, unknown>);
   const category = await Category.findOne({ ...idOrSlugFilter(req.params.idOrSlug), isActive: true }).select(CAT_FIELDS).lean();
   if (!category) throw new ApiError(404, 'Category not found');
 
@@ -827,7 +841,7 @@ export const suggestProducts = asyncHandler(async (req, res) => {
 });
 
 export const getProduct = asyncHandler(async (req, res) => {
-  const { lat, lng } = req.query as unknown as { lat?: number; lng?: number };
+  const { lat, lng } = pointFromQuery(req.query as Record<string, unknown>);
   const product = await Product.findOne({ ...idOrSlugFilter(req.params.idOrSlug), isActive: true })
     .populate('shop', 'name slug logo isOpen deliveryFee minOrderAmount deliveryRadiusKm rating')
     .populate('category', 'name slug icon tint parent level')
