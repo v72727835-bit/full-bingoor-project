@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { updateMe } from '../../api/account';
@@ -12,6 +13,7 @@ import { useSettings } from '../../context/SettingsContext';
 import { useSlot } from '../../context/SlotContext';
 import { useToast } from '../../context/ToastContext';
 import { getTip, setTip } from '../../lib/tip';
+import { AUTO_REMOVE_MESSAGE, autoAddedId, forgetAutoAdded, rememberAutoAdded } from '../../lib/pointsAuto';
 import { useQuote } from '../../lib/useQuote';
 import { DeliverySlots } from '../../components/DeliverySlots';
 import { fitClass } from '../../lib/art';
@@ -27,7 +29,6 @@ import { Alert, Badge, Button, EmptyState, PageLoader } from '../../components/u
 import s from './cart.module.css';
 
 /** Point 15: how long a customer has to pick a top-up product after removing the one added for them. */
-const AUTO_ADD_SECONDS = 30;
 
 function CartInner() {
   const { cart, loading, guest, updateItem, removeItem, clear, addItem } = useCart();
@@ -47,77 +48,40 @@ function CartInner() {
   // Point 15: the shopping minimum for this customer's distance (₹199, ₹1199…)
   // comes first. Without a priced quote the shops' own minimums stand in.
   // The basket as a whole is what counts here (a top-up from another warehouse must not flip it).
-  // The nearest row lets a smaller basket go with the delivery fee, so the server's meetsMinOrder decides.
-  const minMet = quote ? quote.meetsMinOrder : (cart?.groups ?? []).every((g) => g.meetsMinOrder);
+  // The amount comes first: the points products appear only once the customer's own shopping has reached the
+  // minimum for their distance (Rs 199 / 699 / 1199...). Paying the delivery fee in the nearest row does not count.
+  const minMet = quote ? quote.subtotal >= quote.minOrder : (cart?.groups ?? []).every((g) => g.meetsMinOrder);
+  // Checkout itself only needs the server's minimum rule (the nearest row may go under it with the fee).
+  const canOrder = quote ? quote.meetsMinOrder : minMet;
 
-  // The hidden points rule: the moment the minimum is met and the basket is
-  // still short of points, one top-up (50-point) product is added for the
-  // customer. If they take it out they are told it is mandatory, and unless
-  // they pick one from the row within 30 seconds one is added again.
-  const autoTried = useRef(false);
-  // The product added for the customer, and the ones they took out again: a
-  // removed product is never put back, and each time a different one is used.
-  const autoAdded = useRef<string | null>(null);
-  const removedIds = useRef<Set<string>>(new Set());
-  const pickTopUp = useCallback(
-    (preferred?: string | null) => {
-      const pool = (cart?.points.suggestions ?? []).map((x) => String(x.productId)).filter((id) => !removedIds.current.has(id));
-      if (preferred && pool.includes(String(preferred))) return String(preferred);
-      return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
-    },
-    [cart?.points.suggestions],
-  );
-  const [removedAuto, setRemovedAuto] = useState(false);
-  const [countdown, setCountdown] = useState<number | null>(null);
-  useEffect(() => {
+  // The hidden points rule, client's order of things: nothing is added while they shop. Once the amount is
+  // reached and the points are still short, the points products are shown. Only when they press "Proceed" with
+  // the points still short is one added for them (in the quantity that completes the points), then on they go.
+  const router = useRouter();
+  const [topping, setTopping] = useState(false);
+  const addMissingPoints = useCallback(async (): Promise<boolean> => {
     const pts = cart?.points;
-    if (!pts?.enabled) return;
-    if (pts.met) {
-      // Keep `autoTried`: if the added product is taken out, the customer is
-      // warned instead of it silently coming straight back.
-      setRemovedAuto(false);
-      return;
+    if (!pts?.enabled || pts.met) return true;
+    const id = pts.autoAddId ?? pts.suggestions[0]?.productId ?? null;
+    if (!id) return false;
+    setTopping(true);
+    try {
+      await addItem(String(id), id === pts.autoAddId ? Math.max(1, pts.autoAddQty) : 1);
+      rememberAutoAdded(String(id));
+      return true;
+    } catch {
+      return false;
+    } finally {
+      setTopping(false);
     }
-    if (!minMet) {
-      // Back under the minimum: start over once it is reached again.
-      autoTried.current = false;
-      setRemovedAuto(false);
-      return;
-    }
-    if (!autoTried.current && pts.autoAddId) {
-      autoTried.current = true;
-      const id = pickTopUp(pts.autoAddId);
-      if (id) {
-        autoAdded.current = id;
-        // As many as it takes to complete the points in one go (the server says how many of its pick).
-        addItem(id, id === String(pts.autoAddId) ? Math.max(1, pts.autoAddQty) : 1).catch(() => undefined);
-      }
-    } else if (autoTried.current) {
-      if (autoAdded.current) removedIds.current.add(autoAdded.current);
-      setRemovedAuto(true);
-    }
-  }, [cart?.points, minMet, addItem, pickTopUp]);
+  }, [cart?.points, addItem]);
 
-  useEffect(() => {
-    if (!removedAuto) {
-      setCountdown(null);
-      return;
-    }
-    setCountdown(AUTO_ADD_SECONDS);
-    // Bring the warning into view - the customer is usually looking at the item they just removed.
-    requestAnimationFrame(() => document.getElementById('topup-warn')?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
-    const t = setInterval(() => setCountdown((c) => (c === null ? null : Math.max(0, c - 1))), 1000);
-    return () => clearInterval(t);
-  }, [removedAuto]);
-  useEffect(() => {
-    if (countdown !== 0) return;
-    const id = pickTopUp();
-    setRemovedAuto(false);
-    if (id) {
-      autoAdded.current = id;
-      addItem(id).catch(() => undefined);
-    }
-  }, [countdown, addItem, pickTopUp]);
+  // Taking out (or lowering) the product that was added for them: a popup first says what that means.
+  const [confirmOut, setConfirmOut] = useState<null | (() => void)>(null);
+  const guardAuto = (productId: string, action: () => void) => {
+    if (autoAddedId() === productId) setConfirmOut(() => action);
+    else action();
+  };
 
   // Full product cards for the top-up rows (the cart itself only carries a summary of each).
   // 6-day aisles: only when EVERY item is from one does the cart take the slow promise.
@@ -182,6 +146,19 @@ function CartInner() {
     <div className="page rise" style={{ paddingTop: 22 }}>
       {/* The delivery promise is the headline of this page, so it sits centred
           and large rather than tucked under the title. */}
+      {confirmOut ? (
+        <div role="dialog" aria-modal="true" aria-labelledby="auto-out-title" onClick={() => setConfirmOut(null)}
+          style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,.45)', display: 'grid', placeItems: 'center', padding: 16 }}>
+          <div onClick={(e) => e.stopPropagation()} className="card card-pad" style={{ maxWidth: 420, width: '100%', background: 'var(--surface, #fff)' }}>
+            <h2 id="auto-out-title" className="h3" style={{ marginBottom: 8 }}>Remove this product?</h2>
+            <p className="body-sm" style={{ marginBottom: 16 }}>{AUTO_REMOVE_MESSAGE}</p>
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+              <Button variant="outline" onClick={() => setConfirmOut(null)}>Keep it</Button>
+              <Button onClick={() => { const go = confirmOut; setConfirmOut(null); forgetAutoAdded(); go(); }}>Remove</Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
       <div className={s.eta}>
         <Icon name="bolt" size={20} />
         <span className={s.etaTime}>
@@ -279,9 +256,9 @@ function CartInner() {
                         busy={busy}
                         onAdd={() => {}}
                         onIncrement={() => run(() => updateItem(it.productId, it.quantity + 1))}
-                        onDecrement={() => run(() => updateItem(it.productId, it.quantity - 1))}
+                        onDecrement={() => guardAuto(it.productId, () => run(() => updateItem(it.productId, it.quantity - 1)))}
                       />
-                      <button className={s.rm} onClick={() => run(() => removeItem(it.productId))} aria-label="Remove">
+                      <button className={s.rm} onClick={() => guardAuto(it.productId, () => run(() => removeItem(it.productId)))} aria-label="Remove">
                         <Icon name="trash" size={15} />
                       </button>
                       <span className={`num ${s.lineTotal}`}>₹{it.lineTotal}</span>
@@ -307,19 +284,7 @@ function CartInner() {
           ))}
           {cart.points.enabled && !cart.points.met && minMet && cart.points.suggestions.length > 0 ? (
             <section className={`card ${s.topup}`}>
-              {removedAuto ? (
-                <p id="topup-warn" className={s.topupWarn} role="alert">
-                  <Icon name="info" size={16} />
-                  <span>
-                    Don&apos;t delete this product, this is mandatory. If you delete this, then add at least any 1 product from the
-                    product list below, else within {AUTO_ADD_SECONDS} seconds 1 product will be added automatically from the list
-                    below. Then you can place your order and make payment easily.
-                    {countdown !== null ? <b className={s.topupTimer}> Adding 1 product in {countdown}s</b> : null}
-                  </span>
-                </p>
-              ) : (
-                <p className={s.topupNote}>Add any one product from below to proceed to payment</p>
-              )}
+              <p className={s.topupNote}>Add any one product from below, or press Proceed and we add one for you.</p>
               {/* Blinkit-style: the first products as full cards (ADD on the photo), then "See all". */}
               <div className={s.topupGrid}>
                 {topProducts
@@ -392,15 +357,27 @@ function CartInner() {
             </p>
           </div>
           {(() => {
-            const blocked = cart.hasIssues || !cart.points.met || (quote ? !quote.meetsMinOrder : false);
+            // Points short is not a block: pressing Proceed adds the points product first.
+            const pointsFixable = cart.points.met || !!(cart.points.autoAddId ?? cart.points.suggestions[0]);
+            const blocked = cart.hasIssues || !canOrder || !pointsFixable || topping;
             return (
               <div style={{ marginTop: 18 }}>
                 <Link
                   href="/checkout"
-                  className={`btn btn-lg btn-primary btn-full ${blocked ? s.off : ''} ${!cart.points.met ? s.mono : ''}`}
+                  className={`btn btn-lg btn-primary btn-full ${blocked ? s.off : ''}`}
                   aria-disabled={blocked}
-                  onClick={(e) => {
+                  onClick={async (e) => {
                     if (blocked) return e.preventDefault();
+                    if (!cart.points.met) {
+                      // Only now, at checkout, is the missing points product added; then continue.
+                      e.preventDefault();
+                      if (!(await addMissingPoints())) return;
+                      if (guest) {
+                        setAskLogin(true);
+                        requestAnimationFrame(() => document.getElementById('ask-login')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+                      } else router.push('/checkout');
+                      return;
+                    }
                     // #23: browsing and the cart are open to everyone; an account is needed only to pay.
                     if (guest) {
                       e.preventDefault();

@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { rememberAutoAdded } from '../../lib/pointsAuto';
 import { addAddress, fetchAddresses, updateAddress, updateMe } from '../../api/account';
 import { confirmOnlinePayment, placeOrder, PlaceResult } from '../../api/orders';
 import { payWithRazorpay } from '../../lib/razorpay';
@@ -51,7 +52,20 @@ function pctText(o: PaymentOption): string {
 
 function CheckoutInner() {
   const router = useRouter();
-  const { cart, refresh, settle } = useCart();
+  const { cart, refresh, settle, addItem } = useCart();
+  // Reaching checkout with the points still short (e.g. a saved link): the points product is added here, once,
+  // in the quantity that completes them - the same thing pressing Proceed in the cart does.
+  const pointsAdded = useRef(false);
+  useEffect(() => {
+    const pts = cart?.points;
+    if (!pts?.enabled || pts.met || pointsAdded.current) return;
+    const id = pts.autoAddId ?? pts.suggestions[0]?.productId;
+    if (!id) return;
+    pointsAdded.current = true;
+    addItem(String(id), id === pts.autoAddId ? Math.max(1, pts.autoAddQty) : 1)
+      .then(() => rememberAutoAdded(String(id)))
+      .catch(() => undefined);
+  }, [cart?.points, addItem]);
   const { home } = useCatalog();
   const settings = useSettings();
   const { show } = useToast();

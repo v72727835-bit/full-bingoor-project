@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useCart } from '../context/CartContext';
@@ -12,22 +12,16 @@ import { currency, gutter, ms, radius, space, themed } from '../theme';
 import { SmartImage } from '../ui/SmartImage';
 import { Txt } from '../ui/Text';
 
-/** Point 15: how long a customer has to pick a top-up product after removing the one added for them. */
-const AUTO_ADD_SECONDS = 30;
 
 /**
- * #35 / point 15: the hidden cart-points rule in the app. Once the basket meets
- * the shopping minimum (`ready`), one top-up product is added for the customer
- * straight away. If they take it out they are told it is mandatory and have
- * 30 seconds to pick one from the rows; after that one is added again. The
- * rows (up to three) slide sideways and follow the admin's sort code.
+ * #35 / point 15: the hidden cart-points rule in the app, in the client's order: nothing is added while the
+ * customer shops. Only once their own shopping reaches the minimum for their distance (`ready`) and the points
+ * are still short do these rows of points products show. If they press Proceed without picking one, the cart
+ * screen adds one for them then. The rows (up to three) slide sideways and follow the admin's sort code.
  */
 export function CartPoints({ ready = true }: { ready?: boolean }) {
   const { cart, add, pending } = useCart();
   const pts = cart.points;
-  const tried = useRef(false);
-  const [removed, setRemoved] = useState(false);
-  const [left, setLeft] = useState<number | null>(null);
   const nav = useNavigation<AppNav>();
   const { width } = useWindowDimensions();
   const [allOpen, setAllOpen] = useState(false);
@@ -54,51 +48,6 @@ export function CartPoints({ ready = true }: { ready?: boolean }) {
   const sheetCardWidth = Math.floor(
     (Math.min(width, 520) - gutter * 2 - space.md) / 2,
   );
-
-  useEffect(() => {
-    if (!pts?.enabled) return;
-    if (pts.met) {
-      // Keep `tried`: if the added product is taken out, the customer is
-      // warned instead of it silently coming straight back.
-      setRemoved(false);
-      return;
-    }
-    if (!ready) {
-      // Back under the minimum: start over once it is reached again.
-      tried.current = false;
-      setRemoved(false);
-      return;
-    }
-    if (!tried.current && pts.autoAddId) {
-      tried.current = true;
-      // As many as it takes to complete the points in one go (the server says how many).
-      void add(pts.autoAddId, Math.max(1, pts.autoAddQty ?? 1));
-    } else if (tried.current) {
-      setRemoved(true);
-    }
-  }, [pts, ready, add]);
-
-  useEffect(() => {
-    if (!removed) {
-      setLeft(null);
-      return;
-    }
-    setLeft(c => (c === null ? AUTO_ADD_SECONDS : c));
-    // While the customer is browsing the full list, the countdown waits for them.
-    if (allOpen) return;
-    const t = setInterval(
-      () => setLeft(c => (c === null ? null : Math.max(0, c - 1))),
-      1000,
-    );
-    return () => clearInterval(t);
-  }, [removed, allOpen]);
-
-  useEffect(() => {
-    if (left !== 0) return;
-    const id = pts?.autoAddId ?? pts?.suggestions[0]?.productId;
-    setRemoved(false);
-    if (id) void add(id);
-  }, [left, pts, add]);
 
   // The "see all" sheet stays open even after a product is added (it is closed only with its cross).
   const sheetEl = (
@@ -154,23 +103,9 @@ export function CartPoints({ ready = true }: { ready?: boolean }) {
   return (
     <>
       <View style={styles.box}>
-        {removed ? (
-          <View style={styles.warn} accessibilityRole="alert">
-            <Txt variant="label">
-              {`Don't delete this product, this is mandatory. If you delete this, then add at least any 1 product from the product list below, else within ${AUTO_ADD_SECONDS} seconds 1 product will be added automatically from the list below. Then you can place your order and make payment easily.`}
-              {left !== null ? (
-                <Txt
-                  variant="label"
-                  tone="danger"
-                >{`  Adding 1 product in ${left}s`}</Txt>
-              ) : null}
-            </Txt>
-          </View>
-        ) : (
-          <Txt variant="label" style={styles.note}>
-            Add any one product from below to proceed to payment
-          </Txt>
-        )}
+        <Txt variant="label" style={styles.note}>
+          Add any one product from below, or press Proceed and we add one for you
+        </Txt>
         {rows.map((row, r) => (
           <ScrollView
             key={r}

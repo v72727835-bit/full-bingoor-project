@@ -3,6 +3,7 @@ import { useNavigation } from '@react-navigation/native';
 import React, { useEffect, useState } from 'react';
 import { Alert, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useCart } from '../context/CartContext';
+import { AUTO_REMOVE_MESSAGE, autoAddedId, forgetAutoAdded, rememberAutoAdded } from '../store/pointsAuto';
 import type { TabScreenProps } from '../navigation/TabsContext';
 import { useGoToTab } from '../navigation/TabsContext';
 import type { AppNav } from '../navigation/types';
@@ -33,7 +34,7 @@ const ISSUE_TEXT: Record<string, string> = {
 export function CartScreen({ active }: TabScreenProps) {
   const navigation = useNavigation<AppNav>();
   const goToTab = useGoToTab();
-  const { cart, loading, refresh, setQuantity, remove, clear } = useCart();
+  const { cart, loading, refresh, setQuantity, remove, clear, add } = useCart();
   // Checkout stays grey until the cart-points rule is met.
   const pointsShort = !!cart.points?.enabled && !cart.points.met;
   const area = useDeliveryPointKey();
@@ -59,7 +60,44 @@ export function CartScreen({ active }: TabScreenProps) {
     return () => { live = false; };
   }, [active, area, cart.subtotal, cart.itemCount]);
   // The nearest distance row lets a smaller basket go with the delivery fee, so the server decides.
-  const minMet = minQuote ? minQuote.meetsMinOrder : cart.groups.every((g) => g.meetsMinOrder);
+  // The amount comes first: the points products appear only once the customer's own shopping reaches the
+  // minimum for their distance. Paying the delivery fee in the nearest row does not count as reaching it.
+  const amountMet = minQuote ? minQuote.subtotal >= minQuote.minOrder : cart.groups.every((g) => g.meetsMinOrder);
+  // Ordering itself only needs the server's rule (the nearest row may go under the minimum with the fee).
+  const minMet = minQuote ? minQuote.meetsMinOrder : amountMet;
+  // Points short is not a block: Proceed adds the points product first (in the quantity that completes them).
+  const [topping, setTopping] = useState(false);
+  const proceed = async () => {
+    const pts = cart.points;
+    if (pts?.enabled && !pts.met) {
+      const id = pts.autoAddId ?? pts.suggestions[0]?.productId;
+      if (!id) return;
+      setTopping(true);
+      try {
+        await add(id, id === pts.autoAddId ? Math.max(1, pts.autoAddQty ?? 1) : 1);
+        rememberAutoAdded(id);
+      } catch {
+        setTopping(false);
+        return;
+      }
+      setTopping(false);
+    }
+    navigation.navigate('Checkout');
+  };
+  // Taking out (or lowering) the product that was added for them: a popup first says what that means.
+  const guardAuto = (productId: string, action: () => void) => {
+    if (autoAddedId() !== productId) return action();
+    Alert.alert('Remove this product?', AUTO_REMOVE_MESSAGE, [
+      { text: 'Keep it', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: () => { forgetAutoAdded(); action(); } },
+    ]);
+  };
+  const changeQty = (productId: string, q: number) => {
+    const current = cart.groups.flatMap((g) => g.items).find((i) => i.productId === productId)?.quantity ?? 0;
+    if (q < current) guardAuto(productId, () => void setQuantity(productId, q));
+    else void setQuantity(productId, q);
+  };
+  const removeLine = (productId: string) => guardAuto(productId, () => void remove(productId));
   const minShort = minQuote ? Math.max(0, Math.ceil(minQuote.minOrder - minQuote.subtotal)) : 0;
   // The delivery time at the top of the cart follows the customer's distance: the
   // server's quote carries the days for their band (0 = same day / minutes, 1 =
@@ -172,8 +210,8 @@ export function CartScreen({ active }: TabScreenProps) {
         <CartItems
           groups={cart.groups}
           onOpenProduct={(item) => navigation.navigate('ProductDetail', { id: item.productId, name: item.name })}
-          onChange={setQuantity}
-          onRemove={remove}
+          onChange={changeQty}
+          onRemove={removeLine}
         />
 
         {/* ------------------------------------------------ bill ------- */}
@@ -214,11 +252,11 @@ export function CartScreen({ active }: TabScreenProps) {
             </View>
           ) : null}
 
-          {pointsShort ? (
+          {pointsShort && amountMet ? (
             <View style={styles.billWarn} accessibilityRole="alert">
               <Ionicons name="alert-circle-outline" size={ms(15)} color={colors.danger} />
               <Txt variant="labelSm" tone="danger" style={styles.savingsText}>
-                Add any one product from the list below to continue to payment.
+                Add any one product from the list below, or press Proceed and we add one for you.
               </Txt>
             </View>
           ) : null}
@@ -242,7 +280,7 @@ export function CartScreen({ active }: TabScreenProps) {
         </View>
 
         {/* The cart-points rule (admin panel): a top-up product before checkout. */}
-        <CartPoints ready={minMet} />
+        <CartPoints ready={amountMet} />
 
         <Pressable onPress={() => goToTab('home')} accessibilityRole="button" style={styles.keepShopping} hitSlop={8}>
           <Ionicons name="add-circle-outline" size={ms(17)} color={colors.brand} />
@@ -266,11 +304,12 @@ export function CartScreen({ active }: TabScreenProps) {
             </Txt>
           </View>
           <Button
-            label={cart.hasIssues ? 'Fix items to continue' : !minMet && minQuote ? `Add ${currency(minShort)} more to continue` : pointsShort ? 'Add 1 product above' : 'Proceed to checkout'}
-            iconRight={cart.hasIssues || pointsShort || !minMet ? undefined : 'arrow-forward'}
+            label={cart.hasIssues ? 'Fix items to continue' : !minMet && minQuote ? `Add ${currency(minShort)} more to continue` : 'Proceed to checkout'}
+            iconRight={cart.hasIssues || !minMet ? undefined : 'arrow-forward'}
             size="lg"
-            disabled={cart.hasIssues || pointsShort || !minMet}
-            onPress={() => navigation.navigate('Checkout')}
+            loading={topping}
+            disabled={cart.hasIssues || !minMet || topping}
+            onPress={() => void proceed()}
             style={styles.barBtn}
           />
         </View>
