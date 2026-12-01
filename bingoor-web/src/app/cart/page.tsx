@@ -217,7 +217,16 @@ function CartInner() {
         </Alert>
       ) : null}
 
-      {cart.hasIssues ? <Alert tone="bad">Some items need your attention — please review them below.</Alert> : null}
+      {cart.hasIssues ? (
+        <Alert tone="bad">Some items need your attention — please review them below.</Alert>
+      ) : quote ? (
+        // Same as the app: how far from free delivery, by the admin's amount for this distance row.
+        freeGap > 0 ? (
+          <Alert tone="brand" icon="truck">{`फ्री डिलीवरी के लिए ₹${freeGap} का सामान और जोड़ें। Add ₹${freeGap} more to get free delivery.`}</Alert>
+        ) : (
+          <Alert tone="ok" icon="truck">आपके ऑर्डर पर डिलीवरी फ्री है। Your order gets free delivery.</Alert>
+        )
+      ) : null}
 
       <div className="side-grid">
         <div className="stack" style={{ gap: 16 }}>

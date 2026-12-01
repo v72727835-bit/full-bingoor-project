@@ -130,7 +130,9 @@ export function CartScreen({ active }: TabScreenProps) {
     );
   }
 
-  const awayFromFree = cart.freeDeliveryAbove - cart.subtotal;
+  // How far from free delivery: the admin's "free delivery above" for the customer's distance row (from the quote).
+  // The old fixed server amount is only a stand-in until the quote arrives.
+  const awayFromFree = minQuote ? (minQuote.deliveryFee > 0 ? Math.ceil(minQuote.addForFree) : 0) : cart.freeDeliveryAbove - cart.subtotal;
   const savings = cart.groups.reduce(
     (sum, g) => sum + g.items.reduce((s, i) => s + Math.max(0, i.mrp - i.price) * i.quantity, 0),
     0,
