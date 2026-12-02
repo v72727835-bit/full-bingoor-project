@@ -85,29 +85,84 @@ export async function applyReferralCode(userId: string, rawCode: string) {
   return { coins: rules.signupCoins, balance };
 }
 
-/** Called when an order is delivered: 50 coins for the customer, and (first order only) a bonus for whoever referred them. Safe to call twice. */
+const ENDED = ['cancelled', 'rejected'];
+
+/**
+ * A customer's shopping: 50 coins the moment the order is placed (once per checkout, however many warehouses
+ * fill it), and on their very first shopping a bonus for whoever referred them. Safe to call again (placed,
+ * delivered...): the award is keyed on the checkout's first order, so it is paid only once.
+ */
 export async function awardOrderCoins(orderId: Types.ObjectId | string): Promise<void> {
-  const order = await Order.findById(orderId).select('user status').lean();
-  if (!order || order.status !== 'delivered' || !order.user) return;
+  const order = await Order.findById(orderId).select('user status checkoutId').lean();
+  if (!order || !order.user || ENDED.includes(order.status)) return;
+  const first = await Order.findOne({ checkoutId: order.checkoutId, user: order.user }).sort({ _id: 1 }).select('_id').lean();
+  const key = (first?._id ?? order._id) as Types.ObjectId;
   const rules = await coinRules();
-  await award(order.user, 'order_reward', rules.orderCoins, { order: order._id, note: 'Shopping reward' });
+  await award(order.user, 'order_reward', rules.orderCoins, { order: key, note: 'Shopping reward' });
 
   const buyer = await User.findById(order.user).select('referredBy').lean();
   if (!buyer?.referredBy) return;
-  // Only the customer's very first delivered order pays the friend (one delivered order in total, and it is this one).
-  const delivered = await Order.countDocuments({ user: order.user, status: 'delivered' });
-  if (delivered === 1) await award(buyer.referredBy, 'first_order_bonus', rules.firstOrderCoins, { order: order._id, from: order.user as Types.ObjectId, note: "A friend's first order was delivered" });
+  // Only the customer's very first shopping pays the friend: no earlier checkout that is still standing.
+  const earlier = await Order.exists({ user: order.user, checkoutId: { $ne: order.checkoutId }, status: { $nin: ENDED }, _id: { $lt: key } });
+  if (!earlier) await award(buyer.referredBy, 'first_order_bonus', rules.firstOrderCoins, { order: key, from: order.user as Types.ObjectId, note: "A friend's first shopping" });
+}
+
+/** When every order of a checkout ends up cancelled or rejected, the coins it earned are taken back. */
+export async function revokeCheckoutCoins(orderId: Types.ObjectId | string): Promise<void> {
+  const order = await Order.findById(orderId).select('checkoutId user').lean();
+  if (!order?.checkoutId) return;
+  const all = await Order.find({ checkoutId: order.checkoutId, user: order.user }).select('_id status').lean();
+  if (!all.length || all.some((o) => !ENDED.includes(o.status))) return;
+  const txns = await CoinTxn.find({ kind: { $in: ['order_reward', 'first_order_bonus'] }, order: { $in: all.map((o) => o._id) } }).lean();
+  for (const t of txns) {
+    const gone = await CoinTxn.deleteOne({ _id: t._id });
+    if (gone.deletedCount) await User.updateOne({ _id: t.user }, [{ $set: { coins: { $max: [0, { $subtract: [{ $ifNull: ['$coins', 0] }, t.amount] }] } } }]);
+  }
+}
+
+/** Coins earned since the customer last saw the rain (shown the next time they open their account). */
+async function unseenCoins(userId: string, seenAt?: Date | null): Promise<number> {
+  const [row] = await CoinTxn.aggregate<{ n: number }>([
+    { $match: { user: new Types.ObjectId(userId), ...(seenAt ? { createdAt: { $gt: seenAt } } : {}) } },
+    { $group: { _id: null, n: { $sum: '$amount' } } },
+  ]);
+  return row?.n ?? 0;
+}
+
+/** The rain has been shown: nothing earned so far rains again. */
+export async function markCoinsSeen(userId: string): Promise<void> {
+  await User.updateOne({ _id: userId }, { $set: { coinsSeenAt: new Date() } });
 }
 
 export async function coinsSummary(userId: string) {
-  const [code, rules, user, referred, history] = await Promise.all([
+  const [code, rules, user, friends, history, fromFriends] = await Promise.all([
     ensureReferralCode(userId),
     coinRules(),
-    User.findById(userId).select('coins referredBy').lean(),
-    User.countDocuments({ referredBy: userId }),
+    User.findById(userId).select('coins referredBy coinsSeenAt').lean(),
+    User.find({ referredBy: userId }).sort({ referredAt: -1 }).limit(200).select('name referredAt').lean(),
     CoinTxn.find({ user: userId }).sort({ createdAt: -1 }).limit(50).select('kind amount note createdAt').lean(),
+    CoinTxn.aggregate<{ n: number }>([
+      { $match: { user: new Types.ObjectId(userId), kind: { $in: ['referrer_bonus', 'first_order_bonus'] } } },
+      { $group: { _id: null, n: { $sum: '$amount' } } },
+    ]),
   ]);
-  return { balance: user?.coins ?? 0, code, referred, usedCode: !!user?.referredBy, rules, history };
+  const firstDone = new Set(
+    (await CoinTxn.find({ user: userId, kind: 'first_order_bonus' }).select('from').lean()).map((t) => String(t.from)),
+  );
+  return {
+    balance: user?.coins ?? 0,
+    code,
+    referred: friends.length,
+    usedCode: !!user?.referredBy,
+    rules,
+    history,
+    /** Coins from referrals (friends using the code and their first shopping). */
+    referralCoins: fromFriends[0]?.n ?? 0,
+    /** Friends who used the code: first name only, when, and whether their first shopping has happened. */
+    friends: friends.map((f) => ({ name: (f.name ?? '').trim().split(/\s+/)[0] || 'Friend', joinedAt: f.referredAt, shopped: firstDone.has(String(f._id)) })),
+    /** Coins earned since the rain was last shown: the account page rains this many and then marks them seen. */
+    unseen: await unseenCoins(userId, user?.coinsSeenAt),
+  };
 }
 
 /** Admin: who used whose code, with phone numbers, and what has been paid out. */

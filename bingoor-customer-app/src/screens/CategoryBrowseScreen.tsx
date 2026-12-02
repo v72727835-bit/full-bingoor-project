@@ -10,6 +10,7 @@ import type { AppNav, AppRoute } from '../navigation/types';
 import { colors, currency, gutter, hitSlop, ms, radius, space, themed, useTheme } from '../theme';
 import { BrandFilter } from '../components/BrandFilter';
 import { useCategoryQuery, useProductsQuery } from '../store/catalogApi';
+import { fetchProducts } from '../api/catalog';
 import { useDeliveryPointKey } from '../store/deliveryPoint';
 import type { Category, ProductSort, ProductSummary } from '../types';
 import { EmptyState } from '../ui/Feedback';
@@ -69,9 +70,26 @@ export function CategoryBrowseScreen() {
   const area = useDeliveryPointKey();
   // A brand picked in one aisle may not exist in the next one.
   useEffect(() => setBrand(undefined), [activeSlug]);
-  const products = useProductsQuery({ category: activeSlug, limit: 40, sort, inStock: inStockOnly || undefined, brand, at: area }, { skip: !activeSlug });
+  const query = { category: activeSlug, limit: 40, sort, inStock: inStockOnly || undefined, brand };
+  const products = useProductsQuery({ ...query, at: area }, { skip: !activeSlug });
+  // Every product shows, not only the first 40: the next pages load by themselves as the list nears its end.
+  const queryKey = JSON.stringify([query, area]);
+  const [extra, setExtra] = useState<{ key: string; items: ProductSummary[]; page: number; done: boolean; busy: boolean }>({ key: '', items: [], page: 1, done: false, busy: false });
+  const firstPage = products.currentData;
+  const moreState = extra.key === queryKey ? extra : { key: queryKey, items: [], page: 1, done: !firstPage?.meta?.hasNext, busy: false };
+  const loadNextPage = () => {
+    if (!activeSlug || !firstPage || moreState.busy || moreState.done || !(moreState.page === 1 ? firstPage.meta?.hasNext : true)) return;
+    const next = moreState.page + 1;
+    setExtra({ ...moreState, busy: true });
+    fetchProducts({ ...query, category: activeSlug, page: next })
+      .then((r) => setExtra((cur) => (cur.key !== queryKey ? cur : { key: queryKey, items: [...cur.items, ...r.items], page: next, done: !r.meta?.hasNext, busy: false })))
+      .catch(() => setExtra((cur) => (cur.key !== queryKey ? cur : { ...cur, busy: false })));
+  };
   // currentData is only ever this aisle's list, never the previous child's.
-  const items: ProductSummary[] = products.currentData?.items ?? [];
+  const items: ProductSummary[] = useMemo(() => {
+    const seen = new Set<string>();
+    return [...(firstPage?.items ?? []), ...moreState.items].filter((p) => (seen.has(p._id) ? false : (seen.add(p._id), true)));
+  }, [firstPage, moreState.items]);
   const loadingItems = !activeSlug || (products.isFetching && !products.currentData);
   const error = typeof products.error === 'string' ? products.error : products.error ? 'Something went wrong' : null;
   const loadItems = () => void products.refetch();
@@ -221,6 +239,8 @@ export function CategoryBrowseScreen() {
                 {...productGridPerf}
                 data={items}
                 keyExtractor={(p) => p._id}
+                onEndReached={loadNextPage}
+                onEndReachedThreshold={0.6}
                 numColumns={columns}
                 key={columns}
                 showsVerticalScrollIndicator={false}

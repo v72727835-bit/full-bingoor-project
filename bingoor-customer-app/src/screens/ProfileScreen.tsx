@@ -30,7 +30,7 @@ interface MenuItem {
   danger?: boolean;
 }
 
-export function ProfileScreen(_props: TabScreenProps) {
+export function ProfileScreen({ active }: TabScreenProps) {
   const navigation = useNavigation<AppNav>();
   const { user, signOut } = useAuth();
   const { cart } = useCart();
@@ -167,7 +167,7 @@ export function ProfileScreen(_props: TabScreenProps) {
         </SafeAreaView>
 
         {/* ------------------------------------- referral code -- */}
-        <ReferralBox />
+        <ReferralBox active={active} />
 
         {/* -------------------------------------------------- menus -- */}
         <Section title="Your account" items={account} />

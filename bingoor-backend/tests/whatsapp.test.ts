@@ -15,7 +15,7 @@ const order = { name: 'Priya', orderNumber: 'BG-1042', total: 601, itemCount: 3,
 test('with no template a plain text confirmation is sent', () => {
   const m = buildOrderMessage(order, '919876543210') as { type: string; text: { body: string } };
   assert.equal(m.type, 'text');
-  assert.match(m.text.body, /Hi Priya, your Bingoor order #BG-1042 is confirmed/);
+  assert.match(m.text.body, /Hi Priya, your Bingoor order BG-1042 is confirmed/);
   assert.match(m.text.body, /3 item\(s\) · Total ₹601 · Cash on delivery/);
 });
 

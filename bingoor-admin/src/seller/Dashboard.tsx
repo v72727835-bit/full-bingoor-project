@@ -107,7 +107,7 @@ export default function Dashboard() {
           ) : (
             d.recent.map((o) => (
               <div key={o._id} className="row-flex" style={{ justifyContent: 'space-between', padding: '6px 0' }}>
-                <span>#{o.orderNumber} <span className="cell-muted">{timeAgo(o.createdAt)} · {o.paymentMethod === 'cod' ? 'COD' : 'Paid online'}</span></span>
+                <span>{o.orderNumber} <span className="cell-muted">{timeAgo(o.createdAt)} · {o.paymentMethod === 'cod' ? 'COD' : 'Paid online'}</span></span>
                 <span>
                   {money(o.total)} <Badge tone={statusTone(o.status)}>{statusLabel(o.status)}</Badge>
                 </span>

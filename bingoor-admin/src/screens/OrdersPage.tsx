@@ -291,7 +291,7 @@ export default function OrdersPage() {
                   const next = idx >= 0 && idx < 3 ? ORDER_STATUSES[idx + 1] : null; // stops at ready for pickup; a rider takes it from there
                   return (
                     <tr key={o._id} className={newIds.has(o._id) ? 'row-new' : undefined}>
-                      <td className="cell-name">#{o.orderNumber}</td>
+                      <td className="cell-name">{o.orderNumber}</td>
                       <td>
                         {user?.name ?? '—'}
                         <div className="cell-muted">{user?.phone}</div>
@@ -417,7 +417,7 @@ function OrderDetail({ id, onClose, onChanged }: { id: string; onClose: () => vo
   const nextUp = idx >= 0 && idx < 5 ? ORDER_STATUSES[idx + 1] : null;
 
   return (
-    <Modal title={`Order #${order.orderNumber}`} onClose={onClose} wide>
+    <Modal title={`Order ${order.orderNumber}`} onClose={onClose} wide>
       <ErrorBanner message={error} />
 
       <div style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap', alignItems: 'center' }}>

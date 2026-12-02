@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { fetchCategories, fetchSettings, saveSettings, uploadImages } from '../api/admin';
+import { fetchCategories, fetchSettings, saveSettings, uploadImages, uploadProductVideo } from '../api/admin';
+import ProductVideoField from '../components/ProductVideoField';
 import { getErrorMessage } from '../api/client';
 import { IconImage } from '../components/icons';
 import { Button, CenterSpinner, ErrorBanner, Field } from '../components/ui';
@@ -563,9 +564,16 @@ function CoinsCard({ settings, onSave }: { settings: Settings; onSave: (patch: R
         </Field>
       </div>
       <div className="field-row">
-        <Field label="Video link (YouTube / Vimeo / uploaded .mp4)">
-          <input value={video} onChange={(e) => setVideo(e.target.value)} placeholder="https://www.youtube.com/watch?v=…" />
-        </Field>
+        <div style={{ flex: 1, minWidth: 260 }}>
+          <ProductVideoField
+            label="Video at the top of Total coins and Work from home"
+            hint="Upload an MP4 / WebM (up to 30 MB) or paste a YouTube link. It plays at the top of both pages in the app and on the website."
+            value={video}
+            onChange={setVideo}
+            upload={uploadProductVideo}
+            maxMb={30}
+          />
+        </div>
         <Field label='"More videos" link (your YouTube channel)'>
           <input value={more} onChange={(e) => setMore(e.target.value)} placeholder="https://www.youtube.com/@bingoor" />
         </Field>

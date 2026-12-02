@@ -10,7 +10,7 @@ const COINS = 30;
  * Gold coins pour down over the whole screen and a message pops up in the middle
  * ("Congratulation you generated 50 coins"). Tap anywhere, or wait, to close.
  */
-export function CoinRain({ visible, coins, onClose }: { visible: boolean; coins: number; onClose: () => void }) {
+export function CoinRain({ visible, coins, onClose, message }: { visible: boolean; coins: number; onClose: () => void; message?: string }) {
   const { width, height } = useWindowDimensions();
   const pieces = useMemo(
     () =>
@@ -72,7 +72,7 @@ export function CoinRain({ visible, coins, onClose }: { visible: boolean; coins:
           <Animated.View style={[styles.card, { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }]}>
             <CoinIcon size={46} />
             <Txt variant="h2" center style={styles.msg}>
-              Congratulation you generated {coins} coins
+              {message ?? `Congratulation you generated ${coins} coins`}
             </Txt>
           </Animated.View>
         </View>

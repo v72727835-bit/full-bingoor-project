@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { getErrorMessage } from '../api/client';
-import { fetchCoins, applyReferralCode } from '../api/coins';
+import { fetchCoins, applyReferralCode, markCoinsSeen } from '../api/coins';
 import { gutter, ms, radius, space, themed } from '../theme';
 import { Button } from '../ui/Button';
 import { Txt } from '../ui/Text';
@@ -12,18 +12,36 @@ import { CoinRain } from './CoinRain';
  * Account: a small "Referral Code" box with a Save button. Saving a friend's code pays the welcome coins and
  * gold coins rain over the whole account screen with "Congratulation you generated 50 coins".
  */
-export function ReferralBox() {
+/**
+ * Also the coin rain for everything earned while the customer was elsewhere (a friend used their code, they
+ * shopped...): each time Account opens (`active`), new coins rain down once, then are marked seen.
+ */
+export function ReferralBox({ active = true }: { active?: boolean }) {
   const [code, setCode] = useState('');
   const [used, setUsed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const [won, setWon] = useState<number | null>(null);
+  const [rainText, setRainText] = useState<string | undefined>();
 
   useEffect(() => {
+    if (!active) return;
+    let live = true;
     fetchCoins()
-      .then((d) => setUsed(d.usedCode))
+      .then((d) => {
+        if (!live) return;
+        setUsed(d.usedCode);
+        if ((d.unseen ?? 0) > 0) {
+          setRainText(`Congratulation you got ${d.unseen} coins`);
+          setWon(d.unseen ?? 0);
+          markCoinsSeen().catch(() => undefined);
+        }
+      })
       .catch(() => undefined);
-  }, []);
+    return () => {
+      live = false;
+    };
+  }, [active]);
 
   const save = async () => {
     const clean = code.trim();
@@ -37,15 +55,15 @@ export function ReferralBox() {
       const r = await applyReferralCode(clean);
       setUsed(true);
       setCode('');
+      setRainText(undefined);
       setWon(r.coins);
+      markCoinsSeen().catch(() => undefined);
     } catch (e) {
       setError(getErrorMessage(e));
     } finally {
       setBusy(false);
     }
   };
-
-  if (used && won === null) return null; // a code can be used only once; nothing left to enter
 
   return (
     <>
@@ -74,7 +92,7 @@ export function ReferralBox() {
           </View>
         </View>
       ) : null}
-      <CoinRain visible={won !== null} coins={won ?? 0} onClose={() => setWon(null)} />
+      <CoinRain visible={won !== null} coins={won ?? 0} message={rainText} onClose={() => setWon(null)} />
     </>
   );
 }

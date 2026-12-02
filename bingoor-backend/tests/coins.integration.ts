@@ -71,6 +71,23 @@ test('referral coins and shopping coins are paid once each', { timeout: 900000 }
     await awardOrderCoins(first);
     assert.equal((await get(bob)).balance, 150);
 
+    // The coin rain: Anu has not opened her account since her code was used and Bob shopped - 200 coins rain once.
+    assert.equal((await get(anu)).unseen, 200);
+    assert.equal((await fetch(`${base}/coins/seen`, { method: 'POST', headers: h(anu) })).status, 200);
+    assert.equal((await get(anu)).unseen, 0, 'shown once');
+    // She sees her friend and what referrals have earned her.
+    const mine = await get(anu);
+    assert.deepEqual([mine.referralCoins, mine.friends.length, mine.friends[0].name, mine.friends[0].shopped], [200, 1, 'Bob', true]);
+
+    // A checkout that is cancelled gives its shopping coins back.
+    const before = (await get(bob)).balance;
+    const extraId = await deliver(bob, 'BG-3');
+    assert.equal((await get(bob)).balance, before + 50);
+    await Order.updateOne({ _id: extraId }, { $set: { status: 'cancelled' } });
+    const { revokeCheckoutCoins } = await import('../src/services/coins.service');
+    await revokeCheckoutCoins(extraId);
+    assert.equal((await get(bob)).balance, before, 'taken back');
+
     // The admin sees who used whose code, with phone numbers.
     const admin = await User.create({ name: 'Admin', phone: '9000000000', password: 'test-password', role: 'admin' });
     const list = ((await (await fetch(`${base}/admin/referrals`, { headers: { authorization: `Bearer ${signAccessToken(String(admin._id), 'admin')}` } })).json()) as any).data;

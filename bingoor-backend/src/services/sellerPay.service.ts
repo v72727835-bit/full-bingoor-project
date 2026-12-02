@@ -48,7 +48,7 @@ export async function creditSellerEarnings(orderId: Types.ObjectId | string): Pr
         gross: Math.round(gross * 100) / 100,
         commission,
         commissionPct: pct,
-        note: `Order #${order.orderNumber}`,
+        note: `Order ${order.orderNumber}`,
       });
     } catch (e) {
       // Duplicate key = already credited for this order; ignore.

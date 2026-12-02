@@ -1,0 +1,27 @@
+.rain { position: fixed; inset: 0; z-index: 2000; background: rgba(0, 0, 0, 0.45); overflow: hidden; display: grid; place-items: center; padding: 16px; cursor: pointer; }
+.drop { position: absolute; top: -60px; animation-name: fall; animation-timing-function: ease-in; animation-fill-mode: forwards; }
+@keyframes fall {
+  from { transform: translateY(0) rotateY(0deg); }
+  to { transform: translateY(110vh) rotateY(900deg); }
+}
+.rainCard { position: relative; background: #fff; color: #1b1b1b; border-radius: 18px; padding: 22px 24px; max-width: 340px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; font-size: 18px; }
+@media (prefers-reduced-motion: reduce) { .drop { animation-duration: 0.01s !important; } }
+
+.box { padding: 16px; border-radius: var(--r-md, 14px); background: var(--surface-3); border: 1px solid var(--line); margin-top: 16px; }
+.video { width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000; display: grid; place-items: center; color: #fff; }
+.video iframe, .video video { width: 100%; height: 100%; border: 0; }
+.more { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-weight: 700; color: var(--brand-text); }
+.promise { text-align: center; margin-top: 18px; }
+.balance { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 40px; font-weight: 900; color: #b77900; }
+.row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.row:last-child { border-bottom: 0; }
+.grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.buttons { display: grid; gap: 10px; margin: 22px 0 40px; }
+@media (min-width: 720px) { .buttons { grid-template-columns: 1fr 1fr; } }
+.code { font-size: 32px; font-weight: 900; letter-spacing: 6px; color: #b77900; text-align: center; margin: 6px 0; user-select: all; }
+.refBox { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.refBox input { flex: 1 1 180px; min-width: 0; padding: 10px 14px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); text-transform: uppercase; letter-spacing: 0.06em; }
+.faq summary { cursor: pointer; font-weight: 700; padding: 12px 0; }
+.faq { border-bottom: 1px solid var(--line); }
+.faq p { margin: 0 0 12px; color: var(--ink-2); white-space: pre-line; }
+.wrap { max-width: 760px; }

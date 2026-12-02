@@ -78,7 +78,7 @@ function OrderInner() {
 
   return (
     <div className="page rise">
-      <Crumbs trail={[{ label: 'My orders', href: '/orders' }, { label: `#${o.orderNumber}` }]} />
+      <Crumbs trail={[{ label: 'My orders', href: '/orders' }, { label: `${o.orderNumber}` }]} />
 
       {placed ? (
         <div className={s.won}>
@@ -94,7 +94,7 @@ function OrderInner() {
 
       <div className="page-head">
         <div>
-          <h1 className="h1 num">#{o.orderNumber}</h1>
+          <h1 className="h1 num">{o.orderNumber}</h1>
           <p className="body-sm">
             {new Date(o.createdAt).toLocaleString('en-IN', {
               day: 'numeric',

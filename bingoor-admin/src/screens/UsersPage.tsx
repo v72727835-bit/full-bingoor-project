@@ -108,13 +108,14 @@ export default function UsersPage({ fixedRole, title = 'Users', subtitle }: { fi
         {loading ? <div style={{ padding: 40 }}><CenterSpinner /></div> : users.length === 0 ? <div className="empty-state">No accounts found.</div> : (
           <div className="table-wrap">
             <table>
-              <thead><tr><th>User</th><th>Role</th><th>Status</th>{fixedRole === 'rider' && <th>Warehouse</th>}<th>Last login</th><th>Joined</th><th></th></tr></thead>
+              <thead><tr><th>User</th><th>Role</th><th>Status</th>{fixedRole !== 'rider' && <th>Coins</th>}{fixedRole === 'rider' && <th>Warehouse</th>}<th>Last login</th><th>Joined</th><th></th></tr></thead>
               <tbody>
                 {users.map((user) => (
                   <tr key={user._id}>
                     <td><div className="row-flex"><span className="avatar" style={{ width: 30, height: 30, fontSize: 11 }}>{user.name.slice(0, 2).toUpperCase()}</span><div><div className="cell-name">{user.name}</div><div className="cell-muted">{user.phone}{user.email ? ` · ${user.email}` : ''}</div></div></div></td>
                     <td><div className="row-flex"><Badge tone={ROLE_TONE[user.role as Role] ?? 'muted'}>{cap(user.role)}</Badge><select value={user.role} disabled={savingId === user._id} onChange={(e) => patch(user, { role: e.target.value }, `Change ${user.name}'s role?`)} style={{ width: 118, height: 31, fontSize: 12.5 }}>{ROLES.map((value) => <option key={value} value={value}>{cap(value)}</option>)}</select></div></td>
                     <td><Badge tone={user.isActive ? 'success' : 'danger'}>{user.isActive ? 'Active' : 'Blocked'}</Badge></td>
+                    {fixedRole !== 'rider' && <td><b>{(user.coins ?? 0).toLocaleString('en-IN')}</b>{user.referralCode ? <div className="cell-muted">Code {user.referralCode}</div> : null}</td>}
                     {fixedRole === 'rider' && <td><select value={typeof user.warehouse === 'string' ? user.warehouse : user.warehouse?._id ?? ''} disabled={savingId === user._id} onChange={(e) => patch(user, { warehouse: e.target.value || null })} style={{ width: 160, height: 31, fontSize: 12.5 }}><option value="">Unassigned</option>{warehouses.map((warehouse) => <option key={warehouse._id} value={warehouse._id}>{warehouse.name}</option>)}</select></td>}
                     <td className="cell-muted">{user.lastLoginAt ? timeAgo(user.lastLoginAt) : '—'}</td>
                     <td className="cell-muted">{formatDate(user.createdAt)}</td>

@@ -75,7 +75,7 @@ export default function DashboardScreen() {
           <Section title="Recent orders" color="#06B6D4" />
           {d.recent.length === 0 ? <Text style={{ color: colors.muted }}>No orders yet.</Text> : d.recent.map((o) => (
             <View key={o._id} style={[row, { paddingVertical: 6 }]}>
-              <View><Text style={{ fontWeight: '700' }}>#{o.orderNumber}</Text><Text style={{ color: colors.muted, fontSize: 12 }}>{when(o.createdAt)} · {o.paymentMethod === 'cod' ? 'COD' : 'Paid online'}</Text></View>
+              <View><Text style={{ fontWeight: '700' }}>{o.orderNumber}</Text><Text style={{ color: colors.muted, fontSize: 12 }}>{when(o.createdAt)} · {o.paymentMethod === 'cod' ? 'COD' : 'Paid online'}</Text></View>
               <View style={{ alignItems: 'flex-end', gap: 3 }}><Text style={{ fontWeight: '700' }}>{money(o.total)}</Text><Pill text={STATUS_LABEL[o.status] ?? o.status} tone={statusTone(o.status)} /></View>
             </View>
           ))}

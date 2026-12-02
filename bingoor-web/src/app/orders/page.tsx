@@ -55,7 +55,7 @@ function OrdersInner() {
           {orders.map((o) => (
             <Link key={o.id} href={`/orders/${o.id}`} className={`card card-hover ${s.row}`}>
               <div className={s.top}>
-                <span className={`num ${s.on}`}>#{o.orderNumber}</span>
+                <span className={`num ${s.on}`}>{o.orderNumber}</span>
                 <Badge tone={STATUS_TONE[o.status]}>{STATUS_LABEL[o.status]}</Badge>
                 {!isFinal(o.status) ? (
                   <span className={s.live}>

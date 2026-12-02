@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ListProductsParams, listProducts } from '../api/catalog';
 import { getErrorMessage } from '../lib/client';
 import { Product } from '../lib/types';
@@ -99,6 +99,18 @@ export function ProductListView({
     load(1, true);
   }, [load]);
 
+  // Every product shows without a "Load more" tap: the next page loads by itself as the customer nears the end.
+  const sentinel = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || !hasNext || loading || more || error) return;
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) load(page + 1, false);
+    }, { rootMargin: '900px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasNext, loading, more, error, page, load]);
+
   const filterPanel = (
     <ListFilters category={base.category} value={filters} onChange={setFilters} priceSort={priceSort} onPriceSort={setPriceSort} />
   );
@@ -186,10 +198,15 @@ export function ProductListView({
             ))}
           </div>
           {hasNext ? (
-            <div className={s.more}>
-              <Button variant="outline" size="lg" loading={more} onClick={() => load(page + 1, false)}>
-                Load more
-              </Button>
+            <div ref={sentinel} className={s.more} aria-live="polite">
+              {/* Loads by itself while scrolling; the button stays only if loading failed. */}
+              {error ? (
+                <Button variant="outline" size="lg" loading={more} onClick={() => load(page + 1, false)}>
+                  Try again
+                </Button>
+              ) : (
+                <span className="body-sm">{more ? 'Loading more products…' : ''}</span>
+              )}
             </div>
           ) : (
             <p className={`body-sm ${s.end}`}>That is everything — {fmt(items.length)} products shown.</p>

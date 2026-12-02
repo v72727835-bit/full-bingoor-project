@@ -1,4 +1,4 @@
-import { applyReferralCode, coinsSummary } from '../services/coins.service';
+import { applyReferralCode, coinsSummary, markCoinsSeen } from '../services/coins.service';
 import { asyncHandler } from '../utils/asyncHandler';
 import { ok } from '../utils/response';
 
@@ -10,4 +10,10 @@ export const getCoins = asyncHandler(async (req, res) => {
 /** The customer enters a friend's referral code. */
 export const useReferralCode = asyncHandler(async (req, res) => {
   ok(res, await applyReferralCode(req.user!.id, (req.body as { code: string }).code));
+});
+
+/** The account page has shown the coin rain: nothing earned so far rains again. */
+export const coinsSeen = asyncHandler(async (req, res) => {
+  await markCoinsSeen(req.user!.id);
+  ok(res, { seen: true });
 });

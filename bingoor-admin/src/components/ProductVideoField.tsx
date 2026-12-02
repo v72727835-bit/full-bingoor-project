@@ -17,11 +17,15 @@ export default function ProductVideoField({
   onChange,
   upload,
   maxMb,
+  label = 'Product video (optional)',
+  hint,
 }: {
   value: string;
   onChange: (url: string) => void;
   upload: (file: File) => Promise<string>;
   maxMb: number;
+  label?: string;
+  hint?: string;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -45,7 +49,7 @@ export default function ProductVideoField({
   };
 
   return (
-    <Field label="Product video (optional)">
+    <Field label={label}>
       {value ? (
         <div style={{ marginBottom: 8 }}>
           {isFile(value) ? (
@@ -69,7 +73,7 @@ export default function ProductVideoField({
         <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="Or paste a YouTube link" style={{ fontSize: 12.5, flex: 1, minWidth: 180 }} />
       </div>
       <input ref={fileRef} type="file" accept="video/mp4,video/webm" hidden onChange={(e) => { void choose(e.target.files?.[0]); e.target.value = ''; }} />
-      <div className="page-subtitle">MP4 or WebM up to {maxMb} MB, or a YouTube link. Customers see it on the product page.</div>
+      <div className="page-subtitle">{hint ?? `MP4 or WebM up to ${maxMb} MB, or a YouTube link. Customers see it on the product page.`}</div>
       {error ? <div className="error-banner" style={{ marginTop: 8 }}>{error}</div> : null}
     </Field>
   );

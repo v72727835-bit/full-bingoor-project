@@ -133,6 +133,7 @@ router.delete('/reviews/:id', ...customerOnly, invalidateOnWrite, validate({ par
 /* ============ Profile, addresses, wishlist (login) ============ */
 router.get('/coins', ...customerOnly, coins.getCoins);
 router.post('/coins/referral', ...customerOnly, validate({ body: v.referralCodeBody }), coins.useReferralCode);
+router.post('/coins/seen', ...customerOnly, coins.coinsSeen);
 router.get('/me', ...customerOnly, me.getMe);
 router.delete('/me', ...customerOnly, validate({ body: v.deleteMeBody }), me.deleteMe);
 router.patch('/me', ...customerOnly, validate({ body: v.updateProfileBody }), me.updateMe);

@@ -97,7 +97,7 @@ export default function Orders({ onChanged }: { onChanged: () => void }) {
             <div key={o._id} className="card card-pad" style={{ marginBottom: 12 }}>
               <div className="row-flex" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
                 <div>
-                  <b>#{o.orderNumber}</b> <Badge tone={statusTone(o.status)}>{statusLabel(o.status)}</Badge>
+                  <b>{o.orderNumber}</b> <Badge tone={statusTone(o.status)}>{statusLabel(o.status)}</Badge>
                   <div className="cell-muted">
                     {typeof o.shop === 'object' ? o.shop.name : ''} · {formatDate(o.createdAt)} · {o.paymentMethod === 'cod' ? 'Cash on delivery' : `Online (${o.paymentStatus})`}
                   </div>

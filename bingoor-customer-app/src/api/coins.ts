@@ -11,6 +11,17 @@ export interface CoinsSummary {
   usedCode: boolean;
   rules: { signupCoins: number; referrerCoins: number; firstOrderCoins: number; orderCoins: number; videoUrl: string; moreVideosUrl: string };
   history: { kind: string; amount: number; note?: string; createdAt: string }[];
+  /** Coins earned from referrals. */
+  referralCoins?: number;
+  /** Friends who used this customer's code. */
+  friends?: { name: string; joinedAt?: string; shopped: boolean }[];
+  /** Coins earned since the rain was last shown. */
+  unseen?: number;
+}
+
+/** The account page has shown the coin rain. */
+export async function markCoinsSeen(): Promise<void> {
+  await api.post('/coins/seen');
 }
 
 export async function fetchCoins(): Promise<CoinsSummary> {

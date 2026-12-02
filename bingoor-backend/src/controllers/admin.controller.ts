@@ -544,7 +544,7 @@ export const listUsersAdmin = asyncHandler(async (req, res) => {
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
-      .select('name phone email role warehouse warehouses isActive lastLoginAt createdAt')
+      .select('name phone email role warehouse warehouses isActive lastLoginAt createdAt coins referralCode')
       .populate('warehouse', 'name')
       .populate('warehouses', 'name')
       .lean(),

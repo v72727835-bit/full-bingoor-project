@@ -14,6 +14,7 @@ import { Crumbs } from '../../components/Crumbs';
 import { Icon, IconName } from '../../components/Icon';
 import { InstallAppButton } from '../../components/InstallAppButton';
 import { RequireAuth } from '../../components/RequireAuth';
+import { ReferralBox } from '../../components/coins/ReferralBox';
 import { Alert, Button, Field, Input } from '../../components/ui';
 import s from './profile.module.css';
 
@@ -21,6 +22,8 @@ const SHORTCUTS: { href: string; label: string; body: string; icon: IconName }[]
   { href: '/orders', label: 'Your orders', body: 'Track an order or buy it again', icon: 'package' },
   { href: '/addresses', label: 'Your addresses', body: 'Home, work or anywhere else', icon: 'pin' },
   { href: '/wishlist', label: 'Your wishlist', body: 'Items you saved for later', icon: 'heart' },
+  { href: '/coins', label: 'Total coins', body: 'On every shopping you get 50 coins', icon: 'wallet' },
+  { href: '/work-from-home', label: 'Work from home', body: 'Share your referral code and earn coins', icon: 'gift' },
   { href: '/support', label: 'Chat with customer care', body: 'We reply within a couple of hours', icon: 'chat' },
 ];
 
@@ -101,6 +104,9 @@ function ProfileInner() {
           {theme === 'dark' ? 'Light' : 'Dark'}
         </button>
       </header>
+
+      {/* The referral box, and the coin rain for anything earned since the last visit. */}
+      <ReferralBox />
 
       <div className={s.cards}>
         {SHORTCUTS.map((item) => (

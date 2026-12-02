@@ -34,7 +34,7 @@ export function CoinsScreen() {
   const goWork = () => navigation.navigate('WorkFromHome');
 
   return (
-    <Screen background="surface">
+    <Screen background="surface" edges={['top', 'bottom']}>
       <AppHeader title="Total coins" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {error ? <Banner tone="danger" message={error} style={{ marginBottom: space.md }} /> : null}
@@ -87,7 +87,8 @@ export function CoinsScreen() {
 }
 
 const styles = themed(({ c }) => ({
-  content: { paddingHorizontal: gutter, paddingBottom: space.xxl, paddingTop: space.md },
+  // Generous bottom room so the last buttons / FAQ never sit under the phone's navigation bar.
+  content: { paddingHorizontal: gutter, paddingBottom: space.xxl * 3, paddingTop: space.md, flexGrow: 1 },
   promise: { marginTop: space.lg },
   balanceCard: { marginTop: space.lg, padding: space.lg, borderRadius: radius.lg, backgroundColor: c.surfaceSunken, borderWidth: 1, borderColor: c.border, alignItems: 'center' },
   balanceRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },

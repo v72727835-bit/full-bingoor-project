@@ -363,7 +363,7 @@ function CommandPalette({ onClose }: { onClose: () => void }) {
                 : [],
             orders:
               o.status === 'fulfilled'
-                ? o.value.items.map((x) => ({ label: `#${x.orderNumber}`, sub: x.status, to: `/orders?id=${x._id}` }))
+                ? o.value.items.map((x) => ({ label: `${x.orderNumber}`, sub: x.status, to: `/orders?id=${x._id}` }))
                 : [],
             shops:
               s.status === 'fulfilled'

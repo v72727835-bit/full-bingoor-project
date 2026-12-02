@@ -7,6 +7,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useSettings } from '../context/SettingsContext';
 import { DESKTOP_PAGES, FORMS, LEGAL_PAGES } from '../lib/pages';
 import { Icon } from './Icon';
+import { API_URL } from '../lib/config';
 import { LanguageMenu } from './LanguageMenu';
 import { InstallAppButton } from './InstallAppButton';
 import { AppDownloads } from './AppDownloads';
@@ -26,6 +27,9 @@ const SOCIALS = [
   { key: 'telegram', label: 'Telegram', short: 'tg' },
   { key: 'linkedin', label: 'LinkedIn', short: 'in' },
 ] as const;
+
+/** Where the server publishes the latest APKs (same as AppDownloads). */
+const DOWNLOADS = `${API_URL.replace(/\/api\/v\d+\/?$/, '')}/downloads`;
 
 export function Footer() {
   const settings = useSettings();
@@ -72,20 +76,27 @@ export function Footer() {
             ) : null}
           </div>
 
-          {apps.ios ? (
-            <div className={s.apps}>
-              <div className={s.colTitle}>Get the app</div>
-              <div className={s.appRow}>
-                <a href={apps.ios} className={s.store} target="_blank" rel="noopener noreferrer">
-                  <Icon name="apple" size={20} />
+          {/* Every app link the admin saved (Store Settings > App download links). Android apps fall back to
+              the latest APK on our server, so all four always show. */}
+          <div className={s.apps}>
+            <div className={s.colTitle}>Get the app</div>
+            <div className={s.appRow} style={{ flexWrap: 'wrap' }}>
+              {[
+                { key: 'android', label: 'Bingoor', small: 'Android app', href: apps.android || `${DOWNLOADS}/bingoor-customer.apk`, icon: 'android' as const },
+                { key: 'rider', label: 'Rider app', small: 'Android', href: fix(rawApps.rider) || `${DOWNLOADS}/bingoor-rider.apk`, icon: 'android' as const },
+                { key: 'warehouse', label: 'Warehouse app', small: 'Android', href: fix(rawApps.warehouse) || `${DOWNLOADS}/bingoor-warehouse.apk`, icon: 'android' as const },
+                ...(apps.ios ? [{ key: 'ios', label: 'iPhone', small: 'Download on', href: apps.ios, icon: 'apple' as const }] : []),
+              ].map((a) => (
+                <a key={a.key} href={a.href} className={s.store} target="_blank" rel="noopener noreferrer">
+                  <Icon name={a.icon} size={20} />
                   <span>
-                    <small>Download on</small>
-                    iPhone
+                    <small>{a.small}</small>
+                    {a.label}
                   </span>
                 </a>
-              </div>
+              ))}
             </div>
-          ) : null}
+          </div>
 
           {/* Always available (iPhone included): add the website to the home screen. */}
           <div className={s.apps}>

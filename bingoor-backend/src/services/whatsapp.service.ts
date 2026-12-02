@@ -45,7 +45,7 @@ export function buildOrderMessage(order: OrderAlert, to: string, template?: { na
     };
   }
   const body =
-    `Hi ${order.name || 'there'}, your Bingoor order #${order.orderNumber ?? ''} is confirmed.\n` +
+    `Hi ${order.name || 'there'}, your Bingoor order ${order.orderNumber ?? ''} is confirmed.\n` +
     `${order.itemCount ?? 0} item(s) · Total ₹${order.total ?? 0} · ${pay}.\n` +
     `We will let you know as it is packed and on the way. Thank you for shopping with Bingoor!`;
   return { messaging_product: 'whatsapp', to, type: 'text', text: { body } };

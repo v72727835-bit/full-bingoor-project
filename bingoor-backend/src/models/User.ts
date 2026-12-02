@@ -29,6 +29,8 @@ export interface IUser {
   /** Who referred this customer: set once, when they enter someone's referral code. */
   referredBy?: Types.ObjectId;
   referredAt?: Date;
+  /** Coins earned after this moment rain down the next time the customer opens their account. */
+  coinsSeenAt?: Date;
   password: string;
   role: 'customer' | 'rider' | 'shop' | 'admin' | 'seller';
   /** Riders: the first warehouse (kept for old data). `warehouses` is the full list they deliver for. */
@@ -135,6 +137,7 @@ const userSchema = new Schema<IUser, UserModel, IUserMethods>(
     referralCode: { type: String, uppercase: true, trim: true },
     referredBy: { type: Schema.Types.ObjectId, ref: 'User', index: true },
     referredAt: Date,
+    coinsSeenAt: Date,
     password: { type: String, required: true, select: false },
     role: {
       type: String,

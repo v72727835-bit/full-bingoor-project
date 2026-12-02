@@ -284,7 +284,7 @@ export default function DashboardPage() {
                   return (
                     <tr key={o._id} style={{ cursor: 'pointer' }} onClick={() => navigate(`/orders?id=${o._id}`)}>
                       <td>
-                        <div className="cell-name">#{o.orderNumber}</div>
+                        <div className="cell-name">{o.orderNumber}</div>
                         <div className="cell-muted">{timeAgo(o.createdAt)}</div>
                       </td>
                       <td>
@@ -469,7 +469,7 @@ export default function DashboardPage() {
                     <IconReceipt size={15} />
                   </span>
                   <div className="feed-text">
-                    <b>{statusLabel(o.status)}</b> — order #{o.orderNumber} from {u?.name ?? 'a customer'}
+                    <b>{statusLabel(o.status)}</b> — order {o.orderNumber} from {u?.name ?? 'a customer'}
                     {sh ? ` at ${sh.name}` : ''} · {money(o.total)}
                   </div>
                   <span className="feed-time">{timeAgo(o.createdAt)}</span>

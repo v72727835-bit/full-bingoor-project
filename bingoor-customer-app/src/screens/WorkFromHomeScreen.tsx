@@ -1,6 +1,6 @@
 import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import React, { useEffect, useState } from 'react';
-import { ScrollView, Share, Pressable, View } from 'react-native';
+import { Alert, ScrollView, Share, Pressable, View } from 'react-native';
 import { fetchCoins, type CoinsSummary } from '../api/coins';
 import { InlineVideo } from '../components/InlineVideo';
 import { colors, gutter, ms, radius, space, themed } from '../theme';
@@ -10,6 +10,9 @@ import { Banner } from '../ui/Feedback';
 import { Screen } from '../ui/Screen';
 import { Txt } from '../ui/Text';
 import { useToast } from '../ui/Toast';
+
+/** What the customer is told when they press Withdraw your salary. */
+const WITHDRAW_MESSAGE = 'Whenever you complete the target, the bank detail form will appear to you automatically and you can withdraw your salary.';
 
 /** Work from home: a video, how the referral works, the customer's own code to share, and the FAQ. */
 export function WorkFromHomeScreen() {
@@ -43,7 +46,7 @@ export function WorkFromHomeScreen() {
   ];
 
   return (
-    <Screen background="surface">
+    <Screen background="surface" edges={['top', 'bottom']}>
       <AppHeader title="Work from home" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {error ? <Banner tone="danger" message={error} style={{ marginBottom: space.md }} /> : null}
@@ -78,12 +81,42 @@ export function WorkFromHomeScreen() {
           <Button label="Generate referral code" icon="gift-outline" loading={!data && !error} disabled={!data} onPress={() => setShowCode(true)} style={{ marginTop: space.lg }} />
         )}
 
+        {/* Who used this customer's code and what referrals have earned them. */}
+        {data ? (
+          <View style={styles.box}>
+            <Txt variant="h3">Your referrals</Txt>
+            <Txt variant="bodySm" tone="muted" style={{ marginTop: space.xs }}>
+              {data.referred} {data.referred === 1 ? 'person has' : 'people have'} used your code · {(data.referralCoins ?? 0).toLocaleString('en-IN')} coins earned from referrals
+            </Txt>
+            {(data.friends ?? []).slice(0, 30).map((f, i) => (
+              <View key={`${f.name}-${i}`} style={styles.friendRow}>
+                <Ionicons name="person-circle-outline" size={ms(20)} color={colors.brand} />
+                <Txt variant="bodySm" style={{ flex: 1 }} numberOfLines={1}>
+                  {f.name}
+                </Txt>
+                <Txt variant="caption" tone={f.shopped ? 'brand' : 'muted'}>
+                  {f.shopped ? 'Shopped' : 'Joined'}
+                </Txt>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
         <Txt variant="h3" style={styles.faqTitle}>
           FAQ
         </Txt>
         {faq.map((f, i) => (
           <FaqItem key={i} q={f.q} a={f.a} />
         ))}
+
+        {/* Last on the page: the salary withdrawal (opens once the target is reached). */}
+        <Button
+          label="Withdraw your salary"
+          icon="wallet-outline"
+          variant="secondary"
+          style={{ marginTop: space.xl }}
+          onPress={() => Alert.alert('Withdraw your salary', WITHDRAW_MESSAGE)}
+        />
       </ScrollView>
     </Screen>
   );
@@ -109,11 +142,13 @@ function FaqItem({ q, a }: { q: string; a: string }) {
 }
 
 const styles = themed(({ c }) => ({
-  content: { paddingHorizontal: gutter, paddingBottom: space.xxl, paddingTop: space.md },
+  // Generous bottom room so the last buttons / FAQ never sit under the phone's navigation bar.
+  content: { paddingHorizontal: gutter, paddingBottom: space.xxl * 3, paddingTop: space.md, flexGrow: 1 },
   box: { marginTop: space.lg, padding: space.lg, borderRadius: radius.lg, backgroundColor: c.surfaceSunken, borderWidth: 1, borderColor: c.border },
   codeCard: { marginTop: space.lg, padding: space.lg, borderRadius: radius.lg, borderWidth: 1.5, borderColor: '#E9A71C', alignItems: 'center', backgroundColor: c.surfaceSunken },
   code: { letterSpacing: 4, color: '#B77900', marginVertical: space.xs },
   faqTitle: { marginTop: space.xl, marginBottom: space.sm },
+  friendRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: ms(6) },
   faq: { borderBottomWidth: 1, borderBottomColor: c.border },
   faqHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: ms(14) },
   faqBody: { paddingBottom: ms(14) },

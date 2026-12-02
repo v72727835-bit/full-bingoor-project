@@ -192,6 +192,9 @@ export interface AppUser {
   name: string;
   phone: string;
   email?: string;
+  /** Gold coins balance and the customer's own referral code. */
+  coins?: number;
+  referralCode?: string;
   role: 'customer' | 'rider' | 'shop' | 'admin';
   warehouse?: string | { _id: string; name: string };
   isActive: boolean;

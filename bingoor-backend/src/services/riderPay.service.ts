@@ -75,7 +75,7 @@ export async function creditDeliveryEarning(orderId: Types.ObjectId | string): P
     status: 'completed',
     order: order._id,
     km: Math.round(km * 10) / 10,
-    note: tip > 0 ? `Delivery #${order.orderNumber} (incl. ₹${tip} tip)` : `Delivery #${order.orderNumber}`,
+    note: tip > 0 ? `Delivery ${order.orderNumber} (incl. ₹${tip} tip)` : `Delivery ${order.orderNumber}`,
   }).catch((e: { code?: number }) => {
     if (e?.code !== 11000) throw e;
   });

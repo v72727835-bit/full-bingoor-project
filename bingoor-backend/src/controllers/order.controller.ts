@@ -7,6 +7,7 @@ import { User } from '../models/User';
 import { basketKm, cartPointsTotal, getCartView, lineIssue, resolveCart } from '../services/cart.service';
 import { codTimeBlocked, deliveryTextFor, orderDeliveryDays, paymentFeePct, paymentOptions, pointsTarget, quoteCart, quoteDelivery, Slot } from '../services/pricing.service';
 import { sendOrderWhatsApp } from '../services/whatsapp.service';
+import { awardOrderCoins, revokeCheckoutCoins } from '../services/coins.service';
 import { loadSettings, productRules } from '../services/settings.service';
 import { createRazorpayOrder, razorpayEnabled, razorpayKeys, razorpayWebhookSecret, refundRazorpayPayment, verifyRazorpaySignature } from '../services/razorpay.service';
 import { PaymentIntent } from '../models/PaymentIntent';
@@ -33,7 +34,8 @@ function transactionsUnsupported(err: unknown): boolean {
 function newOrderNumber(): string {
   const d = new Date();
   const ymd = `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-  return `BG${ymd}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+  // Order number = invoice number: starts with BIN (client's request), no '#' anywhere it is shown.
+  return `BIN${ymd}${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 }
 
 /** What the customer sees. The delivery OTP is shown only while the order is still on its way. */
@@ -279,6 +281,8 @@ async function runPlaceOrder(
     await session.endSession();
   }
   const placed = orders!;
+  // Shopping coins: 50 the moment the order is placed (one award per checkout; taken back if it is all cancelled).
+  if (placed.length) await awardOrderCoins(placed[0]._id).catch(() => undefined);
 
   // Point 31: confirm the order on WhatsApp (no-op until the server has the
   // WhatsApp credentials). Never blocks or fails checkout.
@@ -497,6 +501,8 @@ export const cancelOrder = asyncHandler(async (req, res) => {
   }
 
   await restoreStock(order.items);
+  // A fully cancelled checkout gives its shopping coins back.
+  await revokeCheckoutCoins(order._id).catch(() => undefined);
 
   // ISSUE-01: a paid online order must get its money back, not just be flagged
   // refund_pending. Try the refund now; if it fails, leave it refund_pending so

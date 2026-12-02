@@ -70,7 +70,7 @@ export default function OrdersScreen({ onChanged }: { onChanged: (newCount: numb
       <Card>
         <View style={row}>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontWeight: '800', fontSize: 16 }}>#{o.orderNumber}</Text>
+            <Text style={{ fontWeight: '800', fontSize: 16 }}>{o.orderNumber}</Text>
             <Text style={{ color: colors.muted, fontSize: 12.5 }}>{when(o.createdAt)} · {o.paymentMethod === 'cod' ? 'Cash on delivery' : `Online (${o.paymentStatus})`}</Text>
           </View>
           <View style={{ alignItems: 'flex-end', gap: 4 }}><Text style={{ fontWeight: '800' }}>{money(o.total)}</Text><Pill text={STATUS_LABEL[o.status] ?? o.status} tone={statusTone(o.status)} /></View>
@@ -138,7 +138,7 @@ function AssignModal({ order, onClose, onDone }: { order: Order; onClose: () => 
     <Modal transparent animationType="slide" onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }}>
         <View style={{ backgroundColor: colors.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16, maxHeight: '75%' }}>
-          <Text style={{ fontSize: 18, fontWeight: '800' }}>Deliver order #{order.orderNumber}</Text>
+          <Text style={{ fontSize: 18, fontWeight: '800' }}>Deliver order {order.orderNumber}</Text>
           {data?.distanceKm != null ? <Text style={{ color: colors.muted, marginTop: 2 }}>{data.distanceKm.toFixed(1)} km away{data.longDistance ? ' · long-distance order' : ''}</Text> : null}
           <ErrorText message={error} />
           <View style={[row, { paddingVertical: 10, marginTop: 6 }]}>
