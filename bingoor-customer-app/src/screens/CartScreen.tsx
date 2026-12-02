@@ -69,7 +69,8 @@ export function CartScreen({ active }: TabScreenProps) {
   const [topping, setTopping] = useState(false);
   const proceed = async () => {
     const pts = cart.points;
-    if (pts?.enabled && !pts.met) {
+    // Only once the shopping amount for this distance is reached (Rs 199...): under it nothing is added.
+    if (pts?.enabled && !pts.met && amountMet) {
       const id = pts.autoAddId ?? pts.suggestions[0]?.productId;
       if (!id) return;
       setTopping(true);

@@ -51,27 +51,34 @@ test('nearest row: points product is offered to add, and a small order goes with
       fetch(`${base}/orders`, { method: 'POST', headers: c.auth, body: JSON.stringify({ addressId: c.addressId, paymentMethod: 'cod' }) });
 
     /* ---- 3 km: the nearest row ---- */
+    // Rs 50, under the Rs 199 minimum: no points are asked for - it goes with the Rs 39 delivery fee.
+    const small = await customer('9000000003', 3);
+    const sq = await getJson(`/cart/quote?addressId=${small.addressId}`, small.auth);
+    assert.deepEqual([sq.subtotal, sq.meetsMinOrder, sq.belowMinPaysFee, sq.deliveryFee, sq.total], [50, true, true, 39, 91]);
+    const smallOrder = await place(small);
+    assert.equal(smallOrder.status, 201, await smallOrder.clone().text());
+
+    // Rs 200 (4 x Rs 50): the minimum is reached, so now the 50 points are needed.
     const near = await customer('9000000001', 3);
-    // Rs 50 in the cart, 0 points: short, and a product that completes the 50 points is picked to add.
+    await fetch(`${base}/cart/items/${String(biscuit._id)}`, { method: 'PATCH', headers: near.auth, body: JSON.stringify({ quantity: 4 }) });
     let cart = await getJson('/cart', near.auth);
     assert.equal(cart.points.met, false);
     assert.ok([String(topUp._id), String(smallPts._id)].includes(cart.points.autoAddId));
     // Whichever is picked, the quantity offered completes the points in one go (50 x 1, or 20 x 3).
     const picked = cart.points.autoAddId === String(topUp._id) ? 50 : 20;
     assert.ok(picked * cart.points.autoAddQty >= 50, 'the offered quantity completes the points');
-    // Before the points are complete the order is refused.
-    assert.equal((await place(near)).status, 409);
-    // The app / website add it (here: the 50-point pack).
+    const refused = await place(near);
+    assert.equal(refused.status, 409, 'minimum reached but points short');
+    // Pressing Proceed adds the points product (here: the 50-point pack), then the order goes.
     await fetch(`${base}/cart/items`, { method: 'POST', headers: near.auth, body: JSON.stringify({ productId: String(topUp._id), quantity: 1 }) });
     cart = await getJson('/cart', near.auth);
     assert.equal(cart.points.met, true);
-    // Rs 100: under the Rs 199 minimum, but the nearest row lets it go with the Rs 39 delivery fee.
     const q = await getJson(`/cart/quote?addressId=${near.addressId}`, near.auth);
-    assert.deepEqual([q.subtotal, q.minOrder, q.meetsMinOrder, q.belowMinPaysFee, q.deliveryFee, q.total, q.deliveryText], [100, 199, true, true, 39, 141, '19 minutes']);
+    assert.deepEqual([q.subtotal, q.meetsMinOrder, q.belowMinPaysFee, q.deliveryFee, q.total, q.deliveryText], [250, true, false, 0, 252, '19 minutes']);
     const ok = await place(near);
     assert.equal(ok.status, 201, await ok.clone().text());
     const order = await Order.findOne({ user: near.u._id }).lean();
-    assert.equal(order?.total, 141);
+    assert.equal(order?.total, 252);
     assert.equal(order?.deliveryText, '19 minutes');
 
     /* ---- 12 km: the 2nd row is strict ---- */

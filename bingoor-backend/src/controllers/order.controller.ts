@@ -98,13 +98,6 @@ async function runPlaceOrder(
     if (codCut.blocked) throw new ApiError(400, codCut.message);
   }
 
-  // Hidden cart-points rule: checkout stays closed until the basket reaches the
-  // target for this address's distance (e.g. 70 points at 9-15 km).
-  const needPoints = pointsTarget(settings, await basketKm(groups, address.location));
-  if (needPoints > 0 && cartPointsTotal(groups) < needPoints) {
-    throw new ApiError(409, 'Please add 1 product from the list below your cart to continue.', [{ reason: 'points_short' }]);
-  }
-
   /* ---- validate everything before touching stock ---- */
   const problems: { shop?: string; productId?: string; name?: string; reason: string }[] = [];
   const legs: { subtotal: number; distanceKm: number | null }[] = [];
@@ -132,6 +125,13 @@ async function runPlaceOrder(
   // One basket, one set of rules (the same quoteCart as /cart/quote): the minimum
   // order and the fees go by the whole cart, not by each warehouse filling it.
   const cartQuote = quoteCart(settings, { groups: legs, slot });
+  // Hidden cart-points rule, in the client's order: the shopping amount comes first. Only once the basket has
+  // reached the minimum for this distance (Rs 199, 999...) must it also reach the points for it. A nearest-row
+  // order that stays under the minimum and pays the delivery fee is not asked for points.
+  const needPoints = pointsTarget(settings, await basketKm(groups, address.location));
+  if (cartQuote.subtotal >= cartQuote.minOrder && needPoints > 0 && cartPointsTotal(groups) < needPoints) {
+    throw new ApiError(409, 'Please add 1 product from the list below your cart to continue.', [{ reason: 'points_short' }]);
+  }
   if (!cartQuote.meetsMinOrder) problems.push({ reason: `min_order_${cartQuote.minOrder}` });
   // Beyond the last distance band COD is refused (too far to send a rider out
   // with cash). The /cart/quote already reports this; enforce it at checkout

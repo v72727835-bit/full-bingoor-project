@@ -61,7 +61,8 @@ function CartInner() {
   const [topping, setTopping] = useState(false);
   const addMissingPoints = useCallback(async (): Promise<boolean> => {
     const pts = cart?.points;
-    if (!pts?.enabled || pts.met) return true;
+    // Points only count once the shopping amount for this distance is reached: under it nothing is added.
+    if (!pts?.enabled || pts.met || !minMet) return true;
     const id = pts.autoAddId ?? pts.suggestions[0]?.productId ?? null;
     if (!id) return false;
     setTopping(true);
@@ -74,7 +75,7 @@ function CartInner() {
     } finally {
       setTopping(false);
     }
-  }, [cart?.points, addItem]);
+  }, [cart?.points, addItem, minMet]);
 
   // Taking out (or lowering) the product that was added for them: a popup first says what that means.
   const [confirmOut, setConfirmOut] = useState<null | (() => void)>(null);
@@ -377,7 +378,7 @@ function CartInner() {
                   aria-disabled={blocked}
                   onClick={async (e) => {
                     if (blocked) return e.preventDefault();
-                    if (!cart.points.met) {
+                    if (!cart.points.met && minMet) {
                       // Only now, at checkout, is the missing points product added; then continue.
                       e.preventDefault();
                       if (!(await addMissingPoints())) return;

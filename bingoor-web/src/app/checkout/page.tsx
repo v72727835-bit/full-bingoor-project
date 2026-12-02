@@ -53,19 +53,6 @@ function pctText(o: PaymentOption): string {
 function CheckoutInner() {
   const router = useRouter();
   const { cart, refresh, settle, addItem } = useCart();
-  // Reaching checkout with the points still short (e.g. a saved link): the points product is added here, once,
-  // in the quantity that completes them - the same thing pressing Proceed in the cart does.
-  const pointsAdded = useRef(false);
-  useEffect(() => {
-    const pts = cart?.points;
-    if (!pts?.enabled || pts.met || pointsAdded.current) return;
-    const id = pts.autoAddId ?? pts.suggestions[0]?.productId;
-    if (!id) return;
-    pointsAdded.current = true;
-    addItem(String(id), id === pts.autoAddId ? Math.max(1, pts.autoAddQty) : 1)
-      .then(() => rememberAutoAdded(String(id)))
-      .catch(() => undefined);
-  }, [cart?.points, addItem]);
   const { home } = useCatalog();
   const settings = useSettings();
   const { show } = useToast();
@@ -99,6 +86,20 @@ function CheckoutInner() {
   const [landmark, setLandmark] = useState('');
   const [email, setEmail] = useState('');
   const quote = useQuote(slot, cart?.total, picked || undefined);
+  // Reaching checkout with the points still short (e.g. a saved link): the points product is added here, once,
+  // in the quantity that completes them - the same thing pressing Proceed in the cart does.
+  const pointsAdded = useRef(false);
+  useEffect(() => {
+    const pts = cart?.points;
+    // Only once the shopping amount for this distance is reached (Rs 199...): under it nothing is added.
+    if (!pts?.enabled || pts.met || pointsAdded.current || !quote || quote.subtotal < quote.minOrder) return;
+    const id = pts.autoAddId ?? pts.suggestions[0]?.productId;
+    if (!id) return;
+    pointsAdded.current = true;
+    addItem(String(id), id === pts.autoAddId ? Math.max(1, pts.autoAddQty) : 1)
+      .then(() => rememberAutoAdded(String(id)))
+      .catch(() => undefined);
+  }, [cart?.points, addItem, quote]);
 
   // Admin payment-mode edits must be reflected on entering checkout or
   // returning to it from another tab, even when the cart total is unchanged.
@@ -274,7 +275,7 @@ function CheckoutInner() {
   // enough; the pin only sharpens the delivery distance when the customer shares it.
   const pinMissing = !!pickedAddress && !pickedAddress.location;
   if (cart.hasIssues) blockers.push('Some items in your cart need attention. Go back to the cart and fix the items marked in red.');
-  if (!cart.points.met) blockers.push('Add 1 product from the list below your cart to continue.');
+  if (!cart.points.met && quote && quote.subtotal >= quote.minOrder) blockers.push('Add 1 product from the list below your cart to continue.');
   if (quote && !quote.meetsMinOrder) {
     blockers.push(
       quote.subtotal < quote.minOrder
