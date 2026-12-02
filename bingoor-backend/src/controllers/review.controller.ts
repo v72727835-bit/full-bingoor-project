@@ -68,3 +68,26 @@ export const deleteReview = asyncHandler(async (req, res) => {
   await recomputeProductRating(review.product);
   ok(res, { message: 'Review deleted' });
 });
+
+/**
+ * The app's "How was your order?" prompt: the customer's latest delivered order (last 30 days) that still has
+ * products they have not rated. Null when there is nothing left to rate, so the prompt stops by itself.
+ */
+export const orderToRate = asyncHandler(async (req, res) => {
+  const userId = req.user!.id;
+  const since = new Date(Date.now() - 30 * 24 * 3600_000);
+  const orders = await Order.find({ user: userId, status: 'delivered', deliveredAt: { $gte: since } })
+    .sort({ deliveredAt: -1 })
+    .limit(5)
+    .select('orderNumber items.product items.name items.image items.icon deliveredAt')
+    .lean();
+  const ids = [...new Set(orders.flatMap((o) => o.items.map((i) => String(i.product))))];
+  const rated = new Set((await Review.find({ user: userId, product: { $in: ids } }).select('product').lean()).map((r) => String(r.product)));
+  const order = orders.find((o) => o.items.some((i) => !rated.has(String(i.product))));
+  if (!order) return ok(res, null);
+  ok(res, {
+    _id: order._id,
+    orderNumber: order.orderNumber,
+    items: order.items.filter((i) => !rated.has(String(i.product))).slice(0, 8).map((i) => ({ productId: i.product, name: i.name, image: i.image ?? i.icon })),
+  });
+});

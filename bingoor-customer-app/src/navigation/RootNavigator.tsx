@@ -6,6 +6,7 @@ import { AddressFormScreen } from '../screens/AddressFormScreen';
 import { AddressListScreen } from '../screens/AddressListScreen';
 import { CategoryBrowseScreen } from '../screens/CategoryBrowseScreen';
 import { PopupPages } from '../components/PopupPages';
+import { RateOrderPrompt } from '../components/RateOrderPrompt';
 import { ChangePasswordScreen } from '../screens/ChangePasswordScreen';
 import { DeleteAccountScreen } from '../screens/DeleteAccountScreen';
 import { CheckoutScreen } from '../screens/CheckoutScreen';
@@ -110,6 +111,7 @@ export default function RootNavigator() {
       {user ? <AppFlow /> : <AuthFlow />}
       <WelcomeCredentials />
       {user ? <PopupPages /> : null}
+      {user ? <RateOrderPrompt /> : null}
     </NavigationContainer>
   );
 }

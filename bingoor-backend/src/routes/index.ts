@@ -161,6 +161,7 @@ router.delete('/cart', ...customerOnly, cart.clearCart);
 /* ============ Orders (login) ============ */
 router.post('/orders', ...customerOnly, validate({ body: v.placeOrderBody }), orders.placeOrder);
 router.post('/orders/online/confirm', ...customerOnly, validate({ body: v.confirmPaymentBody }), orders.confirmOnlinePayment);
+router.get('/orders/to-rate', ...customerOnly, reviews.orderToRate);
 router.get('/orders', ...customerOnly, validate({ query: v.ordersQuery }), orders.listOrders);
 router.post('/orders/:id/invoice-link', ...customerOnly, validate({ params: v.idParam }), invoices.customerInvoiceLink);
 router.get('/invoices/:id', validate({ params: v.idParam }), invoices.renderInvoice);
