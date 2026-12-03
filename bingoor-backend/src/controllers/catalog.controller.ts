@@ -18,7 +18,7 @@ import { cachedSettings, loadSettings, productRules } from '../services/settings
 import { mapLimit } from '../utils/mapLimit';
 
 const CARD_FIELDS =
-  'name slug brand images icon price mrp unit weightGrams stock attributes foodType rating ratingCount ratingLabel realRating realRatingCount variantGroup variantLabel nameHi shop category paymentMode';
+  'name slug brand images icon price mrp unit stock attributes foodType rating ratingCount ratingLabel realRating realRatingCount variantGroup variantLabel nameHi shop category paymentMode';
 const SHOP_CARD_FIELDS =
   'name slug logo banner description isOpen rating ratingCount deliveryFee minOrderAmount deliveryRadiusKm address location';
 const CAT_FIELDS = 'name nameHi slug icon image tint parent level';
@@ -78,7 +78,8 @@ export function blendRating(p: { rating?: number; ratingCount?: number; ratingLa
 
 function toCard<T extends { price: number; mrp: number; stock: number; category?: unknown; paymentMode?: 'both' | 'cod' | 'online' }>(p: T) {
   // The real-review numbers are internal: they are folded into rating/ratingCount and not sent on.
-  const { realRating: _rr, realRatingCount: _rc, ...rest } = p as T & { realRating?: number; realRatingCount?: number };
+  // Internal numbers are never sent: real-review figures, and the admin-only weight / long-distance charge.
+  const { realRating: _rr, realRatingCount: _rc, weightGrams: _wg, farDeliveryCharge: _fc, ...rest } = p as T & { realRating?: number; realRatingCount?: number; weightGrams?: number; farDeliveryCharge?: number };
   return {
     ...rest,
     ...blendRating(p as T & { rating?: number; ratingCount?: number; ratingLabel?: string; realRating?: number; realRatingCount?: number }),

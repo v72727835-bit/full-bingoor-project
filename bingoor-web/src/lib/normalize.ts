@@ -117,7 +117,6 @@ export function product(raw: RawProduct): Product {
     ratingLabel: labelStars(raw.ratingLabel) ? undefined : raw.ratingLabel || undefined,
     deliveryDays: raw.deliveryDays ?? null,
     deliveryText: (raw as { deliveryText?: string }).deliveryText || undefined,
-    weightGrams: (raw as { weightGrams?: number | null }).weightGrams ?? null,
     codAvailable: raw.codAvailable !== false,
     onlineAvailable: raw.onlineAvailable !== false,
     variants: (raw.variants ?? []).map((v) => ({

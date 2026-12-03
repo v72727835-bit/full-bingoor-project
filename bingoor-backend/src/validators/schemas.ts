@@ -268,8 +268,10 @@ export const adminProductBody = z.object({
   price: z.number().min(0),
   mrp: z.number().min(0),
   unit: z.string().trim().min(1).max(30).default('1 pc'),
-  /** The product's weight in grams (for the product page and the courier). Blank = not given. */
-  weightGrams: z.union([z.null(), z.coerce.number().min(0).max(1_000_000)]).optional(),
+  /** The product's weight in grams, from 500 g (admin / orders / courier only, never shown to customers). Blank = not given. */
+  weightGrams: z.union([z.null(), z.coerce.number().min(500, 'Weight starts from 500 g').max(1_000_000)]).optional(),
+  /** Delivery charge (Rs per piece) for customers after the last distance row (30 km+). Blank = not set. */
+  farDeliveryCharge: z.union([z.null(), z.coerce.number().min(0).max(100_000)]).optional(),
   stock: z.number().int().min(0).default(0),
   attributes: z.array(z.string().trim().max(40)).max(10).default([]),
   foodType: z.enum(['veg', 'nonveg', '']).default(''),
@@ -671,8 +673,8 @@ export const sellerProductBody = z.object({
   price: z.number().min(0),
   mrp: z.number().min(0),
   unit: z.string().trim().min(1).max(30).default('1 pc'),
-  /** The product's weight in grams (for the product page and the courier). Blank = not given. */
-  weightGrams: z.union([z.null(), z.coerce.number().min(0).max(1_000_000)]).optional(),
+  /** The product's weight in grams, from 500 g. Blank = not given. */
+  weightGrams: z.union([z.null(), z.coerce.number().min(500, 'Weight starts from 500 g').max(1_000_000)]).optional(),
   stock: z.number().int().min(0).default(0),
   attributes: z.array(z.string().trim().max(40)).max(10).default([]),
   foodType: z.enum(['veg', 'nonveg', '']).default(''),
@@ -695,7 +697,7 @@ export const sellerProductUpdateBody = z
     description: z.string().trim().max(2000),
     unit: z.string().trim().min(1).max(30),
     /** The product's weight in grams (for the product page and the courier). Blank = not given. */
-    weightGrams: z.union([z.null(), z.coerce.number().min(0).max(1_000_000)]).optional(),
+    weightGrams: z.union([z.null(), z.coerce.number().min(500, 'Weight starts from 500 g').max(1_000_000)]).optional(),
     images: z.array(z.string().url()).max(10),
     video: z.string().trim().url('The video must be a full link').max(500).optional().or(z.literal('')),
     category: objectId,

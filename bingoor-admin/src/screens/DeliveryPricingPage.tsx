@@ -304,8 +304,11 @@ function PricingCard({ settings, onSave }: { settings: Settings; onSave: Save })
         <Field label="Long distance: minimum shopping (₹)">
           <input type="number" min={0} value={p.beyondMinOrder} onChange={(e) => setP({ ...p, beyondMinOrder: num(e.target.value) })} />
         </Field>
-        <Field label="Long distance: delivery fee (₹, blank = last row's fee)">
+        <Field label="Long distance: delivery fee only for products WITHOUT their own charge (₹, blank = last row's fee)">
           <input type="number" min={0} value={p.beyondFee ?? ''} onChange={(e) => setP({ ...p, beyondFee: e.target.value === '' ? undefined : num(e.target.value) })} placeholder="e.g. 80" />
+          <div className="cell-muted" style={{ marginTop: 4, fontSize: 12 }}>
+            The delivery charge after {lastKm} km is now set on each product (Products → &ldquo;Delivery charges after 30 km&rdquo;). This box is used only when none of the products in the cart has one.
+          </div>
         </Field>
         <Field label="Long distance: points needed (blank = last row's)">
           <input type="number" min={0} value={p.beyondPoints ?? ''} onChange={(e) => setP({ ...p, beyondPoints: e.target.value === '' ? null : num(e.target.value) })} placeholder="e.g. 180" />

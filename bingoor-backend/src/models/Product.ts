@@ -19,6 +19,8 @@ export interface IProduct {
   unit: string; // e.g. "1 kg", "500 ml", "1 pc"
   /** Weight in grams, typed by the admin / warehouse (product page, courier). */
   weightGrams?: number | null;
+  /** Delivery charge (Rs, per piece) for customers past the last distance row (after 30 km). Admin only. */
+  farDeliveryCharge?: number | null;
   stock: number;
   /** Short chips shown under the name: "Cotton", "Spicy", "SPF 50". */
   attributes: string[];
@@ -74,6 +76,7 @@ const productSchema = new Schema<IProduct>(
     mrp: { type: Number, required: true, min: 0 },
     unit: { type: String, default: '1 pc', trim: true },
     weightGrams: { type: Number, min: 0 },
+    farDeliveryCharge: { type: Number, min: 0 },
     stock: { type: Number, default: 0, min: 0 },
     attributes: { type: [String], default: [] },
     foodType: { type: String, enum: ['veg', 'nonveg', ''], default: '' },

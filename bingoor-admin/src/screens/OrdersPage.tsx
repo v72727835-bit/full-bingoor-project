@@ -1,3 +1,4 @@
+import { formatWeight } from '../lib/weight';
 import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from '../navigation';
 import AssignRider from '../components/AssignRider';
@@ -485,6 +486,7 @@ function OrderDetail({ id, onClose, onChanged }: { id: string; onClose: () => vo
               <tr>
                 <th>Item</th>
                 <th>Qty</th>
+                <th>Weight</th>
                 <th>Price</th>
                 <th>Line total</th>
               </tr>
@@ -494,6 +496,7 @@ function OrderDetail({ id, onClose, onChanged }: { id: string; onClose: () => vo
                 <tr key={i}>
                   <td className="cell-name">{it.name}</td>
                   <td>{it.quantity}</td>
+                  <td className="cell-muted">{it.weightGrams ? `${formatWeight(it.weightGrams)}${it.quantity > 1 ? ` × ${it.quantity} = ${formatWeight(it.weightGrams * it.quantity)}` : ''}` : '—'}</td>
                   <td>{money(it.price)}</td>
                   <td>{money(it.lineTotal)}</td>
                 </tr>
@@ -505,6 +508,7 @@ function OrderDetail({ id, onClose, onChanged }: { id: string; onClose: () => vo
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', fontSize: 13.5, marginBottom: 20 }}>
         <div style={{ minWidth: 230 }}>
+          {order.totalWeightGrams ? <Row label="Order weight" value={formatWeight(order.totalWeightGrams)} /> : null}
           <Row label="Subtotal" value={money(order.subtotal)} />
           <Row label="Delivery fee" value={money(order.deliveryFee)} />
           {order.discount > 0 && <Row label="Discount" value={`-${money(order.discount)}`} />}

@@ -4,7 +4,7 @@ import { Cart, MAX_QTY_PER_ITEM } from '../models/Cart';
 import { CUSTOMER_CANCELLABLE, IOrder, Order } from '../models/Order';
 import { Product } from '../models/Product';
 import { User } from '../models/User';
-import { basketKm, cartPointsTotal, getCartView, lineIssue, resolveCart } from '../services/cart.service';
+import { basketKm, cartPointsTotal, farChargeOf, getCartView, lineIssue, resolveCart } from '../services/cart.service';
 import { codTimeBlocked, deliveryTextFor, orderDeliveryDays, paymentFeePct, paymentOptions, pointsTarget, quoteCart, quoteDelivery, Slot } from '../services/pricing.service';
 import { sendOrderWhatsApp } from '../services/whatsapp.service';
 import { awardOrderCoins, revokeCheckoutCoins } from '../services/coins.service';
@@ -40,7 +40,10 @@ function newOrderNumber(): string {
 
 /** What the customer sees. The delivery OTP is shown only while the order is still on its way. */
 function presentOrder<T extends { status: string; deliveryOtp?: string }>(order: T) {
-  const { deliveryOtp, ...rest } = order;
+  // The weight is for the admin / warehouse only: never sent to the customer.
+  const { deliveryOtp, totalWeightGrams: _w, ...rest } = order as T & { totalWeightGrams?: number };
+  const items = (rest as { items?: { weightGrams?: number }[] }).items;
+  if (Array.isArray(items)) (rest as { items?: unknown[] }).items = items.map(({ weightGrams: _g, ...i }) => i);
   const showOtp = !['delivered', 'cancelled', 'rejected'].includes(order.status);
   return showOtp ? { ...rest, deliveryOtp } : rest;
 }
@@ -100,7 +103,7 @@ async function runPlaceOrder(
 
   /* ---- validate everything before touching stock ---- */
   const problems: { shop?: string; productId?: string; name?: string; reason: string }[] = [];
-  const legs: { subtotal: number; distanceKm: number | null }[] = [];
+  const legs: { subtotal: number; distanceKm: number | null; farCharge?: number }[] = [];
   for (const g of groups) {
     if (!g.shop.isActive || !g.shop.isOpen) {
       problems.push({ shop: g.shop.name, reason: 'shop_closed' });
@@ -120,7 +123,7 @@ async function runPlaceOrder(
         problems.push({ shop: g.shop.name, productId: String(l.product._id), name: l.product.name, reason: 'online_unavailable' });
       }
     }
-    legs.push({ subtotal, distanceKm: (await distanceTo(g.shop, address.location))?.km ?? null });
+    legs.push({ subtotal, distanceKm: (await distanceTo(g.shop, address.location))?.km ?? null, farCharge: farChargeOf(g) });
   }
   // One basket, one set of rules (the same quoteCart as /cart/quote): the minimum
   // order and the fees go by the whole cart, not by each warehouse filling it.
@@ -169,10 +172,13 @@ async function runPlaceOrder(
       ...(l.product.hsn ? { hsn: l.product.hsn } : {}),
       ...(l.product.gstRate !== undefined && l.product.gstRate !== null ? { gstRate: l.product.gstRate } : {}),
       ...(l.product.seller ? { seller: l.product.seller } : {}),
+      // Weight copied onto the order for the admin / warehouse (never shown to the customer).
+      ...(l.product.weightGrams ? { weightGrams: l.product.weightGrams } : {}),
     }));
+    const totalWeightGrams = items.reduce((w, i) => w + (i.weightGrams ?? 0) * i.quantity, 0);
     const sellerIds = [...new Set(items.filter((i) => i.seller).map((i) => String(i.seller)))];
     const subtotal = round2(items.reduce((s, i) => s + i.lineTotal, 0));
-    const own = quoteDelivery(settings, { subtotal, distanceKm: roadKmByGroup[idx]?.km ?? null, slot });
+    const own = quoteDelivery(settings, { subtotal, distanceKm: roadKmByGroup[idx]?.km ?? null, slot, farCharge: farChargeOf(g) });
     // The basket's fees are charged once, on the first order of the checkout (like the tip).
     const quote = { ...own, deliveryFee: idx === 0 ? cartQuote.deliveryFee : 0, twoHourFee: idx === 0 ? cartQuote.twoHourFee : 0,
       handlingFee: idx === 0 ? cartQuote.handlingFee : 0, days: cartQuote.days, redOrder: cartQuote.redOrder, longDistance: cartQuote.longDistance };
@@ -197,6 +203,7 @@ async function runPlaceOrder(
       redOrder: quote.redOrder,
       longDistance: quote.longDistance,
       ...(sellerIds.length ? { sellerIds } : {}),
+      ...(totalWeightGrams ? { totalWeightGrams } : {}),
       ...(quote.distanceKm !== null ? { distanceKm: quote.distanceKm, distanceRoad: roadKmByGroup[idx]?.road ?? false, ...(roadKmByGroup[idx]?.road ? { distanceV: ROUTE_VERSION } : {}) } : {}),
       items,
       address: {
@@ -441,7 +448,7 @@ export const listOrders = asyncHandler(async (req, res) => {
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
-      .select('-statusHistory')
+      .select('-statusHistory -totalWeightGrams -items.weightGrams')
       .populate('shop', 'name slug logo')
       .lean(),
     Order.countDocuments(filter),

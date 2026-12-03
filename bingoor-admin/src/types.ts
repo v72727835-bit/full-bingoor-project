@@ -87,6 +87,8 @@ export interface Product {
   unit: string;
   /** Weight in grams, if the admin typed one. */
   weightGrams?: number | null;
+  /** Delivery charge (Rs per piece) for customers after 30 km. */
+  farDeliveryCharge?: number | null;
   stock: number;
   attributes: string[];
   foodType: 'veg' | 'nonveg' | '';
@@ -152,11 +154,15 @@ export interface OrderItem {
   mrp: number;
   quantity: number;
   lineTotal: number;
+  /** Weight of one piece in grams (copied when ordered). */
+  weightGrams?: number;
 }
 
 export interface Order {
   _id: string;
   orderNumber: string;
+  /** Total weight of the order in grams (items that have a weight). */
+  totalWeightGrams?: number;
   user: { _id: string; name: string; phone: string; email?: string } | string;
   shop: { _id: string; name: string; phone?: string; address?: { line1?: string; city?: string }; location?: { coordinates: [number, number] } } | string;
   rider?: { _id: string; name: string; phone?: string } | string;

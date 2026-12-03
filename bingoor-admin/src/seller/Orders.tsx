@@ -1,5 +1,6 @@
 "use client";
 
+import { formatWeight } from '../lib/weight';
 import React, { useCallback, useEffect, useState } from 'react';
 import { sellerInvoiceLink, sellerOrders, sellerSetOrderStatus } from '../api/admin';
 import { openBill } from '../lib/invoice';
@@ -151,11 +152,12 @@ export default function Orders({ onChanged }: { onChanged: () => void }) {
                     <h4 className="card-title">Items</h4>
                     {o.items.map((i) => (
                       <div key={`${i.product}-${i.unit}`} className="row-flex" style={{ justifyContent: 'space-between' }}>
-                        <span>{i.name} <span className="cell-muted">{i.unit} × {i.quantity}</span></span>
+                        <span>{i.name} <span className="cell-muted">{i.unit} × {i.quantity}{i.weightGrams ? ` · ${formatWeight(i.weightGrams * i.quantity)}` : ''}</span></span>
                         <span>{money(i.lineTotal)}</span>
                       </div>
                     ))}
                     <hr style={{ opacity: 0.15 }} />
+                    {o.totalWeightGrams ? <div className="row-flex" style={{ justifyContent: 'space-between' }}><span className="cell-muted">Order weight</span><b>{formatWeight(o.totalWeightGrams)}</b></div> : null}
                     <div className="row-flex" style={{ justifyContent: 'space-between' }}><span className="cell-muted">Subtotal</span><span>{money(o.subtotal)}</span></div>
                     <div className="row-flex" style={{ justifyContent: 'space-between' }}><span className="cell-muted">Delivery</span><span>{money(o.deliveryFee)}</span></div>
                     {o.discount > 0 && <div className="row-flex" style={{ justifyContent: 'space-between' }}><span className="cell-muted">Discount</span><span>-{money(o.discount)}</span></div>}

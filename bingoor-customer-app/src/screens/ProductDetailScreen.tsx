@@ -22,7 +22,6 @@ import { ProductCard } from '../components/ProductCard';
 import { ProductVideo } from '../components/ProductVideo';
 import { useCart } from '../context/CartContext';
 import { useIsSaved, useWishlistToggle } from '../context/WishlistContext';
-import { formatWeight } from '../utils/weight';
 import { useGoToTab } from '../navigation/TabsContext';
 import type { AppNav, AppRoute } from '../navigation/types';
 import { colors, currency, gutter, hitSlop, ms, radius, space, themed } from '../theme';
@@ -216,15 +215,6 @@ export function ProductDetailScreen() {
                 {product.unit}
               </Txt>
             </View>
-            {/* The weight the admin typed, when it adds something to the pack size. */}
-            {formatWeight(product.weightGrams) && formatWeight(product.weightGrams).replace(/\s/g, '').toLowerCase() !== (product.unit ?? '').replace(/\s/g, '').toLowerCase() ? (
-              <View style={styles.weightPill}>
-                <Ionicons name="barbell-outline" size={ms(13)} color={colors.inkMuted} />
-                <Txt variant="label" tone="body">
-                  Weight {formatWeight(product.weightGrams)}
-                </Txt>
-              </View>
-            ) : null}
           </View>
 
           {product.ratingCount > 0 || product.ratingLabel ? (

@@ -3,7 +3,7 @@ import { Cart, MAX_QTY_PER_ITEM } from '../models/Cart';
 import { Product } from '../models/Product';
 import { Shop } from '../models/Shop';
 import { User } from '../models/User';
-import { getCartView, guestCartView, lineIssue, resolveCart, ResolvedGroup } from '../services/cart.service';
+import { farChargeOf, getCartView, guestCartView, lineIssue, resolveCart, ResolvedGroup } from '../services/cart.service';
 import { deliveryTextFor, orderDeliveryDays, paymentFee, paymentOptions, quoteCart, Slot } from '../services/pricing.service';
 import { codMessage, loadSettings, longDistanceCodMessage, productRules } from '../services/settings.service';
 import { round2 } from '../utils/helpers';
@@ -139,7 +139,7 @@ async function quoteFor(groups: ResolvedGroup[], point: { lat: number; lng: numb
     const c = g.shop.location?.coordinates;
     // Road km, as a rider drives it.
     const km = point && c ? await roadKm({ lat: c[1], lng: c[0] }, point) : null;
-    return { subtotal, distanceKm: km };
+    return { subtotal, distanceKm: km, farCharge: farChargeOf(g) };
   }));
   const q = quoteCart(settings, { groups: legs, slot });
   const { subtotal, handlingFee, deliveryFee, twoHourFee, total, distanceKm, redOrder, longDistance, addForFree, freeAbove, minOrder, meetsMinOrder, belowMinPaysFee, baseDeliveryFee } = q;

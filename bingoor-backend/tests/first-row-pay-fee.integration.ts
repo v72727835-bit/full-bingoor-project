@@ -36,7 +36,7 @@ test('every row needs its minimum; then short points are filled by the auto-adde
     const shop = await Shop.create({ name: 'WH', owner: owner._id, deliveryRadiusKm: 100, isOpen: true, location: { type: 'Point', coordinates: [75.8, 26.8] } });
     const cat = await Category.create({ name: 'Grocery' });
     const biscuit = await Product.create({ name: 'Biscuit', shop: shop._id, category: cat._id, price: 50, mrp: 55, stock: 50 });
-    const topUp = await Product.create({ name: 'Points pack', shop: shop._id, category: cat._id, price: 50, mrp: 60, stock: 50, points: 50, cartFeatured: true });
+    const topUp = await Product.create({ name: 'Points pack', shop: shop._id, category: cat._id, price: 50, mrp: 60, stock: 50, points: 50, cartFeatured: true, weightGrams: 1000 });
     const smallPts = await Product.create({ name: 'Small points', shop: shop._id, category: cat._id, price: 10, mrp: 12, stock: 50, points: 20, cartFeatured: true });
 
     const customer = async (phone: string, kmNorth: number) => {
@@ -79,6 +79,13 @@ test('every row needs its minimum; then short points are filled by the auto-adde
     assert.equal(ok.status, 201, await ok.clone().text());
     const order = await Order.findOne({ user: near.u._id }).lean();
     assert.equal(order?.total, 252);
+    // The weight is copied onto the order for the admin (1 kg pack; the biscuits have none)...
+    assert.equal(order?.totalWeightGrams, 1000);
+    assert.equal(order?.items.find((i) => i.name === 'Points pack')?.weightGrams, 1000);
+    // ...but the customer's own order list never shows it.
+    const mine = await getJson('/orders', near.auth);
+    assert.equal(mine[0].totalWeightGrams, undefined);
+    assert.ok(mine[0].items.every((i: { weightGrams?: number }) => i.weightGrams === undefined));
 
     /* ---- 12 km: the 2nd row is strict ---- */
     const far = await customer('9000000002', 12);

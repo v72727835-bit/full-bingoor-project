@@ -79,3 +79,14 @@ test('the admin form saves rows nearest first and refuses two rows ending at the
   assert.equal(ok.pricing.bands[0].deliveryText, '19 minutes');
   assert.throws(() => adminSettingsBody.parse({ pricing: { bands: [row(9), row(9)] } }), /same km/);
 });
+
+test('after 30 km the delivery fee is the products own charges added up, always charged', () => {
+  // 2 products: Rs 80 x 2 + Rs 40 x 1 = Rs 200 delivery, whatever the basket size.
+  const far = quoteCart(settings, { groups: [{ subtotal: 3000, distanceKm: 60, farCharge: 160 }, { subtotal: 100, distanceKm: 60, farCharge: 40 }], slot: 'instant' });
+  assert.deepEqual([far.longDistance, far.deliveryFee, far.addForFree, far.total], [true, 200, 0, 3302]);
+  // No product with a charge: the old long-distance fee (here the last row's) still applies.
+  const plain = quoteDelivery(settings, { subtotal: 100, distanceKm: 60, slot: 'instant' });
+  assert.equal(plain.deliveryFee, 59);
+  // Within 30 km the product charges are ignored: the row's fee rules.
+  assert.equal(quoteDelivery(settings, { subtotal: 300, distanceKm: 12, slot: 'instant', farCharge: 500 }).deliveryFee, 70);
+});

@@ -20,6 +20,8 @@ type FormState = {
   unit: string;
   /** Weight in grams ('' = not given). */
   weightGrams: string;
+  /** Delivery charge after 30 km, Rs per piece ('' = not set). */
+  farDeliveryCharge: string;
   stock: string;
   foodType: '' | 'veg' | 'nonveg';
   hsn: string;
@@ -53,6 +55,7 @@ const EMPTY_FORM: FormState = {
   mrp: '',
   unit: '1 pc',
   weightGrams: '',
+  farDeliveryCharge: '',
   stock: '0',
   foodType: '',
   hsn: '',
@@ -424,6 +427,7 @@ function ProductForm({
           mrp: String(product.mrp),
           unit: product.unit,
           weightGrams: product.weightGrams != null ? String(product.weightGrams) : '',
+          farDeliveryCharge: product.farDeliveryCharge != null ? String(product.farDeliveryCharge) : '',
           stock: String(product.stock),
           foodType: product.foodType ?? '',
           hsn: product.hsn ?? '',
@@ -508,7 +512,8 @@ function ProductForm({
         price: Number(form.price),
         mrp: Number(form.mrp) || Number(form.price),
         unit: form.unit,
-        weightGrams: form.weightGrams.trim() === '' ? null : Math.max(0, Number(form.weightGrams) || 0),
+        weightGrams: form.weightGrams.trim() === '' ? null : Number(form.weightGrams) || 0,
+        farDeliveryCharge: form.farDeliveryCharge.trim() === '' ? null : Math.max(0, Number(form.farDeliveryCharge) || 0),
         stock: Number(form.stock) || 0,
         foodType: form.foodType,
         hsn: form.hsn.trim(),
@@ -636,8 +641,11 @@ function ProductForm({
           <Field label="Unit">
             <input value={form.unit} onChange={(e) => set('unit', e.target.value)} placeholder="1 kg, 500 ml, 1 pc…" />
           </Field>
-          <Field label="Weight (grams)">
-            <input type="number" min="0" step="1" value={form.weightGrams} onChange={(e) => set('weightGrams', e.target.value)} placeholder="e.g. 500 (1 kg = 1000)" />
+          <Field label="Weight (grams, from 500)">
+            <input type="number" min="500" step="1" value={form.weightGrams} onChange={(e) => set('weightGrams', e.target.value)} placeholder="Optional, e.g. 500 (1 kg = 1000)" />
+          </Field>
+          <Field label="Delivery charges after 30 km (₹)">
+            <input type="number" min="0" step="1" value={form.farDeliveryCharge} onChange={(e) => set('farDeliveryCharge', e.target.value)} placeholder="Optional, e.g. 80 (per piece)" />
           </Field>
           <Field label="Stock">
             <input type="number" min="0" value={form.stock} onChange={(e) => set('stock', e.target.value)} />

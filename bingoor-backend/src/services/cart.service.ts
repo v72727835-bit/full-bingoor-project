@@ -147,6 +147,13 @@ export function buildCartView(groups: ResolvedGroup[]) {
   };
 }
 
+/** The admin's per-product delivery charge for customers after 30 km, for one warehouse's lines (x quantity). */
+export function farChargeOf(g: ResolvedGroup): number {
+  let total = 0;
+  for (const l of g.lines) if (!lineIssue(g, l)) total += ((l.product as { farDeliveryCharge?: number | null }).farDeliveryCharge ?? 0) * l.quantity;
+  return round2(total);
+}
+
 /** Hidden cart-points total for the basket (valid lines only). */
 export function cartPointsTotal(groups: ResolvedGroup[]): number {
   let total = 0;

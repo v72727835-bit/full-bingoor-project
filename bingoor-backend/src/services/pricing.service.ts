@@ -86,7 +86,7 @@ export function sortedBands(settings: Pick<ISettings, 'pricing'> | null): Band[]
  */
 export function quoteDelivery(
   settings: QuoteSettings | null,
-  input: { subtotal: number; distanceKm: number | null; slot: Slot; fallbackFee?: number },
+  input: { subtotal: number; distanceKm: number | null; slot: Slot; fallbackFee?: number; farCharge?: number },
 ): Quote {
   const pricing = settings?.pricing?.bands?.length ? settings.pricing : DEFAULTS;
   const handlingFee = pricing.handlingFee ?? DEFAULTS.handlingFee;
@@ -119,6 +119,14 @@ export function quoteDelivery(
     days = pricing.beyondDays ?? 3;
     deliveryText = pricing.beyondDeliveryText?.trim() || deliveryTextFor(settings, days);
   }
+  // Past the last row (30 km+): the delivery charge is what the admin set on each product (per piece), added up.
+  // It is always charged (no free-delivery amount). Only when no product in the basket has one does the old
+  // long-distance fee / last row's fee apply.
+  const productCharge = longDistance && (input.farCharge ?? 0) > 0 ? round2(input.farCharge!) : 0;
+  if (productCharge) {
+    fee = productCharge;
+    freeAbove = Number.POSITIVE_INFINITY;
+  }
   // A stale "next day" slot only matters while the distance is unknown.
   if (distanceKm === null && slot === 'nextDay' && days < 1) {
     days = 1;
@@ -132,7 +140,8 @@ export function quoteDelivery(
 
   const twoHourFee = slot === 'twoHour' && settings?.twoHourCharge?.enabled ? settings.twoHourCharge.amount : 0;
   const deliveryFee = subtotal < freeAbove ? fee : 0;
-  const addForFree = Math.max(0, round2(freeAbove - subtotal));
+  const addForFree = Number.isFinite(freeAbove) ? Math.max(0, round2(freeAbove - subtotal)) : 0;
+  if (!Number.isFinite(freeAbove)) freeAbove = 0;
 
   return {
     distanceKm: distanceKm === null ? null : round2(distanceKm),
@@ -216,12 +225,13 @@ export function orderDeliveryDays(quoteDays: number, lineDays: number[]): number
  */
 export function quoteCart(
   settings: QuoteSettings | null,
-  input: { groups: { subtotal: number; distanceKm: number | null }[]; slot: Slot },
+  input: { groups: { subtotal: number; distanceKm: number | null; farCharge?: number }[]; slot: Slot },
 ): Quote {
   const subtotal = round2(input.groups.reduce((s, g) => s + g.subtotal, 0));
+  const farCharge = round2(input.groups.reduce((s, g) => s + (g.farCharge ?? 0), 0));
   const known = input.groups.map((g) => g.distanceKm).filter((d): d is number => d !== null);
   const distanceKm = known.length ? Math.max(...known) : null;
-  return quoteDelivery(settings, { subtotal, distanceKm, slot: input.slot });
+  return quoteDelivery(settings, { subtotal, distanceKm, slot: input.slot, farCharge });
 }
 
 /**

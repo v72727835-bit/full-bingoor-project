@@ -37,6 +37,8 @@ export interface IOrderItem {
   gstRate?: number | null;
   /** The seller who listed this product, if any. */
   seller?: Types.ObjectId;
+  /** Weight of one piece in grams (copied when ordered; admin / warehouse only). */
+  weightGrams?: number;
 }
 
 export interface IOrder {
@@ -83,6 +85,8 @@ export interface IOrder {
   distanceRoad?: boolean;
   distanceV?: number;
   items: IOrderItem[];
+  /** Total weight of the order in grams (items with a weight only); admin / warehouse only. */
+  totalWeightGrams?: number;
   address: {
     name: string;
     phone: string;
@@ -155,6 +159,7 @@ const orderSchema = new Schema<IOrder>(
     /** 2 = `distanceKm` is the SHORTEST road route (the one every screen and the rider's pay use); anything else is measured again when used. */
     distanceV: Number,
     sellerIds: { type: [{ type: Schema.Types.ObjectId, ref: 'User' }], default: undefined, index: true },
+    totalWeightGrams: Number,
     items: {
       type: [
         {
@@ -170,6 +175,7 @@ const orderSchema = new Schema<IOrder>(
           quantity: { type: Number, required: true, min: 1 },
           lineTotal: { type: Number, required: true },
           seller: { type: Schema.Types.ObjectId, ref: 'User' },
+          weightGrams: Number,
           _id: false,
         },
       ],
