@@ -113,6 +113,8 @@ export interface ProductSummary {
   deliveryDays?: number | null;
   /** The admin's delivery time for the customer's distance (product page). */
   deliveryText?: string;
+  /** Weight in grams typed by the admin (product page). */
+  weightGrams?: number | null;
   /** False in aisles where the admin switched cash on delivery off. */
   codAvailable?: boolean;
   /** False when the product can only be paid for in cash. */

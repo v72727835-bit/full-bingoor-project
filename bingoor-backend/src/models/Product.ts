@@ -17,6 +17,8 @@ export interface IProduct {
   price: number; // selling price
   mrp: number; // maximum retail price (>= price)
   unit: string; // e.g. "1 kg", "500 ml", "1 pc"
+  /** Weight in grams, typed by the admin / warehouse (product page, courier). */
+  weightGrams?: number | null;
   stock: number;
   /** Short chips shown under the name: "Cotton", "Spicy", "SPF 50". */
   attributes: string[];
@@ -71,6 +73,7 @@ const productSchema = new Schema<IProduct>(
     price: { type: Number, required: true, min: 0 },
     mrp: { type: Number, required: true, min: 0 },
     unit: { type: String, default: '1 pc', trim: true },
+    weightGrams: { type: Number, min: 0 },
     stock: { type: Number, default: 0, min: 0 },
     attributes: { type: [String], default: [] },
     foodType: { type: String, enum: ['veg', 'nonveg', ''], default: '' },

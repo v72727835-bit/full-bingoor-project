@@ -173,7 +173,7 @@ function ProductForm({ product, cats, warehouses, onClose, onSaved }: { product:
   const [warehouse, setWarehouse] = useState('');
   const [f, setF] = useState({
     name: product?.name ?? '', nameHi: product?.nameHi ?? '', brand: product?.brand ?? '', description: product?.description ?? '',
-    price: product ? String(product.price) : '', mrp: product ? String(product.mrp) : '', unit: product?.unit ?? '1 pc', stock: product ? String(product.stock) : '0',
+    price: product ? String(product.price) : '', mrp: product ? String(product.mrp) : '', unit: product?.unit ?? '1 pc', weightGrams: product?.weightGrams != null ? String(product.weightGrams) : '', stock: product ? String(product.stock) : '0',
     foodType: (product?.foodType ?? '') as '' | 'veg' | 'nonveg',
     paymentMode: product?.paymentMode ?? 'both', hsn: product?.hsn ?? '', gstRate: product?.gstRate === undefined || product?.gstRate === null ? '' : String(product.gstRate),
     attributes: (product?.attributes ?? []).join(', '), tags: (product?.tags ?? []).join(', '),
@@ -231,7 +231,7 @@ function ProductForm({ product, cats, warehouses, onClose, onSaved }: { product:
     const body = {
       category,
       name: f.name, nameHi: f.nameHi, brand: f.brand, description: f.description,
-      price, mrp, unit: f.unit, stock: Number(f.stock) || 0, foodType: f.foodType,
+      price, mrp, unit: f.unit, weightGrams: f.weightGrams.trim() === '' ? null : Math.max(0, Number(f.weightGrams) || 0), stock: Number(f.stock) || 0, foodType: f.foodType,
       paymentMode: f.paymentMode, hsn: f.hsn.trim(), gstRate: f.gstRate === '' ? null : Number(f.gstRate),
       attributes: csv(f.attributes), tags: csv(f.tags), images, video: video.trim(),
       ...(group ? { variantGroup: group } : {}),
@@ -296,6 +296,7 @@ function ProductForm({ product, cats, warehouses, onClose, onSaved }: { product:
           <Field label="Selling price ₹"><input type="number" min={0} step="0.01" value={f.price} onChange={(e) => set('price', e.target.value)} required /></Field>
           <Field label={`MRP ₹${off ? ` (${off}% off)` : ''}`}><input type="number" min={0} step="0.01" value={f.mrp} onChange={(e) => set('mrp', e.target.value)} /></Field>
           <Field label="Unit (500 g, 1 kg…)"><input value={f.unit} onChange={(e) => set('unit', e.target.value)} required /></Field>
+          <Field label="Weight (grams)"><input type="number" min="0" step="1" value={f.weightGrams} onChange={(e) => set('weightGrams', e.target.value)} placeholder="e.g. 500 (1 kg = 1000)" /></Field>
           <Field label="Stock"><input type="number" min={0} value={f.stock} onChange={(e) => set('stock', e.target.value)} /></Field>
         </div>
         <Field label="How can customers pay for this product?">

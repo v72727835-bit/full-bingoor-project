@@ -22,6 +22,7 @@ import { ProductCard } from '../components/ProductCard';
 import { ProductVideo } from '../components/ProductVideo';
 import { useCart } from '../context/CartContext';
 import { useIsSaved, useWishlistToggle } from '../context/WishlistContext';
+import { formatWeight } from '../utils/weight';
 import { useGoToTab } from '../navigation/TabsContext';
 import type { AppNav, AppRoute } from '../navigation/types';
 import { colors, currency, gutter, hitSlop, ms, radius, space, themed } from '../theme';
@@ -215,6 +216,15 @@ export function ProductDetailScreen() {
                 {product.unit}
               </Txt>
             </View>
+            {/* The weight the admin typed, when it adds something to the pack size. */}
+            {formatWeight(product.weightGrams) && formatWeight(product.weightGrams).replace(/\s/g, '').toLowerCase() !== (product.unit ?? '').replace(/\s/g, '').toLowerCase() ? (
+              <View style={styles.weightPill}>
+                <Ionicons name="barbell-outline" size={ms(13)} color={colors.inkMuted} />
+                <Txt variant="label" tone="body">
+                  Weight {formatWeight(product.weightGrams)}
+                </Txt>
+              </View>
+            ) : null}
           </View>
 
           {product.ratingCount > 0 || product.ratingLabel ? (
@@ -723,7 +733,7 @@ const styles = themed(({ c, elevation }) => ({
   dotOn: { backgroundColor: c.brand, width: ms(18) },
   // Below the top bar's buttons, so the badge is fully visible.
   galleryBadge: { position: 'absolute', top: ms(116), left: gutter },
-  weightRow: { flexDirection: 'row', justifyContent: 'center', marginTop: ms(6) },
+  weightRow: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: ms(8), marginTop: ms(6) },
   weightPill: { flexDirection: 'row', alignItems: 'center', gap: ms(5), backgroundColor: c.surfaceSunken, borderWidth: 1, borderColor: c.border, borderRadius: radius.pill, paddingHorizontal: ms(12), paddingVertical: ms(5) },
   descBox: { borderWidth: 1.5, borderColor: c.ink, borderRadius: radius.lg, padding: space.lg, backgroundColor: c.surface },
   descArrow: { width: ms(32), height: ms(32), borderRadius: ms(16), backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center' },

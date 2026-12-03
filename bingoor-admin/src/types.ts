@@ -85,6 +85,8 @@ export interface Product {
   price: number;
   mrp: number;
   unit: string;
+  /** Weight in grams, if the admin typed one. */
+  weightGrams?: number | null;
   stock: number;
   attributes: string[];
   foodType: 'veg' | 'nonveg' | '';

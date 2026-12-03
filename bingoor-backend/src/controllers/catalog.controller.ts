@@ -18,7 +18,7 @@ import { cachedSettings, loadSettings, productRules } from '../services/settings
 import { mapLimit } from '../utils/mapLimit';
 
 const CARD_FIELDS =
-  'name slug brand images icon price mrp unit stock attributes foodType rating ratingCount ratingLabel realRating realRatingCount variantGroup variantLabel nameHi shop category paymentMode';
+  'name slug brand images icon price mrp unit weightGrams stock attributes foodType rating ratingCount ratingLabel realRating realRatingCount variantGroup variantLabel nameHi shop category paymentMode';
 const SHOP_CARD_FIELDS =
   'name slug logo banner description isOpen rating ratingCount deliveryFee minOrderAmount deliveryRadiusKm address location';
 const CAT_FIELDS = 'name nameHi slug icon image tint parent level';

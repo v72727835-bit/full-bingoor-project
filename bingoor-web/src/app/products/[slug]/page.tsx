@@ -20,6 +20,7 @@ import { useToast } from '../../../context/ToastContext';
 import { Crumbs } from '../../../components/Crumbs';
 import { Icon } from '../../../components/Icon';
 import { shortDelivery } from '../../../lib/deliveryText';
+import { formatWeight } from '../../../lib/weight';
 import { NotifyMe } from '../../../components/NotifyMe';
 import { ProductCard } from '../../../components/ProductCard';
 import { QuantityStepper } from '../../../components/QuantityStepper';
@@ -244,10 +245,14 @@ export default function ProductPage() {
             {p.ratingLabel ? <span className={s.ratingLabel}>{p.ratingLabel}</span> : null}
           </div>
           {/* The weight / pack size on its own line, laid out separately for desktop and mobile. */}
-          {p.unit ? (
+          {p.unit || formatWeight(p.weightGrams) ? (
             <div className={s.weightRow}>
-              <span className={s.weightLabel}>Net weight</span>
-              <span className={s.weightValue}>{p.unit}</span>
+              <span className={s.weightLabel}>{p.unit ? 'Net weight' : 'Weight'}</span>
+              <span className={s.weightValue}>{p.unit || formatWeight(p.weightGrams)}</span>
+              {/* The weight the admin typed, when it adds something to the pack size. */}
+              {p.unit && formatWeight(p.weightGrams) && formatWeight(p.weightGrams).replace(/\s/g, '').toLowerCase() !== p.unit.replace(/\s/g, '').toLowerCase() ? (
+                <span className={s.weightLabel} style={{ display: 'inline' }}>· Weight {formatWeight(p.weightGrams)}</span>
+              ) : null}
             </div>
           ) : null}
 

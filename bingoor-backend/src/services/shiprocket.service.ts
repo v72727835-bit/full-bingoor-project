@@ -1,4 +1,5 @@
 import { IOrder } from '../models/Order';
+import { Product } from '../models/Product';
 import { ApiError } from '../utils/ApiError';
 import { getIntegrations } from './integrations.service';
 
@@ -81,6 +82,25 @@ export interface ShiprocketResult {
 }
 
 /** Create an ad-hoc order in Shiprocket from one of our orders, ready for a courier to pick up. */
+/**
+ * The parcel's weight in kg for the courier: the products' own weights (as typed in the admin) times quantity.
+ * If some products have no weight, 0.5 kg is added once for them (the old flat weight); never under 0.05 kg.
+ */
+export async function parcelWeightKg(items: { product: unknown; quantity: number }[]): Promise<number> {
+  const ids = items.map((i) => String(i.product));
+  const rows = await Product.find({ _id: { $in: ids } }).select('weightGrams').lean();
+  const grams = new Map(rows.map((r) => [String(r._id), r.weightGrams ?? null]));
+  let total = 0;
+  let unknown = false;
+  for (const i of items) {
+    const g = grams.get(String(i.product));
+    if (typeof g === 'number' && g > 0) total += g * i.quantity;
+    else unknown = true;
+  }
+  if (!total) return 0.5;
+  return Math.max(0.05, Math.round(((total / 1000) + (unknown ? 0.5 : 0)) * 1000) / 1000);
+}
+
 export async function createShiprocketOrder(order: IOrder): Promise<ShiprocketResult> {
   const creds = await shiprocketCreds();
   if (!creds) throw new ApiError(400, 'Shiprocket is not switched on.');
@@ -111,7 +131,7 @@ export async function createShiprocketOrder(order: IOrder): Promise<ShiprocketRe
     length: 15,
     breadth: 15,
     height: 10,
-    weight: 0.5,
+    weight: await parcelWeightKg(order.items),
   };
   if (creds.channelId) payload.channel_id = creds.channelId;
   const j = await call<{ order_id?: number | string; shipment_id?: number | string; status?: string; awb_code?: string; courier_name?: string }>(

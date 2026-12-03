@@ -18,6 +18,8 @@ type FormState = {
   price: string;
   mrp: string;
   unit: string;
+  /** Weight in grams ('' = not given). */
+  weightGrams: string;
   stock: string;
   foodType: '' | 'veg' | 'nonveg';
   hsn: string;
@@ -50,6 +52,7 @@ const EMPTY_FORM: FormState = {
   price: '',
   mrp: '',
   unit: '1 pc',
+  weightGrams: '',
   stock: '0',
   foodType: '',
   hsn: '',
@@ -420,6 +423,7 @@ function ProductForm({
           price: String(product.price),
           mrp: String(product.mrp),
           unit: product.unit,
+          weightGrams: product.weightGrams != null ? String(product.weightGrams) : '',
           stock: String(product.stock),
           foodType: product.foodType ?? '',
           hsn: product.hsn ?? '',
@@ -504,6 +508,7 @@ function ProductForm({
         price: Number(form.price),
         mrp: Number(form.mrp) || Number(form.price),
         unit: form.unit,
+        weightGrams: form.weightGrams.trim() === '' ? null : Math.max(0, Number(form.weightGrams) || 0),
         stock: Number(form.stock) || 0,
         foodType: form.foodType,
         hsn: form.hsn.trim(),
@@ -630,6 +635,9 @@ function ProductForm({
         <div className="field-row">
           <Field label="Unit">
             <input value={form.unit} onChange={(e) => set('unit', e.target.value)} placeholder="1 kg, 500 ml, 1 pc…" />
+          </Field>
+          <Field label="Weight (grams)">
+            <input type="number" min="0" step="1" value={form.weightGrams} onChange={(e) => set('weightGrams', e.target.value)} placeholder="e.g. 500 (1 kg = 1000)" />
           </Field>
           <Field label="Stock">
             <input type="number" min="0" value={form.stock} onChange={(e) => set('stock', e.target.value)} />
