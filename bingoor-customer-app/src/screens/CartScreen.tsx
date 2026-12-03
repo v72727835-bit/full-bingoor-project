@@ -168,7 +168,7 @@ export function CartScreen({ active }: TabScreenProps) {
                   ? `Delivery in ${etaDays} days`
                   : etaDays === 1
                     ? 'Next day delivery'
-                    : `Delivery in ${shortDelivery(home)}`}
+                    : shortDelivery(home)}
           </Txt>
         </View>
 

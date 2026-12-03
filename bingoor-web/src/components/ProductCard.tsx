@@ -176,9 +176,10 @@ export function ProductCard({
           </div>
         ) : null}
 
-        {days > 0 ? (
+        {days > 0 || home?.deliveryText ? (
           <span className={s.days}>
-            {/* The customer's distance row decides it (the admin's own words); a slower aisle says its days. */}
+            {/* Under every listing: the admin's delivery time for the customer's distance ("19 minute delivery",
+                "2 hour delivery", "Next day delivery"); a slower 6-day aisle says its days. */}
             {home?.deliveryText && days === (home.deliveryDays ?? 0) ? home.deliveryText : days === 1 ? 'Next day delivery' : `Delivery in ${days} days`}
           </span>
         ) : null}

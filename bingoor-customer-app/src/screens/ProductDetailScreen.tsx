@@ -21,7 +21,7 @@ import { NotifyMeSheet } from '../components/NotifyMeSheet';
 import { ProductCard } from '../components/ProductCard';
 import { ProductVideo } from '../components/ProductVideo';
 import { useCart } from '../context/CartContext';
-import { useWishlist } from '../context/WishlistContext';
+import { useIsSaved, useWishlistToggle } from '../context/WishlistContext';
 import { useGoToTab } from '../navigation/TabsContext';
 import type { AppNav, AppRoute } from '../navigation/types';
 import { colors, currency, gutter, hitSlop, ms, radius, space, themed } from '../theme';
@@ -56,7 +56,7 @@ export function ProductDetailScreen() {
   const goToTab = useGoToTab();
 
   const { quantityOf, add, setQuantity, remove, pending, cart } = useCart();
-  const { isSaved, toggle } = useWishlist();
+  const toggle = useWishlistToggle();
 
   const [reviews, setReviews] = useState<ReviewPage | null>(null);
   const [slide, setSlide] = useState(0);
@@ -77,6 +77,8 @@ export function ProductDetailScreen() {
   const area = useDeliveryPointKey();
   const { data: home } = useHomeQuery(area);
   const { data, error: queryError, refetch } = useProductQuery({ id: params.id, at: area, point: deliveryPointParams() });
+  // The heart for this product (its real id once loaded; size chips open a product by its slug).
+  const savedNow = useIsSaved(data?._id ?? params.id);
   const product = data ?? null;
   const error = typeof queryError === 'string' ? queryError : queryError ? 'Something went wrong' : null;
   const load = useCallback(() => void refetch(), [refetch]);
@@ -133,7 +135,7 @@ export function ProductDetailScreen() {
 
   const qty = quantityOf(product._id);
   const busy = false; // Quantities render immediately; requests are serialized by CartProvider.
-  const saved = isSaved(product._id);
+  const saved = savedNow;
   const soldOut = !product.inStock;
   const savings = product.mrp - product.price;
   const images = product.images?.length ? product.images : [''];
@@ -355,7 +357,7 @@ export function ProductDetailScreen() {
               ? { icon: 'calendar-outline' as const, title: `${product.deliveryDays} day delivery`, body: area ? 'To your location' : 'For this aisle' }
               : product.deliveryDays === 1
                 ? { icon: 'calendar-outline' as const, title: 'Next day delivery', body: area ? 'To your location' : 'For this aisle' }
-                : { icon: 'flash-outline' as const, title: `Delivery in ${shortDelivery(home)}`, body: area ? 'To your location' : 'Set your address for exact time' },
+                : { icon: 'flash-outline' as const, title: shortDelivery(home), body: area ? 'To your location' : 'Set your address for exact time' },
           ].map((p) => (
             <View key={p.title} style={styles.promise}>
               <View style={styles.promiseIcon}>

@@ -9,7 +9,7 @@ export interface Quote {
   subtotal: number;
   minOrder: number;
   meetsMinOrder: boolean;
-  /** 1st (nearest) row only: under the minimum, but the order may still go because the delivery fee is charged. */
+  /** Kept for older app builds: always false now (the minimum is required in every row). */
   belowMinPaysFee: boolean;
   handlingFee: number;
   /** The charge for the slot or distance, before any waiver. */
@@ -82,8 +82,7 @@ export function sortedBands(settings: Pick<ISettings, 'pricing'> | null): Band[]
  * red order, points AND the delivery time shown to the customer, exactly as the admin typed them. Past the last
  * row the long-distance rules apply. The handling fee is added in every case.
  *
- * The 1st row (nearest customers) is special: a customer below its minimum can still order by paying the
- * delivery fee. In every other row the minimum must be reached.
+ * In every row the minimum shopping must be reached; the delivery fee is charged until the free-delivery amount.
  */
 export function quoteDelivery(
   settings: QuoteSettings | null,
@@ -109,7 +108,9 @@ export function quoteDelivery(
     fee = band.fee;
     redOrder = !!band.redOrder;
     days = bandDays(band);
-    deliveryText = band.deliveryText?.trim() || deliveryTextFor(settings, days);
+    // Same-day rows show the admin's 1st delivery time box ("19 minute delivery", "2 hour delivery", "Same day
+    // delivery"...) everywhere; next-day and longer rows show their own row text.
+    deliveryText = days === 0 ? deliveryTextFor(settings, 0) : band.deliveryText?.trim() || deliveryTextFor(settings, days);
   } else {
     band = bands[bands.length - 1];
     minOrder = pricing.beyondMinOrder ?? band.minOrder;
@@ -124,15 +125,14 @@ export function quoteDelivery(
     deliveryText = deliveryTextFor(settings, 1);
   }
 
-  const firstRow = !longDistance && band === bands[0];
-  const belowMin = subtotal < minOrder;
-  // 1st row: under the minimum the order still goes, with the delivery fee always charged.
-  const belowMinPaysFee = firstRow && belowMin;
-  const meetsMinOrder = !belowMin || belowMinPaysFee;
+  // Every row (the nearest included): the minimum shopping must be reached before ordering. The delivery fee is
+  // charged until the free-delivery amount is reached.
+  const belowMinPaysFee = false;
+  const meetsMinOrder = subtotal >= minOrder;
 
   const twoHourFee = slot === 'twoHour' && settings?.twoHourCharge?.enabled ? settings.twoHourCharge.amount : 0;
-  const deliveryFee = belowMinPaysFee || subtotal < freeAbove ? fee : 0;
-  const addForFree = Math.max(0, round2(Math.max(freeAbove, belowMinPaysFee ? minOrder : 0) - subtotal));
+  const deliveryFee = subtotal < freeAbove ? fee : 0;
+  const addForFree = Math.max(0, round2(freeAbove - subtotal));
 
   return {
     distanceKm: distanceKm === null ? null : round2(distanceKm),

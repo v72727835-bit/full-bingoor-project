@@ -193,8 +193,9 @@ function PricingCard({ settings, onSave }: { settings: Settings; onSave: Save })
     const bands = [...p.bands].sort((a, b) => a.upToKm - b.upToKm).map((b) => ({ ...b, nextDay: (b.days ?? 0) > 0, deliveryText: (b.deliveryText ?? '').trim() }));
     const clash = bands.find((b, i) => i > 0 && b.upToKm === bands[i - 1].upToKm);
     if (clash) return setRowError(`Two rows end at ${clash.upToKm} km. Give each row a different "Up to (km)".`);
-    const blank = bands.find((b) => !b.deliveryText);
-    if (blank) return setRowError(`Type the delivery time for the row up to ${blank.upToKm} km (e.g. "19 minutes" or "Next day delivery").`);
+    // Same-day rows use the 1st delivery time box; only next-day and longer rows need their own text.
+    const blank = bands.find((b) => (b.days ?? 0) > 0 && !b.deliveryText);
+    if (blank) return setRowError(`Type the delivery time for the row up to ${blank.upToKm} km (e.g. "Next day delivery").`);
     setRowError('');
     setBusy(true);
     await onSave({ pricing: { ...p, bands } });
@@ -207,12 +208,13 @@ function PricingCard({ settings, onSave }: { settings: Settings; onSave: Save })
     return before.length ? before[before.length - 1] : 0;
   };
   const lastKm = sortedKm.length ? sortedKm[sortedKm.length - 1] : 0;
+  const firstSlot = settings.deliverySlots?.find((x) => x.enabled && x.label?.trim())?.label ?? '19 minute delivery';
 
   return (
     <div className="card card-pad" style={{ marginBottom: 18 }}>
       <h2 className="card-title">Distance-based delivery pricing</h2>
       <div className="page-subtitle" style={{ marginBottom: 14 }}>
-        Each row is one distance range from the warehouse to the customer (by road): from the previous row&apos;s km up to this row&apos;s km. Everything in the row applies to customers at that distance, on the website and the app: the <b>delivery time</b> they see (exactly as you type it), the minimum shopping, free-delivery amount, delivery fee, red order and the Cart points needed. Add as many rows as you like (e.g. 30-35 km, 35-40 km). A <b>handling fee</b> is always added. <b>1st row only:</b> a customer below its minimum can still order by paying the delivery fee; every other row needs its minimum. Customers further than the last row ({lastKm} km) get the long-distance rules below and their orders go only to riders marked &ldquo;long distance&rdquo;.
+        Each row is one distance range from the warehouse to the customer (by road): from the previous row&apos;s km up to this row&apos;s km. Everything in the row applies to customers at that distance, on the website and the app: the <b>delivery time</b> they see (exactly as you type it), the minimum shopping, free-delivery amount, delivery fee, red order and the Cart points needed. Add as many rows as you like (e.g. 30-35 km, 35-40 km). A <b>handling fee</b> is always added. Every row needs its <b>minimum shopping</b> before an order can be placed; the <b>delivery fee</b> is charged until the <b>free delivery</b> amount is reached. <b>Same-day rows</b> (Days = Same day) show the <b>1st delivery time</b> from the Delivery times box above (e.g. &ldquo;19 minute delivery&rdquo;, &ldquo;2 hour delivery&rdquo;) in the header, the cart and under every product, on the app and the website. Customers further than the last row ({lastKm} km) get the long-distance rules below and their orders go only to riders marked &ldquo;long distance&rdquo;.
       </div>
       <div className="table-wrap">
         <table>
@@ -235,7 +237,15 @@ function PricingCard({ settings, onSave }: { settings: Settings; onSave: Save })
               <tr key={i}>
                 <td className="cell-muted">{fromKm(b.upToKm)}</td>
                 <td><input type="number" min={1} value={b.upToKm} onChange={(e) => setBand(i, { upToKm: num(e.target.value) })} style={{ width: 80 }} /></td>
-                <td><input value={b.deliveryText ?? ''} maxLength={40} placeholder="19 minutes" onChange={(e) => setBand(i, { deliveryText: e.target.value })} style={{ width: 160 }} /></td>
+                <td>
+                  {(b.days ?? 0) === 0 ? (
+                    <span className="cell-muted" title="Same-day rows show the 1st delivery time from the Delivery times box above">
+                      {firstSlot} <small>(1st delivery time)</small>
+                    </span>
+                  ) : (
+                    <input value={b.deliveryText ?? ''} maxLength={40} placeholder="Next day delivery" onChange={(e) => setBand(i, { deliveryText: e.target.value })} style={{ width: 160 }} />
+                  )}
+                </td>
                 <td>
                   <select value={b.days ?? 0} onChange={(e) => setBand(i, { days: num(e.target.value) })}>
                     <option value={0}>Same day</option>
@@ -245,7 +255,7 @@ function PricingCard({ settings, onSave }: { settings: Settings; onSave: Save })
                     ))}
                   </select>
                 </td>
-                <td><input type="number" min={0} value={b.minOrder} title={fromKm(b.upToKm) === 0 ? 'Nearest row: a customer below this can still order by paying the delivery fee.' : 'Customers at this distance must shop at least this much.'} onChange={(e) => setBand(i, { minOrder: num(e.target.value) })} style={{ width: 100 }} /></td>
+                <td><input type="number" min={0} value={b.minOrder} title="Customers at this distance must shop at least this much before they can order." onChange={(e) => setBand(i, { minOrder: num(e.target.value) })} style={{ width: 100 }} /></td>
                 <td><input type="number" min={0} value={b.freeAbove} onChange={(e) => setBand(i, { freeAbove: num(e.target.value) })} style={{ width: 100 }} /></td>
                 <td><input type="number" min={0} value={b.fee} onChange={(e) => setBand(i, { fee: num(e.target.value) })} style={{ width: 80 }} /></td>
                 <td><input type="checkbox" checked={b.redOrder} onChange={(e) => setBand(i, { redOrder: e.target.checked })} /></td>

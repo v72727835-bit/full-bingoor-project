@@ -43,7 +43,7 @@ test('the header and pin card show the delivery time of the admin row for that d
       ((await (await fetch(`${base}/coverage?lat=${26.814162 + kmNorth / 111}&lng=75.773166`)).json()) as { data: { nearest: { deliveryText: string; minOrder: number; deliveryDays: number } } }).data.nearest;
 
     for (const [km, text, days, min] of [
-      [3, '19 minutes', 0, 199], [8, '19 minutes', 0, 199], [12, '25 minutes', 0, 999], [20, 'Next day delivery', 1, 699],
+      [3, 'Delivery go', 0, 199], [8, 'Delivery go', 0, 199], [12, 'Delivery go', 0, 999], [20, 'Next day delivery', 1, 699],
       [28, 'Next day by 9 PM', 1, 1199], [35, '2 days delivery', 2, 1500], [60, '3 to 4 days', 3, 199],
     ] as const) {
       const h = await home(km);
@@ -54,13 +54,14 @@ test('the header and pin card show the delivery time of the admin row for that d
       assert.equal(p.deliveryText, text, `${km} km pin card`);
       assert.equal(p.minOrder, min, `${km} km minimum`);
     }
-    // No location yet: the nearest row's time.
-    assert.equal((await home(null)).deliveryText, '19 minutes');
+    // Same-day rows show the admin's 1st delivery time box; no location yet: the nearest row's (same day).
+    assert.equal((await home(null)).deliveryText, 'Delivery go');
 
-    // A row saved before rows had their own time falls back to the admin's 1st delivery time.
-    await Settings.updateOne({ key: 'global' }, { $unset: { 'pricing.bands.0.deliveryText': 1, 'pricing.bands.0.days': 1 } });
+    // The admin changes that box to "2 hour delivery": the header follows at once.
+    await Settings.updateOne({ key: 'global' }, { $set: { 'deliverySlots.0.label': '2 hour delivery' } });
     clearCatalogCache();
-    assert.equal((await home(3)).deliveryText, 'Delivery go');
+    assert.equal((await home(3)).deliveryText, '2 hour delivery');
+    assert.equal((await home(20)).deliveryText, 'Next day delivery', 'next-day rows keep their own text');
   } finally {
     server.close();
     await mongoose.disconnect();

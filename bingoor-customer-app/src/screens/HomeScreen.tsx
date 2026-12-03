@@ -164,8 +164,8 @@ export function HomeScreen({ active }: TabScreenProps) {
           <View style={styles.timeRow}>
             {/* The promise is the admin's delivery time for the customer's distance row. */}
             <Icon name={(data?.deliveryDays ?? 0) > 0 ? 'calendar-outline' : 'flash'} size={ms(20)} color={c.headerAccent} />
-            <Txt variant="h1" tone="onHeader" numberOfLines={1}>
-              {shortDelivery(data) || `${data?.deliveryMins ?? 19} min`}
+            <Txt variant="h1" tone="onHeader" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={styles.timeText}>
+              {shortDelivery(data)}
             </Txt>
           </View>
         </Pressable>
@@ -432,6 +432,8 @@ const styles = themed(({ c }) => ({
   heroTitle: { flex: 1, alignItems: 'center' },
   kicker: { color: c.onHeaderMuted },
   timeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: ms(4), marginTop: ms(2) },
+  // The admin's full words ("19 minute delivery") shrink to fit the header instead of being cut.
+  timeText: { flexShrink: 1 },
   avatar: {
     width: ms(40),
     height: ms(40),

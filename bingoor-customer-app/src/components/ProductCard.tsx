@@ -5,7 +5,7 @@ import { useCartItem } from '../context/CartContext';
 import { NotifyMeSheet } from './NotifyMeSheet';
 import { VariantPickerSheet } from './VariantPickerSheet';
 import { tapAdd, tapConfirm } from '../utils/haptics';
-import { useWishlist } from '../context/WishlistContext';
+import { useIsSaved, useWishlistToggle } from '../context/WishlistContext';
 import { colors, currency, hitSlop, ms, radius, space, themed } from '../theme';
 import { ProductSummary } from '../types';
 import { StarLine } from '../ui/Rating';
@@ -36,7 +36,7 @@ function ProductCardBase({ product, width, onPress, deliveryText: deliveryTextPr
   const sharedPromise = useDeliveryPromise();
   const deliveryText = deliveryTextProp ?? sharedPromise;
   const { quantity: qty, add, setQuantity, remove } = useCartItem(product._id);
-  const { isSaved, toggle } = useWishlist();
+  const toggle = useWishlistToggle();
   const localName = useLocalName();
   const [notifyOpen, setNotifyOpen] = useState(false);
   const [sizeOpen, setSizeOpen] = useState(false);
@@ -44,7 +44,7 @@ function ProductCardBase({ product, width, onPress, deliveryText: deliveryTextPr
   const hasVariants = variantCount >= 2;
 
   const busy = false; // Quantities render immediately; requests are serialized by CartProvider.
-  const saved = isSaved(product._id);
+  const saved = useIsSaved(product._id);
   const soldOut = !product.inStock;
   const imageHeight = Math.round(width * 0.94);
   const off = product.discountPercent;

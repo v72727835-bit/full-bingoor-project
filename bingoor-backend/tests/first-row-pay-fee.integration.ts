@@ -18,7 +18,7 @@ import { signAccessToken } from '../src/utils/jwt';
  * 50-point product is added for them (Rs 50 more): Rs 100 with the points complete. Under Rs 199 they can still
  * order in this nearest row by paying the delivery fee. Further away (9-15 km) the minimum is strict.
  */
-test('nearest row: points product is offered to add, and a small order goes with the delivery fee', { timeout: 900000 }, async () => {
+test('every row needs its minimum; then short points are filled by the auto-added product', { timeout: 900000 }, async () => {
   const db = await MongoMemoryServer.create({ binary: { version: '8.2.6' }, instance: { launchTimeout: 60000 } });
   await mongoose.connect(db.getUri());
   const server = app.listen(0, '127.0.0.1');
@@ -51,12 +51,12 @@ test('nearest row: points product is offered to add, and a small order goes with
       fetch(`${base}/orders`, { method: 'POST', headers: c.auth, body: JSON.stringify({ addressId: c.addressId, paymentMethod: 'cod' }) });
 
     /* ---- 3 km: the nearest row ---- */
-    // Rs 50, under the Rs 199 minimum: no points are asked for - it goes with the Rs 39 delivery fee.
+    // Rs 50, under the Rs 199 minimum: the minimum must be reached first, in this row too.
     const small = await customer('9000000003', 3);
     const sq = await getJson(`/cart/quote?addressId=${small.addressId}`, small.auth);
-    assert.deepEqual([sq.subtotal, sq.meetsMinOrder, sq.belowMinPaysFee, sq.deliveryFee, sq.total], [50, true, true, 39, 91]);
+    assert.deepEqual([sq.subtotal, sq.meetsMinOrder, sq.belowMinPaysFee], [50, false, false]);
     const smallOrder = await place(small);
-    assert.equal(smallOrder.status, 201, await smallOrder.clone().text());
+    assert.equal(smallOrder.status, 409, 'under the minimum: refused');
 
     // Rs 200 (4 x Rs 50): the minimum is reached, so now the 50 points are needed.
     const near = await customer('9000000001', 3);
@@ -74,12 +74,11 @@ test('nearest row: points product is offered to add, and a small order goes with
     cart = await getJson('/cart', near.auth);
     assert.equal(cart.points.met, true);
     const q = await getJson(`/cart/quote?addressId=${near.addressId}`, near.auth);
-    assert.deepEqual([q.subtotal, q.meetsMinOrder, q.belowMinPaysFee, q.deliveryFee, q.total, q.deliveryText], [250, true, false, 0, 252, '19 minutes']);
+    assert.deepEqual([q.subtotal, q.meetsMinOrder, q.belowMinPaysFee, q.deliveryFee, q.total], [250, true, false, 0, 252]);
     const ok = await place(near);
     assert.equal(ok.status, 201, await ok.clone().text());
     const order = await Order.findOne({ user: near.u._id }).lean();
     assert.equal(order?.total, 252);
-    assert.equal(order?.deliveryText, '19 minutes');
 
     /* ---- 12 km: the 2nd row is strict ---- */
     const far = await customer('9000000002', 12);
