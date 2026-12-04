@@ -290,14 +290,16 @@ async function openExternalNav(nav: { order: RiderOrder; to: 'customer' | 'wareh
   let via = '';
   // Parcel not collected yet: the customer route goes through the order's own warehouse first.
   if (nav.to === 'customer' && !o.pickedUpAt && c) {
-    via = `${from ? `&origin=${from.latitude},${from.longitude}` : ''}&waypoints=${c[1]},${c[0]}`;
+    via = `&waypoints=${c[1]},${c[0]}`;
   } else if (loc && from) {
     try {
       const r = await fetchRoute(from, loc);
-      if (r.waypoints.length) via = `&origin=${from.latitude},${from.longitude}&waypoints=${r.waypoints.map((w) => `${w.lat},${w.lng}`).join('%7C')}`;
+      if (r.waypoints.length) via = `&waypoints=${r.waypoints.map((w) => `${w.lat},${w.lng}`).join('%7C')}`;
     } catch { /* open the plain route */ }
   }
-  const web = `https://www.google.com/maps/dir/?api=1&destination=${dest}${via}&travelmode=driving`;
+  // No `origin`: Google Maps starts from the phone's OWN live position. Passing the app's last GPS fix as the origin
+  // made Google first lead the rider to that (possibly old) point - e.g. back to another warehouse - before the stops.
+  const web = `https://www.google.com/maps/dir/?api=1&destination=${dest}${via}&travelmode=driving&dir_action=navigate`;
   // With the shortest road's stops the https link is used (it takes them); otherwise Maps' own navigation opens directly.
   const app = via || Platform.OS !== 'android' ? web : `google.navigation:q=${dest}&mode=d`;
   Linking.openURL(app).catch(() => void Linking.openURL(web));

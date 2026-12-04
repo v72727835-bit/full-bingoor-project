@@ -105,8 +105,8 @@ android {
                 arguments "-DCMAKE_OBJECT_PATH_MAX=250"
             }
         }
-        versionCode 3
-        versionName "1.2"
+        versionCode 4
+        versionName "1.3"
         manifestPlaceholders = [MAPS_API_KEY: project.findProperty("MAPS_API_KEY") ?: ""]
     }
     externalNativeBuild {
