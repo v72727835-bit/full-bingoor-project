@@ -9,7 +9,7 @@ const q=new URLSearchParams(location.search), edit=q.get('mode')==='pick', navMo
 const valid=p=>p&&Number.isFinite(p.lat)&&Number.isFinite(p.lng)&&Math.abs(p.lat)<=90&&Math.abs(p.lng)<=180;
 const read=k=>{try{const p=JSON.parse(q.get(k));return valid(p)?p:null}catch{return null}};
 let destination=read('destination')||{lat:25.3,lng:82.99},pickup=read('pickup'),rider=read('rider');
-let gmap,pin,riderPin,route,googleReady=false,routeTurn=0,lastRoute=0,glide;
+let gmap,pin,riderPin,route,straight,googleReady=false,routeTurn=0,lastRoute=0,glide;
 const status=document.getElementById('status');
 function notify(p){if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify(p));if(window.parent!==window)window.parent.postMessage(p,'*')}
 function say(s){status.textContent=s}
@@ -59,8 +59,8 @@ function drawGoogle(){
      coordinate given is kept (a saved pin keeps its precision). */
   gmap.addListener('idle',()=>{if(moving){moving=false;return}const c=gmap.getCenter().toJSON();if(Math.abs(c.lat-destination.lat)>1e-7||Math.abs(c.lng-destination.lng)>1e-7)move(c,false)});
  }else pin=new google.maps.Marker({map:gmap,position:destination,title:'Delivery address',icon:pinIcon});
- if(pickup)new google.maps.Marker({map:gmap,position:pickup,label:'P',title:'Pickup warehouse'});
- if(rider)riderPin=new google.maps.Marker({map:gmap,position:rider,label:'R',title:'Live rider'});
+ if(pickup)new google.maps.Marker({map:gmap,position:pickup,label:'P',title:'Pickup warehouse (collect the parcel here)'});
+ if(rider)riderPin=new google.maps.Marker({map:gmap,position:rider,label:'R',title:'You (rider) - live location'});
  if(navMode&&rider){const t=navMode==='warehouse'?pickup:destination;const b=new google.maps.LatLngBounds();[rider,t,viaPickup?pickup:null].filter(Boolean).forEach(p=>b.extend(p));if(t)gmap.fitBounds(b,80);}else{const bounds=new google.maps.LatLngBounds();[destination,pickup,rider].filter(Boolean).forEach(p=>bounds.extend(p));if(pickup||rider)gmap.fitBounds(bounds,70);}
  googleReady=true;for(const id of ['save','find','street','pickup-street'])document.getElementById(id).disabled=false;say(edit?'Move the pin to your delivery entrance.':'Live delivery map');drawRoute();
  if(edit&&(q.get('confirm')==='1'||pendingMove)){pendingMove=false;reverseNotify({...destination})}
@@ -86,7 +86,13 @@ function drawRoute(){
  const stop=viaPickup&&pickup?[{location:pickup,stopover:true}]:[];
  new google.maps.DirectionsService().route({origin,destination:dest,waypoints:stop,travelMode:google.maps.TravelMode.DRIVING,provideRouteAlternatives:!stop.length},(result,code)=>{
   if(turn!==routeTurn)return;
-  if(code!=='OK'){if(kmNote&&!navMode){say(kmNote);return}say(code==='REQUEST_DENIED'?'Turn the Directions API on for the Google Maps key to draw the route line.':code==='ZERO_RESULTS'?'No road route found between the two points.':'Road route unavailable. The pin shows where to go.');return}
+  if(code!=='OK'){if(kmNote&&!navMode){say(kmNote);return}
+   /* No road line from Google: still show the ORDER of the stops with a dashed straight line, R (you) -> P (warehouse) -> customer. */
+   const path=[origin,viaPickup&&pickup?pickup:null,dest].filter(Boolean);
+   if(!straight)straight=new google.maps.Polyline({map:gmap,strokeOpacity:0,icons:[{icon:{path:'M 0,-1 0,1',strokeOpacity:1,strokeColor:'#1A73E8',scale:4},offset:'0',repeat:16}]});straight.setPath(path);
+   const legend=navMode==='warehouse'?'R = you (rider) → P = warehouse':viaPickup?'R = you (rider) → P = warehouse (pick up) → green pin = customer':'R = you (rider) → green pin = customer';
+   say(legend+(code==='REQUEST_DENIED'?' · Road line needs the Directions API on the Maps key.':code==='ZERO_RESULTS'?' · No road route found.':' · Road route unavailable.'));return}
+  if(straight){straight.setMap(null);straight=null}
   /* A thick highlighted line, like a navigation app's route. */
   if(!route)route=new google.maps.DirectionsRenderer({map:gmap,suppressMarkers:true,preserveViewport:true,polylineOptions:{strokeColor:'#1A73E8',strokeWeight:8,strokeOpacity:0.9}});route.setDirections(result);
   /* Of the roads Google offers, take the SHORTEST by distance, the same one the app's kilometres and the rider's pay use. */
@@ -104,7 +110,7 @@ function update(data){
    if(glide)cancelAnimationFrame(glide);const start=riderPin.getPosition().toJSON(),end={lat:rider.lat,lng:rider.lng},at=performance.now();
    const step=now=>{const t=Math.min(1,(now-at)/1400),ease=1-(1-t)*(1-t);riderPin.setPosition({lat:start.lat+(end.lat-start.lat)*ease,lng:start.lng+(end.lng-start.lng)*ease});if(t<1)glide=requestAnimationFrame(step)};
    glide=requestAnimationFrame(step);
-  }else riderPin=new google.maps.Marker({map:gmap,position:rider,label:'R',title:'Live rider'});
+  }else riderPin=new google.maps.Marker({map:gmap,position:rider,label:'R',title:'You (rider) - live location'});
   if(navMode){gmap.panTo(rider);if(Date.now()-lastRoute>12000)drawRoute();}else if(Date.now()-lastRoute>30000)drawRoute();
  }
 
