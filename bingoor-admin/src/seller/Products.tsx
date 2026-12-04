@@ -1,5 +1,6 @@
 "use client";
 
+import { formatWeight, parseWeight, weightProblem } from '../lib/weight';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import RichTextField from '../components/RichTextField';
 import BulkUpload from '../components/BulkUpload';
@@ -173,7 +174,7 @@ function ProductForm({ product, cats, warehouses, onClose, onSaved }: { product:
   const [warehouse, setWarehouse] = useState('');
   const [f, setF] = useState({
     name: product?.name ?? '', nameHi: product?.nameHi ?? '', brand: product?.brand ?? '', description: product?.description ?? '',
-    price: product ? String(product.price) : '', mrp: product ? String(product.mrp) : '', unit: product?.unit ?? '1 pc', weightGrams: product?.weightGrams != null ? String(product.weightGrams) : '', stock: product ? String(product.stock) : '0',
+    price: product ? String(product.price) : '', mrp: product ? String(product.mrp) : '', unit: product?.unit ?? '1 pc', weightGrams: product?.weightGrams != null ? formatWeight(product.weightGrams) : '', stock: product ? String(product.stock) : '0',
     foodType: (product?.foodType ?? '') as '' | 'veg' | 'nonveg',
     paymentMode: product?.paymentMode ?? 'both', hsn: product?.hsn ?? '', gstRate: product?.gstRate === undefined || product?.gstRate === null ? '' : String(product.gstRate),
     attributes: (product?.attributes ?? []).join(', '), tags: (product?.tags ?? []).join(', '),
@@ -220,6 +221,7 @@ function ProductForm({ product, cats, warehouses, onClose, onSaved }: { product:
     if (!category) return setError('Choose the main and sub category first.');
     if (!product && warehouses.length > 1 && !warehouse) return setError('Choose the warehouse this product is stocked in.');
     if (mrp < price) return setError('MRP cannot be lower than the selling price.');
+    if (weightProblem(f.weightGrams)) return setError(weightProblem(f.weightGrams));
     const extras = extraSizes.filter((x) => x.label.trim() || x.price);
     if (extras.some((x) => !x.label.trim() || !(Number(x.price) > 0))) return setError('Every extra size needs its label (e.g. 1 kg) and a price - or remove that row.');
     if (extras.some((x) => (Number(x.mrp) || Number(x.price)) < Number(x.price))) return setError('An extra size has an MRP lower than its price.');
@@ -231,7 +233,7 @@ function ProductForm({ product, cats, warehouses, onClose, onSaved }: { product:
     const body = {
       category,
       name: f.name, nameHi: f.nameHi, brand: f.brand, description: f.description,
-      price, mrp, unit: f.unit, weightGrams: f.weightGrams.trim() === '' ? null : Number(f.weightGrams) || 0, stock: Number(f.stock) || 0, foodType: f.foodType,
+      price, mrp, unit: f.unit, weightGrams: parseWeight(f.weightGrams), stock: Number(f.stock) || 0, foodType: f.foodType,
       paymentMode: f.paymentMode, hsn: f.hsn.trim(), gstRate: f.gstRate === '' ? null : Number(f.gstRate),
       attributes: csv(f.attributes), tags: csv(f.tags), images, video: video.trim(),
       ...(group ? { variantGroup: group } : {}),
@@ -296,7 +298,7 @@ function ProductForm({ product, cats, warehouses, onClose, onSaved }: { product:
           <Field label="Selling price ₹"><input type="number" min={0} step="0.01" value={f.price} onChange={(e) => set('price', e.target.value)} required /></Field>
           <Field label={`MRP ₹${off ? ` (${off}% off)` : ''}`}><input type="number" min={0} step="0.01" value={f.mrp} onChange={(e) => set('mrp', e.target.value)} /></Field>
           <Field label="Unit (500 g, 1 kg…)"><input value={f.unit} onChange={(e) => set('unit', e.target.value)} required /></Field>
-          <Field label="Weight (grams, from 500)"><input type="number" min="500" step="1" value={f.weightGrams} onChange={(e) => set('weightGrams', e.target.value)} placeholder="Optional, e.g. 500 (1 kg = 1000)" /></Field>
+          <Field label="Weight (from 500 gram)"><input type="text" value={f.weightGrams} onChange={(e) => set('weightGrams', e.target.value)} placeholder="Optional, e.g. 500 gram or 1 kg" /></Field>
           <Field label="Stock"><input type="number" min={0} value={f.stock} onChange={(e) => set('stock', e.target.value)} /></Field>
         </div>
         <Field label="How can customers pay for this product?">

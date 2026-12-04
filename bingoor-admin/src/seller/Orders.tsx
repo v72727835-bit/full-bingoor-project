@@ -158,6 +158,7 @@ export default function Orders({ onChanged }: { onChanged: () => void }) {
                     ))}
                     <hr style={{ opacity: 0.15 }} />
                     {o.totalWeightGrams ? <div className="row-flex" style={{ justifyContent: 'space-between' }}><span className="cell-muted">Order weight</span><b>{formatWeight(o.totalWeightGrams)}</b></div> : null}
+                    {typeof o.distanceKm === 'number' ? <div className="row-flex" style={{ justifyContent: 'space-between' }}><span className="cell-muted">Distance to customer</span><b>{o.distanceKm} km by road</b></div> : null}
                     <div className="row-flex" style={{ justifyContent: 'space-between' }}><span className="cell-muted">Subtotal</span><span>{money(o.subtotal)}</span></div>
                     <div className="row-flex" style={{ justifyContent: 'space-between' }}><span className="cell-muted">Delivery</span><span>{money(o.deliveryFee)}</span></div>
                     {o.discount > 0 && <div className="row-flex" style={{ justifyContent: 'space-between' }}><span className="cell-muted">Discount</span><span>-{money(o.discount)}</span></div>}

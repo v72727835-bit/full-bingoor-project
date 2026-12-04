@@ -68,7 +68,9 @@ class RingModule(private val ctx: ReactApplicationContext) : ReactContextBaseJav
     if (prefs.getBoolean("asked_battery", false)) return
     prefs.edit().putBoolean("asked_battery", true).apply()
     try {
-      val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${app.packageName}"))
+      // The battery-saving list (no special permission: a sideloaded APK asking for that one is blocked
+      // as "harmful" by Redmi / MIUI and Play Protect on many phones). The rider picks Bingoor Rider there.
+      val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
       intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
       app.startActivity(intent)
     } catch (_: Exception) {

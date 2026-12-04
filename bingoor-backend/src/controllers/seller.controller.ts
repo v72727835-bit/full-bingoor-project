@@ -1,3 +1,4 @@
+import { withOrderWeights } from '../services/orderWeight.service';
 import crypto from 'crypto';
 import { Types } from 'mongoose';
 import { AdminAlert } from '../models/AdminAlert';
@@ -245,7 +246,7 @@ export const listMyOrders = asyncHandler(async (req, res) => {
       .select('-statusHistory -deliveryOtp').populate('user', 'name phone').populate('shop', 'name').populate('rider', 'name phone').lean(),
     Order.countDocuments(filter),
   ]);
-  ok(res, await withRiderPool(rows), pageMeta(page, limit, total));
+  ok(res, await withRiderPool(await withOrderWeights(rows)), pageMeta(page, limit, total));
 });
 
 export const setMyOrderStatus = asyncHandler(async (req, res) => {

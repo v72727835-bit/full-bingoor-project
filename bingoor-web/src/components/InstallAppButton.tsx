@@ -13,7 +13,7 @@ import s from './InstallAppButton.module.css';
  * iPhone, so there (and only there) a one-line pointer to Safari's Share
  * button is shown. Hidden once the site already runs from the home screen.
  */
-export function InstallAppButton() {
+export function InstallAppButton({ className, children }: { className?: string; children?: React.ReactNode } = {}) {
   const { show } = useToast();
   const [standalone, setStandalone] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -42,10 +42,16 @@ export function InstallAppButton() {
 
   return (
     <>
-      <button type="button" className={s.btn} onClick={click} disabled={busy}>
-        <Icon name="download" size={16} />
-        {busy ? 'Opening…' : 'Add to Home Screen'}
-      </button>
+      {children ? (
+        <button type="button" className={className} onClick={click} disabled={busy} style={{ cursor: 'pointer', font: 'inherit', textAlign: 'left' }}>
+          {children}
+        </button>
+      ) : (
+        <button type="button" className={s.btn} onClick={click} disabled={busy}>
+          <Icon name="download" size={16} />
+          {busy ? 'Opening…' : 'Add to Home Screen'}
+        </button>
+      )}
 
       {iosHint ? (
         <div className={s.overlay} role="dialog" aria-modal="true" onClick={() => setIosHint('')}>

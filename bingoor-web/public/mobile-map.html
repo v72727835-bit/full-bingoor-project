@@ -13,6 +13,8 @@ let gmap,pin,riderPin,route,googleReady=false,routeTurn=0,lastRoute=0,glide;
 const status=document.getElementById('status');
 function notify(p){if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify(p));if(window.parent!==window)window.parent.postMessage(p,'*')}
 function say(s){status.textContent=s}
+/* km=… (admin / warehouse screens): the road km the order was priced on, warehouse to customer. */
+const kmNote=Number.isFinite(parseFloat(q.get('km')))?'Warehouse → customer: '+parseFloat(q.get('km'))+' km by road':'';
 document.getElementById('save').hidden=!edit;document.getElementById('search').hidden=!edit;document.getElementById('pickup-street').hidden=!pickup;
 let geoTimer;
 /* Street, area, city, state and PIN for a pin, the same way the website reads them:
@@ -84,12 +86,12 @@ function drawRoute(){
  const stop=viaPickup&&pickup?[{location:pickup,stopover:true}]:[];
  new google.maps.DirectionsService().route({origin,destination:dest,waypoints:stop,travelMode:google.maps.TravelMode.DRIVING,provideRouteAlternatives:!stop.length},(result,code)=>{
   if(turn!==routeTurn)return;
-  if(code!=='OK'){say(code==='REQUEST_DENIED'?'Turn the Directions API on for the Google Maps key to draw the route line.':code==='ZERO_RESULTS'?'No road route found between the two points.':'Road route unavailable. The pin shows where to go.');return}
+  if(code!=='OK'){if(kmNote&&!navMode){say(kmNote);return}say(code==='REQUEST_DENIED'?'Turn the Directions API on for the Google Maps key to draw the route line.':code==='ZERO_RESULTS'?'No road route found between the two points.':'Road route unavailable. The pin shows where to go.');return}
   /* A thick highlighted line, like a navigation app's route. */
   if(!route)route=new google.maps.DirectionsRenderer({map:gmap,suppressMarkers:true,preserveViewport:true,polylineOptions:{strokeColor:'#1A73E8',strokeWeight:8,strokeOpacity:0.9}});route.setDirections(result);
   /* Of the roads Google offers, take the SHORTEST by distance, the same one the app's kilometres and the rider's pay use. */
   const total=r=>r.legs.reduce((n,l)=>n+l.distance.value,0);let best=0;result.routes.forEach((r,i)=>{if(total(r)<total(result.routes[best]))best=i});route.setRouteIndex(best);
-  const legs=result.routes[best].legs;const secs=legs.reduce((n,l)=>n+l.duration.value,0),meters=total(result.routes[best]);const leg={...legs[0],duration:{text:legs.length>1?Math.round(secs/60)+' mins':legs[0].duration.text,value:secs},distance:{text:legs.length>1?(meters/1000).toFixed(1)+' km':legs[0].distance.text,value:meters}};const next=leg.steps&&leg.steps[0]?leg.steps[0].instructions.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim():'';say((navMode==='warehouse'?'To warehouse · ':viaPickup?'Via warehouse to customer · ':navMode==='customer'?'To customer · ':'')+leg.duration.text+' · '+leg.distance.text+(next?' · Next: '+next:''));notify({type:'eta',seconds:leg.duration.value,meters:leg.distance.value});
+  const legs=result.routes[best].legs;const secs=legs.reduce((n,l)=>n+l.duration.value,0),meters=total(result.routes[best]);const leg={...legs[0],duration:{text:legs.length>1?Math.round(secs/60)+' mins':legs[0].duration.text,value:secs},distance:{text:legs.length>1?(meters/1000).toFixed(1)+' km':legs[0].distance.text,value:meters}};const next=leg.steps&&leg.steps[0]?leg.steps[0].instructions.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim():'';say((kmNote&&!navMode?kmNote+' · ':'')+(navMode==='warehouse'?'To warehouse · ':viaPickup?'Via warehouse to customer · ':navMode==='customer'?'To customer · ':'')+leg.duration.text+' · '+leg.distance.text+(next?' · Next: '+next:''));notify({type:'eta',seconds:leg.duration.value,meters:leg.distance.value});
  });
 }
 function update(data){

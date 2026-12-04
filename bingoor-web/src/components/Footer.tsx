@@ -48,7 +48,7 @@ export function Footer() {
 
   return (
     <>
-    {/* The three Android apps sit just above the footer. */}
+    {/* The two Android apps sit just above the footer. */}
     <AppDownloads />
     <footer className={`${s.ft} ${s.afterApps}`}>
       <div className="page">
@@ -77,15 +77,13 @@ export function Footer() {
           </div>
 
           {/* Every app link the admin saved (Store Settings > App download links). Android apps fall back to
-              the latest APK on our server, so all four always show. */}
+              the latest APK on our server. The warehouse app is not offered here. */}
           <div className={s.apps}>
             <div className={s.colTitle}>Get the app</div>
             <div className={s.appRow} style={{ flexWrap: 'wrap' }}>
               {[
                 { key: 'android', label: 'Bingoor', small: 'Android app', href: apps.android || `${DOWNLOADS}/bingoor-customer.apk`, icon: 'android' as const },
                 { key: 'rider', label: 'Rider app', small: 'Android', href: fix(rawApps.rider) || `${DOWNLOADS}/bingoor-rider.apk`, icon: 'android' as const },
-                { key: 'warehouse', label: 'Warehouse app', small: 'Android', href: fix(rawApps.warehouse) || `${DOWNLOADS}/bingoor-warehouse.apk`, icon: 'android' as const },
-                ...(apps.ios ? [{ key: 'ios', label: 'iPhone', small: 'Download on', href: apps.ios, icon: 'apple' as const }] : []),
               ].map((a) => (
                 <a key={a.key} href={a.href} className={s.store} target="_blank" rel="noopener noreferrer">
                   <Icon name={a.icon} size={20} />
@@ -93,8 +91,18 @@ export function Footer() {
                     <small>{a.small}</small>
                     {a.label}
                   </span>
+                  <Icon name="arrow-right" size={16} />
                 </a>
               ))}
+              {/* iPhone: one tap adds Bingoor to the home screen (Safari shows its own Share > Add to Home Screen). */}
+              <InstallAppButton className={s.store}>
+                <Icon name="apple" size={20} />
+                <span>
+                  <small>Add to home screen</small>
+                  iPhone
+                </span>
+                <Icon name="arrow-right" size={16} />
+              </InstallAppButton>
             </div>
           </div>
 

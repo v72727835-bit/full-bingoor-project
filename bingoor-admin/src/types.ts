@@ -163,6 +163,8 @@ export interface Order {
   orderNumber: string;
   /** Total weight of the order in grams (items that have a weight). */
   totalWeightGrams?: number;
+  /** Road km from the warehouse to the customer, measured when the order was placed. */
+  distanceKm?: number;
   user: { _id: string; name: string; phone: string; email?: string } | string;
   shop: { _id: string; name: string; phone?: string; address?: { line1?: string; city?: string }; location?: { coordinates: [number, number] } } | string;
   rider?: { _id: string; name: string; phone?: string } | string;

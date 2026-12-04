@@ -12,14 +12,14 @@ const DOWNLOADS = `${API_URL.replace(/\/api\/v\d+\/?$/, '')}/downloads`;
 const V = process.env.NEXT_PUBLIC_BUILD_ID ? `?v=${process.env.NEXT_PUBLIC_BUILD_ID}` : '';
 
 /**
- * The three Bingoor Android apps, just above the footer. Each link is the
+ * The two Bingoor Android apps (shopping and rider), just above the footer. The warehouse app is not offered here. Each link is the
  * latest APK on our server; a link the admin saved under app links wins.
  */
 export function AppDownloads() {
   const saved = useSettings()?.appLinks ?? {};
   // A saved link without "https://" would open as a page on bingoor.com, so add it.
   const fix = (u?: string) => (u && !/^[a-z][a-z0-9+.-]*:/i.test(u.trim()) ? `https://${u.trim().replace(/^\/+/, '')}` : u?.trim());
-  const links = { android: fix(saved.android), rider: fix(saved.rider), warehouse: fix(saved.warehouse) };
+  const links = { android: fix(saved.android), rider: fix(saved.rider) };
   const apps = [
     {
       key: 'customer',
@@ -34,13 +34,6 @@ export function AppDownloads() {
       who: 'For delivery partners',
       line: 'Get new pickups with a loud bell, deliver with the customer OTP.',
       href: links.rider || `${DOWNLOADS}/bingoor-rider.apk${V}`,
-    },
-    {
-      key: 'warehouse',
-      name: 'Bingoor Warehouse',
-      who: 'For sellers',
-      line: 'Manage orders, products, stock and your riders.',
-      href: links.warehouse || `${DOWNLOADS}/bingoor-warehouse.apk${V}`,
     },
   ];
 

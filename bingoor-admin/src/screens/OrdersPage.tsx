@@ -461,11 +461,19 @@ function OrderDetail({ id, onClose, onChanged }: { id: string; onClose: () => vo
           <div className="stat-label">Placed</div>
           <div>{formatDate(order.createdAt)}</div>
         </div>
+        <div>
+          <div className="stat-label">Distance</div>
+          <div>{typeof order.distanceKm === 'number' ? `${order.distanceKm} km by road` : '—'}</div>
+        </div>
+        <div>
+          <div className="stat-label">Order weight</div>
+          <div>{order.totalWeightGrams ? formatWeight(order.totalWeightGrams) : 'Not set on products'}</div>
+        </div>
       </div>
 
       {order.address.location ? <>
         <iframe title="Pickup, delivery and live rider map" style={{ width: '100%', height: 360, border: 0, borderRadius: 12, marginBottom: 16 }}
-          src={`https://bingoor.com/mobile-map.html?destination=${encodeURIComponent(JSON.stringify(order.address.location))}${order.riderLocation ? `&rider=${encodeURIComponent(JSON.stringify(order.riderLocation))}` : ''}${shop?.location?.coordinates ? `&pickup=${encodeURIComponent(JSON.stringify({ lat: shop.location.coordinates[1], lng: shop.location.coordinates[0] }))}` : ''}`} />
+          src={`https://bingoor.com/mobile-map.html?${typeof order.distanceKm === 'number' ? `km=${order.distanceKm}&` : ''}destination=${encodeURIComponent(JSON.stringify(order.address.location))}${order.riderLocation ? `&rider=${encodeURIComponent(JSON.stringify(order.riderLocation))}` : ''}${shop?.location?.coordinates ? `&pickup=${encodeURIComponent(JSON.stringify({ lat: shop.location.coordinates[1], lng: shop.location.coordinates[0] }))}` : ''}`} />
         {order.riderLocation?.at ? <p>Rider last updated: {formatDate(order.riderLocation.at)}</p> : null}
       </> : null}
       <div className="stat-label" style={{ marginBottom: 6 }}>

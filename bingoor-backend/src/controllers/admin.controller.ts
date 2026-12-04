@@ -1,3 +1,4 @@
+import { withOrderWeights } from '../services/orderWeight.service';
 import { assignRiderToOrder, assignToShiprocket, freeRidersForOrder, moveOrderStatus, withRiderPool } from '../services/orderFlow.service';
 import { FilterQuery, Types } from 'mongoose';
 import { Banner, IBanner } from '../models/Banner';
@@ -198,7 +199,7 @@ export const stats = asyncHandler(async (req, res) => {
 // without description / video / cartFeatured / standardCategories the form
 // opened blank and saving it wiped them.
 const ADMIN_PRODUCT_FIELDS =
-  'name slug brand description video images icon price mrp unit stock attributes foodType hsn gstRate paymentMode tags isActive rating ratingCount soldCount nameHi points sortCode ratingLabel variantGroup variantLabel cartFeatured dealOfDay standardCategories seller shop category createdAt';
+  'name slug brand description video images icon price mrp unit stock attributes foodType hsn gstRate paymentMode tags isActive rating ratingCount soldCount nameHi points sortCode ratingLabel variantGroup variantLabel cartFeatured dealOfDay standardCategories seller shop category createdAt weightGrams farDeliveryCharge';
 
 export const listProductsAdmin = asyncHandler(async (req, res) => {
   const { q, category, shop, isActive, variantGroup, page, limit } = req.query as unknown as {
@@ -420,7 +421,7 @@ export const listOrdersAdmin = asyncHandler(async (req, res) => {
       .lean(),
     Order.countDocuments(filter),
   ]);
-  ok(res, await withRiderPool(orders), pageMeta(page, limit, total));
+  ok(res, await withRiderPool(await withOrderWeights(orders)), pageMeta(page, limit, total));
 });
 
 export const getOrderAdmin = asyncHandler(async (req, res) => {
@@ -430,7 +431,7 @@ export const getOrderAdmin = asyncHandler(async (req, res) => {
     .populate('rider', 'name phone')
     .lean();
   if (!order) throw new ApiError(404, 'Order not found');
-  ok(res, order);
+  ok(res, (await withOrderWeights([order]))[0]);
 });
 
 export const updateOrderStatus = asyncHandler(async (req, res) => {

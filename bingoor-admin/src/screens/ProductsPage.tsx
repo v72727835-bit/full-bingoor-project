@@ -1,3 +1,4 @@
+import { formatWeight, parseWeight, weightProblem } from '../lib/weight';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import RichTextField from '../components/RichTextField';
 import { useSearchParams } from '../navigation';
@@ -302,6 +303,7 @@ export default function ProductsPage() {
                   <th>Product</th>
                   <th>Category</th>
                   <th>Price</th>
+                  <th>Weight</th>
                   <th>Stock</th>
                   <th>Status</th>
                   <th>Warehouses</th>
@@ -332,6 +334,7 @@ export default function ProductsPage() {
                         </span>
                       )}
                     </td>
+                    <td className="cell-muted">{formatWeight(p.weightGrams) || '—'}</td>
                     <td>
                       {p.stock === 0 ? (
                         <Badge tone="danger">Out of stock</Badge>
@@ -426,7 +429,7 @@ function ProductForm({
           price: String(product.price),
           mrp: String(product.mrp),
           unit: product.unit,
-          weightGrams: product.weightGrams != null ? String(product.weightGrams) : '',
+          weightGrams: product.weightGrams != null ? formatWeight(product.weightGrams) : '',
           farDeliveryCharge: product.farDeliveryCharge != null ? String(product.farDeliveryCharge) : '',
           stock: String(product.stock),
           foodType: product.foodType ?? '',
@@ -491,6 +494,10 @@ function ProductForm({
       setError('Pick a warehouse and a category.');
       return;
     }
+    if (weightProblem(form.weightGrams)) {
+      setError(weightProblem(form.weightGrams));
+      return;
+    }
     setSaving(true);
     try {
       const pendingFiles = [...(mainFile ? [mainFile] : []), ...galleryFiles];
@@ -512,7 +519,7 @@ function ProductForm({
         price: Number(form.price),
         mrp: Number(form.mrp) || Number(form.price),
         unit: form.unit,
-        weightGrams: form.weightGrams.trim() === '' ? null : Number(form.weightGrams) || 0,
+        weightGrams: parseWeight(form.weightGrams),
         farDeliveryCharge: form.farDeliveryCharge.trim() === '' ? null : Math.max(0, Number(form.farDeliveryCharge) || 0),
         stock: Number(form.stock) || 0,
         foodType: form.foodType,
@@ -641,8 +648,8 @@ function ProductForm({
           <Field label="Unit">
             <input value={form.unit} onChange={(e) => set('unit', e.target.value)} placeholder="1 kg, 500 ml, 1 pc…" />
           </Field>
-          <Field label="Weight (grams, from 500)">
-            <input type="number" min="500" step="1" value={form.weightGrams} onChange={(e) => set('weightGrams', e.target.value)} placeholder="Optional, e.g. 500 (1 kg = 1000)" />
+          <Field label={`Weight (from 500 gram)${parseWeight(form.weightGrams) && !weightProblem(form.weightGrams) ? ` = ${formatWeight(parseWeight(form.weightGrams))}` : ''}`}>
+            <input type="text" value={form.weightGrams} onChange={(e) => set('weightGrams', e.target.value)} placeholder="Optional, e.g. 500 gram or 1 kg" />
           </Field>
           <Field label="Delivery charges after 30 km (₹)">
             <input type="number" min="0" step="1" value={form.farDeliveryCharge} onChange={(e) => set('farDeliveryCharge', e.target.value)} placeholder="Optional, e.g. 80 (per piece)" />
