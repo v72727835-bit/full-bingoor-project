@@ -31,15 +31,17 @@ import s from './cart.module.css';
 /** Point 15: how long a customer has to pick a top-up product after removing the one added for them. */
 
 function CartInner() {
-  const { cart, loading, guest, updateItem, removeItem, clear, addItem } = useCart();
+  const { cart, loading, guest, updateItem, removeItem, clear, addItem, settle } = useCart();
   const { home } = useCatalog();
   const { show } = useToast();
   const { t, name } = useLanguage();
   const settings = useSettings();
   const { slot, slots, label } = useSlot();
-  const accountQuote = useQuote(slot, cart?.total);
+  const accountQuote = useQuote(slot, cart?.total, undefined, settle);
   // A visitor's basket carries its own quote (priced for their chosen location).
-  const quote = guest ? (cart?.quote ?? null) : accountQuote;
+  const pricedQuote = guest ? (cart?.quote ?? null) : accountQuote;
+  // A quote for a different basket than the one on screen (priced before the last + / -) is never shown.
+  const quote = pricedQuote && cart && Math.abs(pricedQuote.subtotal - cart.subtotal) < 0.5 ? pricedQuote : null;
   const [askLogin, setAskLogin] = useState(false);
   const [busy, setBusy] = useState(false);
   // #35: the "See all products" half-page sheet over the cart.
@@ -278,7 +280,10 @@ function CartInner() {
         <Alert tone="bad">Some items need your attention — please review them below.</Alert>
       ) : quote ? (
         // Same as the app: how far from free delivery, by the admin's amount for this distance row.
-        freeGap > 0 ? (
+        quote.deliveryFee > 0 && quote.addForFree <= 0 ? (
+          // Long distance (past the last row): the per-product delivery charge always applies - never "free".
+          <Alert tone="brand" icon="truck">{`इस दूरी पर डिलीवरी चार्ज ₹${quote.deliveryFee} लगेगा। Delivery charge for this distance: ₹${quote.deliveryFee}.`}</Alert>
+        ) : freeGap > 0 ? (
           <Alert tone="brand" icon="truck">{`फ्री डिलीवरी के लिए ₹${freeGap} का सामान और जोड़ें। Add ₹${freeGap} more to get free delivery.`}</Alert>
         ) : (
           <Alert tone="ok" icon="truck">आपके ऑर्डर पर डिलीवरी फ्री है। Your order gets free delivery.</Alert>
@@ -407,7 +412,7 @@ function CartInner() {
               was={quote.deliveryFee === 0 && quote.baseDeliveryFee > 0 ? `₹${quote.baseDeliveryFee}` : undefined}
             />
           ) : (
-            <Row label={t('delivery')} value={cart.deliveryFee === 0 ? t('free') : `₹${cart.deliveryFee}`} good={cart.deliveryFee === 0} />
+            <Row label={t('delivery')} value="…" />
           )}
           {/* Blinkit-style: how far from free delivery, right under the delivery charge. */}
           {freeGap > 0 ? (
@@ -420,7 +425,7 @@ function CartInner() {
           {quote && quote.twoHourFee > 0 ? <Row label="2 hour delivery" value={`₹${quote.twoHourFee}`} /> : null}
           <hr className="divider" style={{ margin: '12px 0' }} />
           {tip > 0 ? <Row label="Tip for delivery partner" value={`₹${tip}`} /> : null}
-          <Row label={t('toPay')} value={`₹${(quote ? quote.total : cart.total) + tip}`} big />
+          <Row label={t('toPay')} value={quote ? `₹${quote.total + tip}` : '…'} big />
           <TipPicker tip={tip} onPick={chooseTip} />
           <GstBox />
           <div className={s.policy}>

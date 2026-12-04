@@ -34,7 +34,9 @@ const ISSUE_TEXT: Record<string, string> = {
 export function CartScreen({ active }: TabScreenProps) {
   const navigation = useNavigation<AppNav>();
   const goToTab = useGoToTab();
-  const { cart, loading, refresh, setQuantity, remove, clear, add } = useCart();
+  const { cart, loading, refresh, setQuantity, remove, clear, add, pending, settle } = useCart();
+  // A quantity change still on its way to the server: the bill waits for it, so it is never priced on the old basket.
+  const cartBusy = pending.size > 0;
   // Checkout stays grey until the cart-points rule is met.
   const pointsShort = !!cart.points?.enabled && !cart.points.met;
   const area = useDeliveryPointKey();
@@ -48,17 +50,21 @@ export function CartScreen({ active }: TabScreenProps) {
 
   // The shopping minimum for this customer's distance (e.g. Rs 199 nearby, Rs 1199 far), the same
   // rule the website shows first. Without a priced quote the shops' own minimums stand in.
-  const [minQuote, setMinQuote] = useState<CartQuote | null>(null);
+  const [rawQuote, setMinQuote] = useState<CartQuote | null>(null);
   const tip = useTip();
   useEffect(() => {
-    if (!active || cart.itemCount === 0) return;
+    if (!active || cart.itemCount === 0 || cartBusy) return;
     let live = true;
     setMinQuote(null);
-    fetchCartQuote(deliveryPointParams())
+    // Price the basket only after every + / - has reached the server (else the old quantity is priced).
+    settle()
+      .then(() => fetchCartQuote(deliveryPointParams()))
       .then((q) => { if (live) setMinQuote(q); })
       .catch(() => { if (live) setMinQuote(null); });
     return () => { live = false; };
-  }, [active, area, cart.subtotal, cart.itemCount]);
+  }, [active, area, cart.subtotal, cart.itemCount, cartBusy, settle]);
+  // A quote for a different basket than the one on screen is never shown (e.g. priced before the last +).
+  const minQuote = rawQuote && Math.abs(rawQuote.subtotal - cart.subtotal) < 0.5 ? rawQuote : null;
   // The nearest distance row lets a smaller basket go with the delivery fee, so the server decides.
   // The amount comes first: the points products appear only once the customer's own shopping reaches the
   // minimum for their distance. Paying the delivery fee in the nearest row does not count as reaching it.
@@ -268,6 +274,9 @@ export function CartScreen({ active }: TabScreenProps) {
             message="Some items need attention before you can check out. Check the notes below."
             style={styles.topBanner}
           />
+        ) : !minQuote ? null : minQuote.deliveryFee > 0 && minQuote.addForFree <= 0 ? (
+          // Long distance (past the last row): the per-product delivery charge always applies - never "free".
+          <Banner tone="info" message={`इस दूरी पर डिलीवरी चार्ज ${currency(minQuote.deliveryFee)} लगेगा।\nDelivery charge for this distance: ${currency(minQuote.deliveryFee)}.`} style={styles.topBanner} />
         ) : awayFromFree > 0 ? (
           <Banner tone="info" message={`फ्री डिलीवरी के लिए ${currency(awayFromFree)} का सामान और जोड़ें।\nAdd ${currency(awayFromFree)} more to get free delivery.`} style={styles.topBanner} />
         ) : (
@@ -293,8 +302,9 @@ export function CartScreen({ active }: TabScreenProps) {
           {savings > 0 ? <BillRow label="Discount" value={currency(savings)} highlight /> : null}
           <BillRow label="Handling charge" value={currency(minQuote?.handlingFee ?? 2)} />
           {(() => {
-            const fee = minQuote ? minQuote.deliveryFee : cart.deliveryFee;
-            const was = minQuote && fee === 0 && minQuote.baseDeliveryFee > 0 ? currency(minQuote.baseDeliveryFee) : undefined;
+            if (!minQuote) return <BillRow label="Delivery fee" value="…" />;
+            const fee = minQuote.deliveryFee;
+            const was = fee === 0 && minQuote.baseDeliveryFee > 0 ? currency(minQuote.baseDeliveryFee) : undefined;
             return <BillRow label="Delivery fee" value={fee === 0 ? 'FREE' : currency(fee)} was={was} highlight={fee === 0} />;
           })()}
           {/* Under the delivery charge, in red: how far from free delivery. */}
@@ -309,7 +319,7 @@ export function CartScreen({ active }: TabScreenProps) {
           <View style={styles.billDivider} />
           <View style={styles.billRow}>
             <Txt variant="h3">To pay</Txt>
-            <Txt variant="h2">{currency((minQuote?.total ?? cart.total) + tip)}</Txt>
+            <Txt variant="h2">{minQuote ? currency(minQuote.total + tip) : '…'}</Txt>
           </View>
 
           {savings > 0 ? (
@@ -376,8 +386,9 @@ export function CartScreen({ active }: TabScreenProps) {
             <Txt variant="caption" tone="muted">
               Total
             </Txt>
+            {/* The same amount as "To pay" above: items + handling + delivery (+ tip). */}
             <Txt variant="h2" numberOfLines={1}>
-              {currency(cart.total)}
+              {minQuote ? currency(minQuote.total + tip) : '…'}
             </Txt>
           </View>
           <Button

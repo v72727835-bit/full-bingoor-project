@@ -12,7 +12,7 @@ import { Quote, SlotKey } from './types';
  * the admin's distance bands, to the chosen (or default) address. `refreshKey`
  * should change whenever the cart does.
  */
-export function useQuote(slot: SlotKey, refreshKey: unknown, addressId?: string): Quote | null {
+export function useQuote(slot: SlotKey, refreshKey: unknown, addressId?: string, settle?: () => Promise<void>): Quote | null {
   const [quote, setQuote] = useState<Quote | null>(null);
   const [pointRevision, setPointRevision] = useState(0);
   const { user } = useAuth();
@@ -33,6 +33,9 @@ export function useQuote(slot: SlotKey, refreshKey: unknown, addressId?: string)
     setQuote(null);
     (async () => {
       try {
+        // Every + / - must reach the server first, or the old quantity would be priced.
+        if (settle) await settle();
+        if (!live) return;
         const here = getDeliveryPoint();
         if (addressId) {
           // The current selected map pin is the delivery destination. A saved
