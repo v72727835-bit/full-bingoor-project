@@ -269,3 +269,42 @@ export async function pointsProductIds(): Promise<Types.ObjectId[]> {
     .lean();
   return rows.map((r) => r._id as Types.ObjectId);
 }
+
+const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Keeps a customer's basket on the warehouse they are shown (their nearest serving one), so the order and its
+ * rider go to THAT warehouse. A line from another warehouse (added before the location changed, or as a guest)
+ * is swapped for the same item at the serving warehouse: the same size group and size, else the same name and
+ * pack size, in stock. A line with no such item stays as it is. Returns how many lines moved.
+ */
+export async function alignCartToWarehouse(userId: string, shopId: Types.ObjectId | string): Promise<number> {
+  const cart = await Cart.findOne({ user: userId });
+  if (!cart?.items.length) return 0;
+  const products = await Product.find({ _id: { $in: cart.items.map((i) => i.product) } }).select('shop name unit variantGroup variantLabel').lean();
+  const byId = new Map(products.map((p) => [String(p._id), p]));
+  let moved = 0;
+  for (const item of cart.items) {
+    const p = byId.get(String(item.product));
+    if (!p || String(p.shop) === String(shopId)) continue;
+    const base = { shop: shopId, isActive: true, stock: { $gt: 0 } };
+    const label = (p.variantLabel || p.unit || '').trim();
+    const twin =
+      (p.variantGroup
+        ? await Product.findOne({ ...base, variantGroup: p.variantGroup, $or: [{ variantLabel: label }, { unit: label }] }).select('_id stock').lean()
+        : null) ??
+      (await Product.findOne({ ...base, name: { $regex: `^${esc(p.name.trim())}$`, $options: 'i' }, unit: p.unit }).select('_id stock').lean());
+    if (!twin) continue;
+    const already = cart.items.find((i) => String(i.product) === String(twin._id));
+    if (already) {
+      already.quantity = Math.min(MAX_QTY_PER_ITEM, twin.stock, already.quantity + item.quantity);
+      item.quantity = 0;
+    } else item.product = twin._id as Types.ObjectId;
+    moved++;
+  }
+  if (moved) {
+    cart.items = cart.items.filter((i) => i.quantity > 0) as typeof cart.items;
+    await cart.save();
+  }
+  return moved;
+}

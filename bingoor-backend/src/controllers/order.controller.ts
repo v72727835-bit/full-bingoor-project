@@ -7,6 +7,7 @@ import { User } from '../models/User';
 import { basketKm, cartPointsTotal, farChargeOf, getCartView, lineIssue, resolveCart } from '../services/cart.service';
 import { codTimeBlocked, deliveryTextFor, orderDeliveryDays, paymentFeePct, paymentOptions, pointsTarget, quoteCart, quoteDelivery, Slot } from '../services/pricing.service';
 import { sendOrderWhatsApp } from '../services/whatsapp.service';
+import { keepCartOnServingWarehouse } from './catalog.controller';
 import { awardOrderCoins, revokeCheckoutCoins } from '../services/coins.service';
 import { loadSettings, productRules } from '../services/settings.service';
 import { createRazorpayOrder, razorpayEnabled, razorpayKeys, razorpayWebhookSecret, refundRazorpayPayment, verifyRazorpaySignature } from '../services/razorpay.service';
@@ -92,6 +93,8 @@ async function runPlaceOrder(
     throw new ApiError(400, 'Online payment is not switched on yet. Please choose Cash on Delivery for now.');
   }
 
+  // The order goes to the warehouse the customer was shown (their nearest serving one) - and so to its rider.
+  if (!opts.paid) await keepCartOnServingWarehouse(userId, address.location);
   const groups = await resolveCart(userId);
   if (groups.length === 0) throw new ApiError(400, 'Your cart is empty');
   const { settings } = await loadSettings();

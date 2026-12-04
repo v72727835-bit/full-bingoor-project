@@ -125,6 +125,8 @@ export interface RiderOrder {
   distanceRoad?: boolean;
   items: { name: string; quantity: number; price?: number; lineTotal: number }[];
   deliveredAt?: string;
+  /** Set once the rider has collected the parcel at the order's warehouse; until then the customer route goes via that warehouse. */
+  pickedUpAt?: string;
   address: { name: string; phone: string; line1: string; line2?: string; landmark?: string; city: string; state: string; pincode: string; location?: { lat: number; lng: number } };
   shop?: { name: string; phone?: string; address?: { line1?: string; city?: string; state?: string; pincode?: string }; location?: { coordinates: [number, number] } };
   user?: { name: string; phone: string };

@@ -9,11 +9,21 @@ import { codMessage, loadSettings, longDistanceCodMessage, productRules } from '
 import { round2 } from '../utils/helpers';
 import { roadKm } from '../services/roadDistance.service';
 import { ApiError } from '../utils/ApiError';
+import { keepCartOnServingWarehouse } from './catalog.controller';
 import { asyncHandler } from '../utils/asyncHandler';
 import { ok } from '../utils/response';
 
 export const getCart = asyncHandler(async (req, res) => {
-  ok(res, await getCartView(req.user!.id));
+  // The basket follows the warehouse the customer is shown: their active pin, else their default address.
+  const lat = Number(req.query.lat);
+  const lng = Number(req.query.lng);
+  let point: { lat?: number; lng?: number } | null | undefined = Number.isFinite(lat) && Number.isFinite(lng) && req.query.lat !== undefined ? { lat, lng } : null;
+  if (!point) {
+    const user = await User.findById(req.user!.id).select('addresses').lean();
+    point = (user?.addresses?.find((a) => a.isDefault) ?? user?.addresses?.[0])?.location ?? null;
+  }
+  await keepCartOnServingWarehouse(req.user!.id, point);
+  ok(res, await getCartView(req.user!.id, point));
 });
 
 export const addItem = asyncHandler(async (req, res) => {
@@ -114,7 +124,6 @@ export const clearCart = asyncHandler(async (req, res) => {
  */
 export const quote = asyncHandler(async (req, res) => {
   const { addressId, lat, lng, slot } = req.query as unknown as { addressId?: string; lat?: number; lng?: number; slot: Slot };
-  const groups = await resolveCart(req.user!.id);
 
   // The active delivery pin is the selected destination and wins over an old
   // saved address pin. Use the saved address only when no active pin was sent.
@@ -125,6 +134,9 @@ export const quote = asyncHandler(async (req, res) => {
     const a = user?.addresses?.find((x) => String(x._id) === addressId);
     if (a?.location?.lat && a.location.lng) point = { lat: a.location.lat, lng: a.location.lng };
   }
+  // The basket follows the warehouse this customer is shown, so the price, the order and its rider match it.
+  await keepCartOnServingWarehouse(req.user!.id, point);
+  const groups = await resolveCart(req.user!.id);
   ok(res, await quoteFor(groups, point, slot));
 });
 

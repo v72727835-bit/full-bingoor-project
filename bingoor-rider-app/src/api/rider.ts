@@ -33,6 +33,11 @@ export async function acceptRiderOrder(id: string): Promise<RiderOrder> {
   return data.data;
 }
 
+/** The rider has the parcel from the order's warehouse: from now on the route goes straight to the customer. */
+export async function markPickedUp(id: string): Promise<void> {
+  await api.post(`/rider/orders/${id}/picked-up`);
+}
+
 /** Live position while carrying a parcel, so the customer can follow the delivery. */
 export async function sendRiderLocation(lat: number, lng: number): Promise<void> {
   await api.post('/rider/location', { lat, lng });

@@ -5,7 +5,7 @@
 <body><div id="map"></div><div id="pin" aria-hidden="true"><div class="box"><div class="tip"><b>Order will be delivered here</b><span>Move the map to your exact location</span></div><span class="head"></span><span class="stick"></span></div><span class="base"></span></div><div id="pano"></div><button id="close">Close Street View</button><div id="search"><input id="query" placeholder="Search street, area, city or PIN" aria-label="Search street, area, city or PIN code"><button id="find">Search</button></div><div id="tools"><div id="status" role="status">Loading map…</div><button id="retry" hidden>Retry Google Maps</button><button id="save">Confirm this pin</button><button id="street">Delivery Street View</button><button id="pickup-street">Pickup Street View</button></div>
 <script>
 /* Shared, public map surface for both phone apps and the admin. No account tokens enter this page. */
-const q=new URLSearchParams(location.search), edit=q.get('mode')==='pick', navMode=q.get('nav');/* nav: 'customer' or 'warehouse' = in-app turn route from the rider to that stop */
+const q=new URLSearchParams(location.search), edit=q.get('mode')==='pick', navMode=q.get('nav'),viaPickup=q.get('via')==='1'&&navMode==='customer';/* via=1: parcel not collected yet, so the customer route goes through the order's warehouse *//* nav: 'customer' or 'warehouse' = in-app turn route from the rider to that stop */
 const valid=p=>p&&Number.isFinite(p.lat)&&Number.isFinite(p.lng)&&Math.abs(p.lat)<=90&&Math.abs(p.lng)<=180;
 const read=k=>{try{const p=JSON.parse(q.get(k));return valid(p)?p:null}catch{return null}};
 let destination=read('destination')||{lat:25.3,lng:82.99},pickup=read('pickup'),rider=read('rider');
@@ -59,7 +59,7 @@ function drawGoogle(){
  }else pin=new google.maps.Marker({map:gmap,position:destination,title:'Delivery address',icon:pinIcon});
  if(pickup)new google.maps.Marker({map:gmap,position:pickup,label:'P',title:'Pickup warehouse'});
  if(rider)riderPin=new google.maps.Marker({map:gmap,position:rider,label:'R',title:'Live rider'});
- if(navMode&&rider){const t=navMode==='warehouse'?pickup:destination;const b=new google.maps.LatLngBounds();[rider,t].filter(Boolean).forEach(p=>b.extend(p));if(t)gmap.fitBounds(b,80);}else{const bounds=new google.maps.LatLngBounds();[destination,pickup,rider].filter(Boolean).forEach(p=>bounds.extend(p));if(pickup||rider)gmap.fitBounds(bounds,70);}
+ if(navMode&&rider){const t=navMode==='warehouse'?pickup:destination;const b=new google.maps.LatLngBounds();[rider,t,viaPickup?pickup:null].filter(Boolean).forEach(p=>b.extend(p));if(t)gmap.fitBounds(b,80);}else{const bounds=new google.maps.LatLngBounds();[destination,pickup,rider].filter(Boolean).forEach(p=>bounds.extend(p));if(pickup||rider)gmap.fitBounds(bounds,70);}
  googleReady=true;for(const id of ['save','find','street','pickup-street'])document.getElementById(id).disabled=false;say(edit?'Move the pin to your delivery entrance.':'Live delivery map');drawRoute();
  if(edit&&(q.get('confirm')==='1'||pendingMove)){pendingMove=false;reverseNotify({...destination})}
  drawWarehouse();
@@ -81,14 +81,15 @@ function drawRoute(){
  const origin=navMode?rider:(rider||pickup);
  if(!dest||!origin)return;
  const turn=++routeTurn;lastRoute=Date.now();
- new google.maps.DirectionsService().route({origin,destination:dest,travelMode:google.maps.TravelMode.DRIVING,provideRouteAlternatives:true},(result,code)=>{
+ const stop=viaPickup&&pickup?[{location:pickup,stopover:true}]:[];
+ new google.maps.DirectionsService().route({origin,destination:dest,waypoints:stop,travelMode:google.maps.TravelMode.DRIVING,provideRouteAlternatives:!stop.length},(result,code)=>{
   if(turn!==routeTurn)return;
   if(code!=='OK'){say(code==='REQUEST_DENIED'?'Turn the Directions API on for the Google Maps key to draw the route line.':code==='ZERO_RESULTS'?'No road route found between the two points.':'Road route unavailable. The pin shows where to go.');return}
   /* A thick highlighted line, like a navigation app's route. */
   if(!route)route=new google.maps.DirectionsRenderer({map:gmap,suppressMarkers:true,preserveViewport:true,polylineOptions:{strokeColor:'#1A73E8',strokeWeight:8,strokeOpacity:0.9}});route.setDirections(result);
   /* Of the roads Google offers, take the SHORTEST by distance, the same one the app's kilometres and the rider's pay use. */
-  let best=0;result.routes.forEach((r,i)=>{if(r.legs[0].distance.value<result.routes[best].legs[0].distance.value)best=i});route.setRouteIndex(best);
-  const leg=result.routes[best].legs[0];const next=leg.steps&&leg.steps[0]?leg.steps[0].instructions.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim():'';say((navMode==='warehouse'?'To warehouse · ':navMode==='customer'?'To customer · ':'')+leg.duration.text+' · '+leg.distance.text+(next?' · Next: '+next:''));notify({type:'eta',seconds:leg.duration.value,meters:leg.distance.value});
+  const total=r=>r.legs.reduce((n,l)=>n+l.distance.value,0);let best=0;result.routes.forEach((r,i)=>{if(total(r)<total(result.routes[best]))best=i});route.setRouteIndex(best);
+  const legs=result.routes[best].legs;const secs=legs.reduce((n,l)=>n+l.duration.value,0),meters=total(result.routes[best]);const leg={...legs[0],duration:{text:legs.length>1?Math.round(secs/60)+' mins':legs[0].duration.text,value:secs},distance:{text:legs.length>1?(meters/1000).toFixed(1)+' km':legs[0].distance.text,value:meters}};const next=leg.steps&&leg.steps[0]?leg.steps[0].instructions.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim():'';say((navMode==='warehouse'?'To warehouse · ':viaPickup?'Via warehouse to customer · ':navMode==='customer'?'To customer · ':'')+leg.duration.text+' · '+leg.distance.text+(next?' · Next: '+next:''));notify({type:'eta',seconds:leg.duration.value,meters:leg.distance.value});
  });
 }
 function update(data){

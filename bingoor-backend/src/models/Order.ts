@@ -61,6 +61,8 @@ export interface IOrder {
   rider?: Types.ObjectId;
   /** Last position the rider's phone reported while out for delivery. */
   riderLocation?: { lat: number; lng: number; at: Date };
+  /** When the rider collected the parcel at the order's own warehouse; until then navigation goes via that warehouse. */
+  pickedUpAt?: Date;
   /** COD cash the rider has handed to the cash department. */
   codSettled?: boolean;
   /** Longest delivery promise in the order, in days (e.g. 6); absent = same day. */
@@ -143,6 +145,7 @@ const orderSchema = new Schema<IOrder>(
     },
     rider: { type: Schema.Types.ObjectId, ref: 'User' },
     riderLocation: { lat: Number, lng: Number, at: Date },
+    pickedUpAt: Date,
     codSettled: { type: Boolean, default: false },
     deliveryDays: Number,
     deliveryText: { type: String, trim: true },

@@ -1,5 +1,5 @@
 import { FilterQuery, SortOrder, Types } from 'mongoose';
-import { pointsProductIds } from '../services/cart.service';
+import { alignCartToWarehouse, pointsProductIds } from '../services/cart.service';
 import { codTimeBlocked, deliveryTextFor, paymentOptions, quoteDelivery } from '../services/pricing.service';
 import { Banner } from '../models/Banner';
 import { Category } from '../models/Category';
@@ -219,12 +219,22 @@ async function shopsServing(lat: number, lng: number) {
  * Returns null when no point was given (show everything), an empty list when a
  * point was given but no warehouse covers it, or the one serving warehouse's id.
  */
-async function servingShopIds(lat?: number, lng?: number): Promise<Types.ObjectId[] | null> {
+export async function servingShopIds(lat?: number, lng?: number): Promise<Types.ObjectId[] | null> {
   if (lat === undefined || lng === undefined) return null;
   const serving = await shopsServing(lat, lng); // nearest first
   if (!serving.length) return [];
   const nearest = serving.find((sh) => sh.isOpen) ?? serving[0];
   return [nearest._id];
+}
+
+/**
+ * Before a basket is priced or ordered: move it onto the warehouse this customer is shown (their nearest serving
+ * one), so the order - and the rider who gets it - is that warehouse's. Nothing happens without a delivery point.
+ */
+export async function keepCartOnServingWarehouse(userId: string, point?: { lat?: number; lng?: number } | null): Promise<void> {
+  if (typeof point?.lat !== 'number' || typeof point?.lng !== 'number') return;
+  const ids = await servingShopIds(point.lat, point.lng);
+  if (ids?.length === 1) await alignCartToWarehouse(userId, ids[0]);
 }
 
 /**

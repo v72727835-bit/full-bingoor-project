@@ -11,6 +11,7 @@ import { creditDeliveryEarning } from '../services/riderPay.service';
 import { awardOrderCoins } from '../services/coins.service';
 import { creditSellerEarnings } from '../services/sellerPay.service';
 import { loadSettings } from '../services/settings.service';
+import { haversineKm } from '../utils/helpers';
 
 /** Every rider request marks them online (green dot in the admin panel). */
 export const touchRider: RequestHandler = (req, _res, next) => {
@@ -168,7 +169,7 @@ export const cancelOrder = asyncHandler(async (req, res) => {
     { _id: req.params.id, rider: req.user!.id, status: 'out_for_delivery' },
     {
       $set: { status: 'ready_for_pickup' },
-      $unset: { rider: 1, riderLocation: 1 },
+      $unset: { rider: 1, riderLocation: 1, pickedUpAt: 1 },
       $push: { statusHistory: { status: 'ready_for_pickup', at: new Date(), note: `Rider cancelled${reason ? `: ${reason}` : ''}` } },
     },
     { new: true },
@@ -188,7 +189,26 @@ export const updateLocation = asyncHandler(async (req, res) => {
     { rider: req.user!.id, status: 'out_for_delivery' },
     { $set: { riderLocation: { lat, lng, at: new Date() } } },
   );
-  ok(res, { updated: result.modifiedCount });
+  // Reaching the order's own warehouse (the one the customer was shown) counts as the pickup.
+  const waiting = await Order.find({ rider: req.user!.id, status: 'out_for_delivery', pickedUpAt: { $exists: false } }).select('shop').populate('shop', 'location').lean();
+  const here = waiting.filter((o) => {
+    const c = (o.shop as unknown as { location?: { coordinates?: [number, number] } } | null)?.location?.coordinates;
+    return c && haversineKm(lat, lng, c[1], c[0]) <= PICKUP_RADIUS_KM;
+  }).map((o) => o._id);
+  if (here.length) await Order.updateMany({ _id: { $in: here }, pickedUpAt: { $exists: false } }, { $set: { pickedUpAt: new Date() } });
+  ok(res, { updated: result.modifiedCount, pickedUp: here.length });
+});
+
+/** Within this distance of the warehouse the rider is taken to be collecting the parcel. */
+const PICKUP_RADIUS_KM = 0.25;
+
+/** The rider says they have the parcel: navigation now goes straight to the customer. */
+export const pickedUp = asyncHandler(async (req, res) => {
+  const mine = { _id: req.params.id, rider: req.user!.id, status: 'out_for_delivery' };
+  await Order.updateOne({ ...mine, pickedUpAt: { $exists: false } }, { $set: { pickedUpAt: new Date() } });
+  const order = await Order.findOne(mine).select('pickedUpAt').lean();
+  if (!order) throw new ApiError(404, 'Active delivery not found');
+  ok(res, { pickedUpAt: order.pickedUpAt });
 });
 
 /** Shortest-road km (and the road itself) from the rider's position to a place, e.g. the customer. Never a straight line. */

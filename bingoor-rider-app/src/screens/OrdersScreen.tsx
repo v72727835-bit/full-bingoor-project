@@ -4,7 +4,7 @@ import { ActivityIndicator, FlatList, KeyboardAvoidingView, Linking, Modal, Perm
 import Geolocation from '@react-native-community/geolocation';
 import { DeliveryMap as RouteMap } from '../components/DeliveryMap';
 import { AnimatedNumber, FadeSlide } from '../components/anim';
-import { cancelRiderOrder, deliverRiderOrder, fetchRiderOrders, fetchRiderProfile, acceptRiderOrder, fetchRoadKm, fetchRoute, sendRiderLocation } from '../api/rider';
+import { cancelRiderOrder, deliverRiderOrder, fetchRiderOrders, fetchRiderProfile, acceptRiderOrder, fetchRoadKm, fetchRoute, markPickedUp, sendRiderLocation } from '../api/rider';
 import { getErrorMessage } from '../api/client';
 import { Button } from '../components/Button';
 import { ErrorBanner } from '../components/AuthLayout';
@@ -217,6 +217,7 @@ export default function OrdersScreen() {
         {nav ? (
           <RouteMap
             nav={nav.to}
+            via={nav.to === 'customer' && !nav.order.pickedUpAt}
             destination={nav.order.address.location}
             pickup={nav.order.shop?.location?.coordinates ? { lat: nav.order.shop.location.coordinates[1], lng: nav.order.shop.location.coordinates[0] } : undefined}
             rider={riderLocation ? { lat: riderLocation.latitude, lng: riderLocation.longitude } : undefined}
@@ -227,8 +228,20 @@ export default function OrdersScreen() {
           <Text style={styles.navFootText} numberOfLines={2}>
             {nav?.to === 'warehouse'
               ? `Pickup · ${nav?.order.shop?.name ?? 'Warehouse'}`
-              : `Deliver to · ${[nav?.order.address.line1, nav?.order.address.line2, nav?.order.address.city].filter(Boolean).join(', ')}`}
+              : !nav?.order.pickedUpAt && nav?.order.shop
+                ? `1) Pickup at ${nav.order.shop.name} → 2) Deliver to ${[nav.order.address.line1, nav.order.address.city].filter(Boolean).join(', ')}`
+                : `Deliver to · ${[nav?.order.address.line1, nav?.order.address.line2, nav?.order.address.city].filter(Boolean).join(', ')}`}
           </Text>
+          {nav && !nav.order.pickedUpAt && nav.order.shop ? (
+            <Button title="I have picked up the parcel" style={{ marginBottom: 8 }} onPress={() => {
+              const id = nav.order._id;
+              void markPickedUp(id).then(() => {
+                const at = new Date().toISOString();
+                setOrders((items) => items.map((item) => (item._id === id ? { ...item, pickedUpAt: at } : item)));
+                setNav((cur) => (cur && cur.order._id === id ? { ...cur, order: { ...cur.order, pickedUpAt: at } } : cur));
+              }).catch((err) => setError(getErrorMessage(err)));
+            }} />
+          ) : null}
           <Button title="Open in Google Maps" variant="outline" onPress={() => nav && void openExternalNav(nav, riderLocation)} />
         </View>
       </View>
@@ -275,7 +288,10 @@ async function openExternalNav(nav: { order: RiderOrder; to: 'customer' | 'wareh
     : [o.address.line1, o.address.line2, o.address.city, o.address.pincode].filter(Boolean).join(', ');
   const dest = loc ? `${loc.lat},${loc.lng}` : encodeURIComponent(written);
   let via = '';
-  if (loc && from) {
+  // Parcel not collected yet: the customer route goes through the order's own warehouse first.
+  if (nav.to === 'customer' && !o.pickedUpAt && c) {
+    via = `${from ? `&origin=${from.latitude},${from.longitude}` : ''}&waypoints=${c[1]},${c[0]}`;
+  } else if (loc && from) {
     try {
       const r = await fetchRoute(from, loc);
       if (r.waypoints.length) via = `&origin=${from.latitude},${from.longitude}&waypoints=${r.waypoints.map((w) => `${w.lat},${w.lng}`).join('%7C')}`;
