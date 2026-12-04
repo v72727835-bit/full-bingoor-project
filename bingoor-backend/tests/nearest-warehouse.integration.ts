@@ -120,3 +120,66 @@ test('a basket from another warehouse is moved to the shown warehouse; rider pic
     await db.stop();
   }
 });
+
+/*
+ * Warehouse A (2 km from the customer) gets the order. A's rider stands next to warehouse B (20 km away).
+ * A's rider must see only warehouse A on the order; B's rider must not see or take the order at all.
+ */
+test("only the order warehouse's rider sees it, and only that warehouse is shown", { timeout: 900000 }, async () => {
+  const db = await MongoMemoryServer.create({ binary: { version: '8.2.6' }, instance: { launchTimeout: 60000 } });
+  await mongoose.connect(db.getUri());
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>((resolve) => server.once('listening', resolve));
+  const base = `http://127.0.0.1:${(server.address() as { port: number }).port}/api/v1`;
+  try {
+    const here = { lat: 25.32, lng: 82.98 };
+    const owner = await User.create({ name: 'Owner', phone: '9000000000', password: 'test-password', role: 'seller' });
+    const a = await Shop.create({ name: 'Warehouse A', owner: owner._id, deliveryRadiusKm: 25, location: { type: 'Point', coordinates: [82.995, 25.335] } }); // ~2 km
+    const b = await Shop.create({ name: 'Warehouse B', owner: owner._id, deliveryRadiusKm: 25, location: { type: 'Point', coordinates: [82.80, 25.30] } }); // ~20 km
+    const category = await Category.create({ name: 'Dairy' });
+    await Settings.create({ key: 'global' });
+    const milkA = await Product.create({ name: 'Amul Milk', unit: '1 L', shop: a._id, category: category._id, price: 30, mrp: 32, stock: 50 });
+    await Product.create({ name: 'Amul Milk', unit: '1 L', shop: b._id, category: category._id, price: 30, mrp: 32, stock: 50 });
+    const buyer = await User.create({ name: 'Buyer', phone: '9876543210', password: 'test-password', role: 'customer', addresses: [
+      { label: 'home', name: 'Buyer', phone: '9876543210', line1: 'Near', city: 'Varanasi', state: 'Uttar Pradesh', pincode: '221002', location: here, isDefault: true },
+    ] });
+    const auth = { authorization: `Bearer ${signAccessToken(String(buyer._id), 'customer')}` };
+    await Cart.create({ user: buyer._id, items: [{ product: milkA._id, quantity: 7 }] });
+    const placed = await fetch(`${base}/orders`, { method: 'POST', headers: { ...auth, 'content-type': 'application/json' }, body: JSON.stringify({ addressId: String(buyer.addresses[0]._id), paymentMethod: 'cod' }) });
+    assert.equal(placed.status, 201, await placed.clone().text());
+    const order = (await Order.findOne({ user: buyer._id }).lean())!;
+    assert.equal(String(order.shop), String(a._id), 'the order is for warehouse A');
+    await Order.updateOne({ _id: order._id }, { $set: { status: 'ready_for_pickup' } });
+
+    const riderA = await User.create({ name: 'Rider A', phone: '9111111111', password: 'test-password', role: 'rider', warehouse: a._id, warehouses: [a._id] });
+    const riderB = await User.create({ name: 'Rider B', phone: '9222222222', password: 'test-password', role: 'rider', warehouse: b._id, warehouses: [b._id] });
+    const head = (id: unknown) => ({ authorization: `Bearer ${signAccessToken(String(id), 'rider')}`, 'content-type': 'application/json' });
+    type Row = { _id: string; shop?: { name: string; location?: { coordinates: [number, number] } } };
+    const list = async (id: unknown) => ((await (await fetch(`${base}/rider/orders`, { headers: head(id) })).json()) as { data: Row[] }).data;
+
+    // Rider B never sees it and cannot take it.
+    assert.equal((await list(riderB._id)).some((o) => o._id === String(order._id)), false, "B's rider does not see A's order");
+    assert.equal((await fetch(`${base}/rider/orders/${order._id}/accept`, { method: 'POST', headers: head(riderB._id) })).status, 409, "B's rider cannot accept it");
+
+    // Rider A, standing at warehouse B, sees it with warehouse A only (name and pin).
+    await fetch(`${base}/rider/location`, { method: 'POST', headers: head(riderA._id), body: JSON.stringify({ lat: 25.30, lng: 82.80 }) });
+    const seen = (await list(riderA._id)).find((o) => o._id === String(order._id));
+    assert.ok(seen, "A's rider sees the order");
+    assert.equal(seen!.shop?.name, 'Warehouse A');
+    assert.deepEqual(seen!.shop?.location?.coordinates, [82.995, 25.335], 'pickup pin is warehouse A');
+    const took = await fetch(`${base}/rider/orders/${order._id}/accept`, { method: 'POST', headers: head(riderA._id) });
+    assert.equal(took.status, 200, await took.clone().text());
+    assert.equal(((await took.json()) as { data: Row }).data.shop?.name, 'Warehouse A');
+
+    // Standing at B is not a pickup; only reaching A is.
+    await fetch(`${base}/rider/location`, { method: 'POST', headers: head(riderA._id), body: JSON.stringify({ lat: 25.30, lng: 82.80 }) });
+    assert.equal((await Order.findById(order._id).lean())?.pickedUpAt, undefined, 'near B: not picked up');
+    await fetch(`${base}/rider/location`, { method: 'POST', headers: head(riderA._id), body: JSON.stringify({ lat: 25.3351, lng: 82.9951 }) });
+    assert.ok((await Order.findById(order._id).lean())?.pickedUpAt, 'at A: picked up');
+    assert.equal((await list(riderB._id)).some((o) => o._id === String(order._id)), false, 'still hidden from B');
+  } finally {
+    server.close();
+    await mongoose.disconnect();
+    await db.stop();
+  }
+});
