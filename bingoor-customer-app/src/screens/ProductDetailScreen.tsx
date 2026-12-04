@@ -593,7 +593,7 @@ export function ProductDetailScreen() {
             <Txt variant="caption" tone="muted">
               {qty > 0 ? `${qty} in cart` : 'Total'}
             </Txt>
-            <Txt variant="h2" numberOfLines={1}>
+            <Txt variant="h2" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
               {currency(product.price * Math.max(qty, 1))}
             </Txt>
           </View>
@@ -830,9 +830,10 @@ const styles = themed(({ c, elevation }) => ({
     paddingHorizontal: gutter,
     paddingVertical: space.md,
   },
-  buyPrice: { flexShrink: 1, marginRight: space.md },
+  // The price is never cut: it keeps its width and the buttons beside it give way.
+  buyPrice: { flexShrink: 0, marginRight: space.md },
   buyBtn: { flex: 1 },
-  buyActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', flex: 1 },
+  buyActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', flex: 1, flexShrink: 1 },
   cartBtn: { marginLeft: space.sm, flex: 1 },
 
   sheetIntro: { marginBottom: space.lg },

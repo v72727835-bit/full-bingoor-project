@@ -135,6 +135,8 @@ function ProductCardBase({ product, width, onPress, deliveryText: deliveryTextPr
               </Txt>
             ) : null}
           </View>
+          {/* The button never squeezes the price: when both do not fit on one line it moves below, on the right. */}
+          <View style={styles.buyAction}>
             {soldOut ? (
               <Pressable
                 onPress={() => setNotifyOpen(true)}
@@ -190,6 +192,7 @@ function ProductCardBase({ product, width, onPress, deliveryText: deliveryTextPr
                 )}
               </Pressable>
             )}
+          </View>
         </View>
       </View>
       <NotifyMeSheet visible={notifyOpen} onClose={() => setNotifyOpen(false)} productId={product._id} productName={product.name} />
@@ -293,8 +296,10 @@ const styles = themed(({ c }) => ({
 
   body: { paddingTop: space.sm, gap: ms(4), alignItems: 'stretch' },
   unit: { fontWeight: '800', color: c.inkBody },
-  buyRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: ms(4), gap: ms(6) },
-  priceCol: { flexShrink: 1 },
+  buyRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', marginTop: ms(4), columnGap: ms(6), rowGap: ms(6) },
+  // The full price and MRP always show; never cut to "₹4…".
+  priceCol: { flexShrink: 0 },
+  buyAction: { marginLeft: 'auto' },
   priceRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: ms(5), flexWrap: 'wrap' },
   mrp: { textDecorationLine: 'line-through' },
   name: { minHeight: ms(38) },

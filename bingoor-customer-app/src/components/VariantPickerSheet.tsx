@@ -121,7 +121,7 @@ const styles = themed(({ c }) => ({
   },
   thumb: { width: ms(48), height: ms(48), backgroundColor: c.surfaceSunken },
   info: { flex: 1, gap: ms(3) },
-  priceRow: { flexDirection: 'row', alignItems: 'center', gap: ms(6) },
+  priceRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: ms(6) },
   mrp: { textDecorationLine: 'line-through' },
   outChip: { paddingHorizontal: ms(8), paddingVertical: ms(5) },
   addBtn: {
