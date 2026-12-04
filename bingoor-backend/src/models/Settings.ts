@@ -230,7 +230,7 @@ const settingsSchema = new Schema<ISettings>(
     deliverySlots: {
       type: [{ key: String, label: { type: String, trim: true }, enabled: { type: Boolean, default: true }, _id: false }],
       default: [
-        { key: 'instant', label: '19 minutes', enabled: true },
+        { key: 'instant', label: '19 minute delivery', enabled: true },
         { key: 'twoHour', label: '2 hours', enabled: true },
         { key: 'nextDay', label: 'Next day delivery', enabled: true },
       ],
@@ -254,10 +254,10 @@ const settingsSchema = new Schema<ISettings>(
           },
         ],
         default: [
-          { upToKm: 9, minOrder: 199, freeAbove: 199, fee: 39, nextDay: false, redOrder: false, deliveryText: '19 minutes', days: 0 },
-          { upToKm: 15, minOrder: 999, freeAbove: 999, fee: 39, nextDay: false, redOrder: true, points: 70, deliveryText: '19 minutes', days: 0 },
-          { upToKm: 25, minOrder: 699, freeAbove: 699, fee: 39, nextDay: true, redOrder: false, points: 150, deliveryText: 'Next day delivery', days: 1 },
-          { upToKm: 30, minOrder: 1199, freeAbove: 1199, fee: 39, nextDay: true, redOrder: false, points: 180, deliveryText: 'Next day delivery', days: 1 },
+          { upToKm: 9, minOrder: 199, freeAbove: 199, fee: 39, nextDay: false, redOrder: false, points: 0, deliveryText: '19 minute delivery', days: 0 },
+          { upToKm: 15, minOrder: 299, freeAbove: 999, fee: 70, nextDay: false, redOrder: true, points: 70, deliveryText: '19 minute delivery', days: 0 },
+          { upToKm: 25, minOrder: 599, freeAbove: 699, fee: 100, nextDay: true, redOrder: false, points: 150, deliveryText: 'Next day delivery', days: 1 },
+          { upToKm: 30, minOrder: 699, freeAbove: 1199, fee: 150, nextDay: true, redOrder: false, points: 180, deliveryText: 'Next day delivery', days: 1 },
         ],
       },
       beyondDays: { type: Number, default: 3, min: 1 },

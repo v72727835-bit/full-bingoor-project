@@ -1,3 +1,4 @@
+import { useDeliveryPromise } from '../store/deliveryPromise';
 import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import React, { useEffect, useRef } from 'react';
@@ -18,6 +19,8 @@ export function OrderSuccessScreen() {
   const pop = useRef(new Animated.Value(0)).current;
   const count = params.orderIds.length;
   const days = params.deliveryDays ?? 0;
+  // Same-day: the admin's delivery time in full words ("19 minute delivery", "2 hour delivery").
+  const promise = useDeliveryPromise();
 
   useEffect(() => {
     Animated.sequence([
@@ -91,7 +94,7 @@ export function OrderSuccessScreen() {
             <View style={styles.eta}>
               <Ionicons name="time-outline" size={ms(16)} color={colors.brand} />
               <Txt variant="labelSm" tone="brand" style={styles.etaText}>
-                {days > 1 ? `Delivery in about ${days} days` : days === 1 ? 'Delivery by tomorrow' : 'Arriving in about 19 minutes'}
+                {days > 1 ? `Delivery in about ${days} days` : days === 1 ? 'Delivery by tomorrow' : promise}
               </Txt>
             </View>
           </View>

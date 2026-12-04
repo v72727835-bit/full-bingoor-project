@@ -7,7 +7,7 @@ import { useSyncExternalStore } from 'react';
  * it here, so every product card in every list (search, categories, shop,
  * wishlist...) shows the same promise as the header instead of a fixed "19 min".
  */
-let promise = '19 min';
+let promise = '19 minute delivery';
 const listeners = new Set<() => void>();
 
 export function setDeliveryPromise(next: string) {

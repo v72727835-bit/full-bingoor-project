@@ -90,3 +90,16 @@ test('after 30 km the delivery fee is the products own charges added up, always 
   // Within 30 km the product charges are ignored: the row's fee rules.
   assert.equal(quoteDelivery(settings, { subtotal: 300, distanceKm: 12, slot: 'instant', farCharge: 500 }).deliveryFee, 70);
 });
+
+test('PDF: delivery time always in full words, and the first row never needs points', async () => {
+  const { fullDeliveryText, pointsTarget, deliveryTextFor } = await import('../src/services/pricing.service');
+  assert.equal(fullDeliveryText('19 min'), '19 minute delivery');
+  assert.equal(fullDeliveryText('19 minutes'), '19 minute delivery');
+  assert.equal(fullDeliveryText('2 hr'), '2 hour delivery');
+  assert.equal(fullDeliveryText('Same day delivery'), 'Same day delivery');
+  assert.equal(deliveryTextFor({ deliverySlots: [{ key: 'instant', label: '19 min', enabled: true }] } as never, 0), '19 minute delivery');
+  const settings = { cartPoints: { enabled: true, target: 40 }, pricing: { bands: [
+    { upToKm: 9, points: 50 }, { upToKm: 15, points: 70 }, { upToKm: 25, points: 150 }, { upToKm: 30, points: 180 },
+  ] } } as never;
+  assert.deepEqual([3, 12, 20, 28].map((km) => pointsTarget(settings, km)), [0, 70, 150, 180]);
+});

@@ -24,6 +24,7 @@ test('cart points needed follow the distance band', () => {
 });
 
 test('a band without its own number uses the global target', () => {
-  const s = { cartPoints: { enabled: true, target: 47, suggestions: [] }, pricing: { bands: [{ upToKm: 10, minOrder: 0, freeAbove: 0, fee: 0, nextDay: false, redOrder: false }] } } as never;
-  assert.equal(pointsTarget(s, 3), 47);
+  const s = { cartPoints: { enabled: true, target: 47, suggestions: [] }, pricing: { bands: [{ upToKm: 5, minOrder: 0, freeAbove: 0, fee: 0, nextDay: false, redOrder: false }, { upToKm: 10, minOrder: 0, freeAbove: 0, fee: 0, nextDay: false, redOrder: false }] } } as never;
+  assert.equal(pointsTarget(s, 3), 0, 'the first row never needs points');
+  assert.equal(pointsTarget(s, 8), 47);
 });

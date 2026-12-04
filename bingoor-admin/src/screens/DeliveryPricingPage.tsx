@@ -152,7 +152,7 @@ function PricingCard({ settings, onSave }: { settings: Settings; onSave: Save })
       .sort((a, b) => a.upToKm - b.upToKm)
       .map((band) => {
         const days = typeof band.days === 'number' ? band.days : band.upToKm <= 15 ? 0 : 1;
-        return { ...band, days, deliveryText: band.deliveryText ?? (days === 0 ? '19 minutes' : days === 1 ? 'Next day delivery' : `${days} days delivery`) };
+        return { ...band, days, deliveryText: band.deliveryText ?? (days === 0 ? '19 minute delivery' : days === 1 ? 'Next day delivery' : `${days} days delivery`) };
       }),
   });
   const [rowError, setRowError] = useState('');
@@ -259,7 +259,7 @@ function PricingCard({ settings, onSave }: { settings: Settings; onSave: Save })
                 <td><input type="number" min={0} value={b.freeAbove} onChange={(e) => setBand(i, { freeAbove: num(e.target.value) })} style={{ width: 100 }} /></td>
                 <td><input type="number" min={0} value={b.fee} onChange={(e) => setBand(i, { fee: num(e.target.value) })} style={{ width: 80 }} /></td>
                 <td><input type="checkbox" checked={b.redOrder} onChange={(e) => setBand(i, { redOrder: e.target.checked })} /></td>
-                <td><input type="number" min={0} value={b.points ?? ''} placeholder="default" onChange={(e) => setBand(i, { points: e.target.value === '' ? null : num(e.target.value) })} style={{ width: 90 }} /></td>
+                <td>{b.upToKm === Math.min(...p.bands.map((x) => x.upToKm)) ? <span className="cell-muted" title="The first row never needs Cart points">Not needed</span> : <input type="number" min={0} value={b.points ?? ''} placeholder="default" onChange={(e) => setBand(i, { points: e.target.value === '' ? null : num(e.target.value) })} style={{ width: 90 }} />}</td>
                 <td>
                   <Button variant="ghost" size="sm" onClick={() => setP((cur) => ({ ...cur, bands: cur.bands.filter((_, j) => j !== i) }))} disabled={p.bands.length <= 1}>
                     Remove
@@ -278,7 +278,7 @@ function PricingCard({ settings, onSave }: { settings: Settings; onSave: Save })
           onClick={() =>
             setP((cur) => {
               const sorted = [...cur.bands].sort((a, b) => a.upToKm - b.upToKm);
-              const last = sorted[sorted.length - 1] ?? { upToKm: 0, minOrder: 199, freeAbove: 199, fee: 39, nextDay: false, redOrder: false, deliveryText: '19 minutes', days: 0 };
+              const last = sorted[sorted.length - 1] ?? { upToKm: 0, minOrder: 199, freeAbove: 199, fee: 39, nextDay: false, redOrder: false, deliveryText: '19 minute delivery', days: 0 };
               return { ...cur, bands: [...sorted, { ...last, upToKm: last.upToKm + 5 }] };
             })
           }

@@ -39,10 +39,10 @@ type QuoteSettings = Pick<ISettings, 'pricing' | 'twoHourCharge'> & Partial<Pick
 const DEFAULTS: Pricing = {
   handlingFee: 2,
   bands: [
-    { upToKm: 9, minOrder: 199, freeAbove: 199, fee: 39, nextDay: false, redOrder: false, deliveryText: '19 minutes', days: 0 },
-    { upToKm: 15, minOrder: 999, freeAbove: 999, fee: 39, nextDay: false, redOrder: true, points: 70, deliveryText: '19 minutes', days: 0 },
-    { upToKm: 25, minOrder: 699, freeAbove: 699, fee: 39, nextDay: true, redOrder: false, points: 150, deliveryText: 'Next day delivery', days: 1 },
-    { upToKm: 30, minOrder: 1199, freeAbove: 1199, fee: 39, nextDay: true, redOrder: false, points: 180, deliveryText: 'Next day delivery', days: 1 },
+    { upToKm: 9, minOrder: 199, freeAbove: 199, fee: 39, nextDay: false, redOrder: false, points: 0, deliveryText: '19 minute delivery', days: 0 },
+    { upToKm: 15, minOrder: 299, freeAbove: 999, fee: 70, nextDay: false, redOrder: true, points: 70, deliveryText: '19 minute delivery', days: 0 },
+    { upToKm: 25, minOrder: 599, freeAbove: 699, fee: 100, nextDay: true, redOrder: false, points: 150, deliveryText: 'Next day delivery', days: 1 },
+    { upToKm: 30, minOrder: 699, freeAbove: 1199, fee: 150, nextDay: true, redOrder: false, points: 180, deliveryText: 'Next day delivery', days: 1 },
   ],
   beyondDays: 3,
   beyondMinOrder: 199,
@@ -67,7 +67,18 @@ export function bandDays(b: Band): number {
 export function deliveryTextFor(settings: Partial<Pick<ISettings, 'deliverySlots'>> | null, days: number): string {
   if (days >= 2) return `${days} days delivery`;
   if (days === 1) return 'Next day delivery';
-  return settings?.deliverySlots?.find((x) => x.enabled && x.label?.trim())?.label.trim() || '19 minutes';
+  return fullDeliveryText(settings?.deliverySlots?.find((x) => x.enabled && x.label?.trim())?.label) || '19 minute delivery';
+}
+
+/**
+ * The delivery time always in full words: a short "19 min" / "19 minutes" / "2 hr" typed by the admin is shown as
+ * "19 minute delivery" / "2 hour delivery" (client: never the cut "19 min"). Anything else stays exactly as typed.
+ */
+export function fullDeliveryText(text: string | null | undefined): string {
+  const t = (text ?? '').trim();
+  const m = /^(\d+)\s*(min|mins|minute|minutes|hr|hrs|hour|hours)\.?$/i.exec(t);
+  if (!m) return t;
+  return `${m[1]} ${/^m/i.test(m[2]) ? 'minute' : 'hour'} delivery`;
 }
 
 /** The rows, nearest first. */
@@ -110,14 +121,14 @@ export function quoteDelivery(
     days = bandDays(band);
     // Same-day rows show the admin's 1st delivery time box ("19 minute delivery", "2 hour delivery", "Same day
     // delivery"...) everywhere; next-day and longer rows show their own row text.
-    deliveryText = days === 0 ? deliveryTextFor(settings, 0) : band.deliveryText?.trim() || deliveryTextFor(settings, days);
+    deliveryText = days === 0 ? deliveryTextFor(settings, 0) : fullDeliveryText(band.deliveryText) || deliveryTextFor(settings, days);
   } else {
     band = bands[bands.length - 1];
     minOrder = pricing.beyondMinOrder ?? band.minOrder;
     freeAbove = band.freeAbove;
     fee = pricing.beyondFee ?? band.fee;
     days = pricing.beyondDays ?? 3;
-    deliveryText = pricing.beyondDeliveryText?.trim() || deliveryTextFor(settings, days);
+    deliveryText = fullDeliveryText(pricing.beyondDeliveryText) || deliveryTextFor(settings, days);
   }
   // Past the last row (30 km+): the delivery charge is what the admin set on each product (per piece), added up.
   // It is always charged (no free-delivery amount). Only when no product in the basket has one does the old
@@ -236,7 +247,7 @@ export function quoteCart(
 
 /**
  * Cart points the basket must reach before checkout, by distance (client rule):
- * e.g. up to 9 km none, 9-15 km 70, 15-25 km 150, 25-30 km 180. A band without
+ * e.g. the first row (up to 9 km) never, 9-15 km 70, 15-25 km 150, 25-30 km 180. A band without
  * its own number uses the global Cart points target; past the last band the
  * "beyond" number (else the last band's). Unknown distance: the global target.
  */
@@ -251,6 +262,8 @@ export function pointsTarget(
   if (distanceKm === null || !bands.length) return global;
   const own = (n: number | null | undefined) => (typeof n === 'number' && n >= 0 ? n : undefined);
   const band = bands.find((b) => distanceKm <= b.upToKm);
+  // The first (nearest) row never needs points (client: "0-9 km: point ki jarurat nahi hai").
+  if (band === bands[0]) return 0;
   if (band) return own(band.points) ?? global;
   const last = bands[bands.length - 1];
   return own(settings?.pricing?.beyondPoints) ?? own(last.points) ?? global;

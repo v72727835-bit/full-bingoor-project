@@ -46,7 +46,7 @@ test('product and category pages open with a location, by road', { timeout: 9000
     const page = await get(`/products/${p.slug}?lat=26.88&lng=75.75`);
     assert.equal(page.status, 200, JSON.stringify(page.body));
     assert.equal(page.body.data.name, 'tea');
-    assert.equal(page.body.data.deliveryText, '19 minutes', "the admin's time for 4.9 km");
+    assert.equal(page.body.data.deliveryText, '19 minute delivery', "the admin's time for 4.9 km");
     // A bad or half location is ignored, never an error.
     assert.equal((await get(`/products/${p.slug}?lat=abc&lng=75.75`)).status, 200);
     assert.equal((await get(`/products/${p.slug}?lat=26.88`)).status, 200);

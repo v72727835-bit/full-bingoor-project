@@ -94,7 +94,7 @@ test('the basket minimum is judged on the whole cart outside the nearest row', {
     assert.equal(res.status, 409);
     const body = (await res.json()) as { errors?: { reason: string }[]; details?: { reason: string }[] };
     const reasons = (body.errors ?? body.details ?? []).map((p) => p.reason);
-    assert.deepEqual(reasons, ['min_order_999'], 'one cart-level minimum (the 9-15 km row), not one per warehouse');
+    assert.deepEqual(reasons, ['min_order_299'], 'one cart-level minimum (the 9-15 km row), not one per warehouse');
     assert.equal(await Order.countDocuments({ user: user._id }), 0);
   } finally {
     server.close();

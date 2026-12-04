@@ -7,7 +7,7 @@ import { useSettings } from './SettingsContext';
 const KEY = 'bingoor_slot';
 
 const FALLBACK: { key: SlotKey; label: string }[] = [
-  { key: 'instant', label: '19 minutes' },
+  { key: 'instant', label: '19 minute delivery' },
   { key: 'twoHour', label: '2 hours' },
   { key: 'nextDay', label: 'Next day delivery' },
 ];
@@ -20,7 +20,7 @@ interface SlotApi {
   label: string;
 }
 
-const SlotContext = createContext<SlotApi>({ slots: FALLBACK, slot: 'instant', setSlot: () => undefined, label: '19 minutes' });
+const SlotContext = createContext<SlotApi>({ slots: FALLBACK, slot: 'instant', setSlot: () => undefined, label: '19 minute delivery' });
 
 /** Which delivery time the customer picked - shared by the home page, the cart and checkout. */
 export function SlotProvider({ children }: { children: React.ReactNode }) {

@@ -9,7 +9,7 @@ export function shortDelivery(home: Pick<Home, 'deliveryMins' | 'deliveryText'> 
 
 /** Words for a number of days when the server sent none (older responses). */
 export function daysText(days: number): string {
-  return days >= 2 ? `${days} days delivery` : days === 1 ? 'Next day delivery' : '19 minutes';
+  return days >= 2 ? `${days} days delivery` : days === 1 ? 'Next day delivery' : '19 minute delivery';
 }
 
 /** The delivery time for a cart quote: exactly what the admin typed for the customer's distance row. */

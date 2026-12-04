@@ -45,7 +45,7 @@ test('15-30 km shows next day and 30+ km shows 3 days even when the warehouse ra
     };
 
     const cases: [number, number, string][] = [
-      [0, 0, '19 minutes'], [9, 0, '19 minutes'], [14, 0, '19 minutes'],
+      [0, 0, '19 minute delivery'], [9, 0, '19 minute delivery'], [14, 0, '19 minute delivery'],
       [16, 1, 'Next day delivery'], [20, 1, 'Next day delivery'], [25, 1, 'Next day delivery'], [29, 1, 'Next day delivery'],
       [31, 3, '3 days delivery'], [45, 3, '3 days delivery'],
     ];

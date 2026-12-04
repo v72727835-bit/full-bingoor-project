@@ -29,7 +29,7 @@ test('every row needs its minimum; then short points are filled by the auto-adde
     await Settings.create({
       key: 'global',
       cartPoints: { enabled: true, target: 50, suggestions: [] },
-      pricing: { handlingFee: 2, bands: [row(9, 199, 50), row(15, 999, 50)], beyondDays: 3 },
+      pricing: { handlingFee: 2, bands: [row(1, 0, 0), row(9, 199, 50), row(15, 999, 50)], beyondDays: 3 },
     });
     const owner = await User.create({ name: 'Owner', phone: '9000000000', password: 'test-password', role: 'seller' });
     // Warehouse at the origin; customers about 3 km and about 12 km north of it.
@@ -50,7 +50,7 @@ test('every row needs its minimum; then short points are filled by the auto-adde
     const place = (c: { auth: Record<string, string>; addressId: string }) =>
       fetch(`${base}/orders`, { method: 'POST', headers: c.auth, body: JSON.stringify({ addressId: c.addressId, paymentMethod: 'cod' }) });
 
-    /* ---- 3 km: the nearest row ---- */
+    /* ---- 3 km: the 1-9 km row (the very first row, up to 1 km, never needs points) ---- */
     // Rs 50, under the Rs 199 minimum: the minimum must be reached first, in this row too.
     const small = await customer('9000000003', 3);
     const sq = await getJson(`/cart/quote?addressId=${small.addressId}`, small.auth);
