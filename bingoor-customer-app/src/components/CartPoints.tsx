@@ -19,12 +19,27 @@ import { Txt } from '../ui/Text';
  * are still short do these rows of points products show. If they press Proceed without picking one, the cart
  * screen adds one for them then. The rows (up to three) slide sideways and follow the admin's sort code.
  */
-export function CartPoints({ ready = true }: { ready?: boolean }) {
+export function CartPoints({ ready = true, keepOpen = false, header, onSheetOpenChange }: {
+  ready?: boolean;
+  /** PDF8: keep the products on screen after the points product was added for the customer (points met). */
+  keepOpen?: boolean;
+  /** Shown above the products (the timer message after the added product was taken out). */
+  header?: React.ReactNode;
+  onSheetOpenChange?: (open: boolean) => void;
+}) {
   const { cart, add, pending } = useCart();
   const pts = cart.points;
   const nav = useNavigation<AppNav>();
   const { width } = useWindowDimensions();
   const [allOpen, setAllOpen] = useState(false);
+  useEffect(() => {
+    onSheetOpenChange?.(allOpen);
+  }, [allOpen, onSheetOpenChange]);
+  // The last products offered: once the points are met the server sends none, but the rows stay on screen.
+  const [lastList, setLastList] = useState(pts?.suggestions ?? []);
+  useEffect(() => {
+    if (pts?.suggestions?.length) setLastList(pts.suggestions);
+  }, [pts?.suggestions]);
   const [allItems, setAllItems] = useState<ProductSummary[] | null>(null);
   const [allError, setAllError] = useState('');
   useEffect(() => {
@@ -85,7 +100,7 @@ export function CartPoints({ ready = true }: { ready?: boolean }) {
     </Sheet>
   );
 
-  if (!ready || !pts?.enabled || pts.met || pts.suggestions.length === 0)
+  if (!ready || !pts?.enabled || (pts.met && !keepOpen) || lastList.length === 0)
     return (
       <>
         {null}
@@ -93,7 +108,7 @@ export function CartPoints({ ready = true }: { ready?: boolean }) {
       </>
     );
 
-  const list = pts.suggestions;
+  const list = pts.suggestions.length ? pts.suggestions : lastList;
   const count = list.length > 16 ? 3 : list.length > 8 ? 2 : 1;
   const size = Math.ceil(list.length / count);
   const rows = Array.from({ length: count }, (_, i) =>
@@ -103,9 +118,11 @@ export function CartPoints({ ready = true }: { ready?: boolean }) {
   return (
     <>
       <View style={styles.box}>
-        <Txt variant="label" style={styles.note}>
-          Add any one product from below, or press Proceed and we add one for you
-        </Txt>
+        {header ?? (pts.met ? null : (
+          <Txt variant="label" style={styles.note}>
+            Add any one product from below, or press Proceed and we add one for you
+          </Txt>
+        ))}
         {rows.map((row, r) => (
           <ScrollView
             key={r}

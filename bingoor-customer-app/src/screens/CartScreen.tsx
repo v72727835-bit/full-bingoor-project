@@ -1,9 +1,9 @@
 import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import { useNavigation } from '@react-navigation/native';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useCart } from '../context/CartContext';
-import { AUTO_REMOVE_MESSAGE, autoAddedId, forgetAutoAdded, rememberAutoAdded } from '../store/pointsAuto';
+import { PICK_SECONDS, autoAddedId, autoRemovedMessage, forgetAutoAdded, rememberAutoAdded } from '../store/pointsAuto';
 import type { TabScreenProps } from '../navigation/TabsContext';
 import { useGoToTab } from '../navigation/TabsContext';
 import type { AppNav } from '../navigation/types';
@@ -85,20 +85,85 @@ export function CartScreen({ active }: TabScreenProps) {
     }
     navigation.navigate('Checkout');
   };
-  // Taking out (or lowering) the product that was added for them: a popup first says what that means.
-  const guardAuto = (productId: string, action: () => void) => {
-    if (autoAddedId() !== productId) return action();
-    Alert.alert('Remove this product?', AUTO_REMOVE_MESSAGE, [
-      { text: 'Keep it', style: 'cancel' },
-      { text: 'Remove', style: 'destructive', onPress: () => { forgetAutoAdded(); action(); } },
-    ]);
-  };
-  const changeQty = (productId: string, q: number) => {
-    const current = cart.groups.flatMap((g) => g.items).find((i) => i.productId === productId)?.quantity ?? 0;
-    if (q < current) guardAuto(productId, () => void setQuantity(productId, q));
-    else void setQuantity(productId, q);
-  };
-  const removeLine = (productId: string) => guardAuto(productId, () => void remove(productId));
+  /*
+   * PDF8, the points flow in the cart:
+   * 1. The moment the shopping minimum is reached with the points still short, the points product is added
+   *    and the cart scrolls down to the points products - no message, no timer yet.
+   * 2. If the customer takes it out (or lowers it) the cart scrolls down again, now with a message (English
+   *    and Hindi) and a 20-second timer over the same products.
+   * 3. Picking a product in time is fine; otherwise it is added again. While "See all products" is open the
+   *    timer waits for the sheet to close, so the sheet keeps working after the 20 seconds.
+   */
+  const short = pointsShort && amountMet;
+  const [autoPhase, setAutoPhase] = useState<'none' | 'added' | 'countdown'>(() => (autoAddedId() ? 'added' : 'none'));
+  const [deadline, setDeadline] = useState(0);
+  const [now, setNow] = useState(0);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [lastQty, setLastQty] = useState(1);
+  useEffect(() => {
+    if (cart.points?.autoAddQty) setLastQty(cart.points.autoAddQty);
+  }, [cart.points?.autoAddQty]);
+  const scrollRef = useRef<React.ElementRef<typeof ScrollView>>(null);
+  const pointsY = useRef(0);
+  const adding = useRef(false);
+  const scrollToPoints = () => setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, pointsY.current - 12), animated: true }), 250);
+  const autoAdd = useCallback(async (): Promise<boolean> => {
+    const pts = cart.points;
+    const id = pts?.autoAddId ?? pts?.suggestions[0]?.productId;
+    if (!id || adding.current) return false;
+    adding.current = true;
+    setTopping(true);
+    try {
+      await add(id, id === pts?.autoAddId ? Math.max(1, pts?.autoAddQty ?? 1) : 1);
+      rememberAutoAdded(id);
+      return true;
+    } catch {
+      return false;
+    } finally {
+      adding.current = false;
+      setTopping(false);
+    }
+  }, [cart.points, add]);
+  useEffect(() => {
+    if (!active) return;
+    if (cart.itemCount === 0) {
+      if (autoPhase !== 'none') {
+        forgetAutoAdded();
+        setAutoPhase('none');
+      }
+      return;
+    }
+    if (topping || adding.current || !minQuote) return;
+    if (short && autoPhase === 'none') {
+      void autoAdd().then((done) => {
+        if (done) {
+          setAutoPhase('added');
+          scrollToPoints();
+        }
+      });
+    } else if (short && autoPhase === 'added') {
+      setAutoPhase('countdown');
+      setDeadline(Date.now() + PICK_SECONDS * 1000);
+      setNow(Date.now());
+      scrollToPoints();
+    } else if (!short && autoPhase === 'countdown') {
+      setAutoPhase('added');
+    }
+  }, [active, cart.itemCount, short, autoPhase, topping, minQuote, autoAdd]);
+  useEffect(() => {
+    if (autoPhase !== 'countdown') return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [autoPhase]);
+  const secondsLeft = autoPhase === 'countdown' ? Math.max(0, Math.ceil((deadline - now) / 1000)) : 0;
+  useEffect(() => {
+    if (autoPhase !== 'countdown' || secondsLeft > 0 || !short || sheetOpen || topping || adding.current) return;
+    void autoAdd().then((done) => {
+      if (done) setAutoPhase('added');
+    });
+  }, [autoPhase, secondsLeft, short, sheetOpen, topping, autoAdd]);
+  const changeQty = (productId: string, q: number) => void setQuantity(productId, q);
+  const removeLine = (productId: string) => void remove(productId);
   const minShort = minQuote ? Math.max(0, Math.ceil(minQuote.minOrder - minQuote.subtotal)) : 0;
   // The delivery time at the top of the cart follows the customer's distance: the
   // server's quote carries the days for their band (0 = same day / minutes, 1 =
@@ -149,6 +214,7 @@ export function CartScreen({ active }: TabScreenProps) {
       />
 
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void refresh()} colors={[colors.brand]} />}
@@ -255,14 +321,6 @@ export function CartScreen({ active }: TabScreenProps) {
             </View>
           ) : null}
 
-          {pointsShort && amountMet ? (
-            <View style={styles.billWarn} accessibilityRole="alert">
-              <Ionicons name="alert-circle-outline" size={ms(15)} color={colors.danger} />
-              <Txt variant="labelSm" tone="danger" style={styles.savingsText}>
-                Add any one product from the list below, or press Proceed and we add one for you.
-              </Txt>
-            </View>
-          ) : null}
         </View>
 
         <View style={styles.bill}>
@@ -283,7 +341,23 @@ export function CartScreen({ active }: TabScreenProps) {
         </View>
 
         {/* The cart-points rule (admin panel): a top-up product before checkout. */}
-        <CartPoints ready={amountMet} />
+        <View onLayout={(e) => { pointsY.current = e.nativeEvent.layout.y; }}>
+          <CartPoints
+            ready={amountMet}
+            keepOpen={autoPhase !== 'none'}
+            onSheetOpenChange={setSheetOpen}
+            header={autoPhase === 'countdown' && short ? (
+              <View style={styles.autoMsg} accessibilityRole="text">
+                <View style={styles.autoTimer}>
+                  <Ionicons name="time-outline" size={ms(17)} color={colors.brand} />
+                  <Txt variant="label" tone="brand" weight="800">0:{String(secondsLeft).padStart(2, '0')}</Txt>
+                </View>
+                <Txt variant="bodySm">{autoRemovedMessage(lastQty).en}</Txt>
+                <Txt variant="bodySm" style={{ marginTop: space.xs }}>{autoRemovedMessage(lastQty).hi}</Txt>
+              </View>
+            ) : undefined}
+          />
+        </View>
 
         <Pressable onPress={() => goToTab('home')} accessibilityRole="button" style={styles.keepShopping} hitSlop={8}>
           <Ionicons name="add-circle-outline" size={ms(17)} color={colors.brand} />
@@ -515,6 +589,9 @@ const styles = themed(({ c, elevation }) => ({
     borderTopColor: c.border,
   },
 
+  // PDF8: the timer message over the points products - calm brand colours, never red.
+  autoMsg: { marginBottom: space.sm, padding: space.sm, borderRadius: radius.sm, borderWidth: 1, borderColor: c.brandBorder, backgroundColor: c.brandSurface },
+  autoTimer: { flexDirection: 'row', alignItems: 'center', gap: ms(6), marginBottom: space.xs },
   billWarn: { flexDirection: 'row', alignItems: 'center', gap: ms(6), marginTop: space.sm, padding: space.sm, borderRadius: radius.sm, borderWidth: 1, borderColor: c.danger, backgroundColor: c.dangerSurface },
   bill: {
     marginHorizontal: gutter,

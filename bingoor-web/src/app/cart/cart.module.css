@@ -525,3 +525,26 @@
   font-weight: 700;
   color: #d9620e;
 }
+
+/* PDF8: the message with the timer after the added points product was taken out. Calm colours, never red. */
+.autoMsg {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--brand-soft, #eef8f1);
+  border: 1px solid var(--brand-line, #cfe9d8);
+  color: var(--ink, #1b1f24);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.autoMsg p {
+  margin: 4px 0 0;
+}
+.autoTimer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--brand-text, #0e6b33);
+}

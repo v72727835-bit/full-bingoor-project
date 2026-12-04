@@ -13,7 +13,7 @@ import { useSettings } from '../../context/SettingsContext';
 import { useSlot } from '../../context/SlotContext';
 import { useToast } from '../../context/ToastContext';
 import { getTip, setTip } from '../../lib/tip';
-import { AUTO_REMOVE_MESSAGE, autoAddedId, forgetAutoAdded, rememberAutoAdded } from '../../lib/pointsAuto';
+import { PICK_SECONDS, autoAddedId, autoRemovedMessage, forgetAutoAdded, rememberAutoAdded } from '../../lib/pointsAuto';
 import { useQuote } from '../../lib/useQuote';
 import { DeliverySlots } from '../../components/DeliverySlots';
 import { fitClass } from '../../lib/art';
@@ -77,12 +77,81 @@ function CartInner() {
     }
   }, [cart?.points, addItem, minMet]);
 
-  // Taking out (or lowering) the product that was added for them: a popup first says what that means.
-  const [confirmOut, setConfirmOut] = useState<null | (() => void)>(null);
-  const guardAuto = (productId: string, action: () => void) => {
-    if (autoAddedId() === productId) setConfirmOut(() => action);
-    else action();
-  };
+  /*
+   * PDF8, the points flow on this page:
+   * 1. The moment the shopping minimum is reached with the points still short, the points product is added
+   *    and the page scrolls down to the points products - no message, no timer yet.
+   * 2. If the customer takes it out (or lowers it) the page scrolls down again, now with a message (English
+   *    and Hindi) and a 20-second timer over the same products.
+   * 3. Picking a product in time is fine; otherwise it is added again. While "See all products" is open the
+   *    timer waits for the sheet to close, so the sheet keeps working after the 20 seconds.
+   */
+  const pts = cart?.points;
+  const pointsShort = !!pts?.enabled && !pts.met && minMet;
+  const [autoPhase, setAutoPhase] = useState<'none' | 'added' | 'countdown'>('none');
+  const [deadline, setDeadline] = useState(0);
+  const [now, setNow] = useState(0);
+  const [lastIds, setLastIds] = useState<Set<string>>(() => new Set());
+  const [lastQty, setLastQty] = useState(1);
+  const topUpRef = useRef<HTMLElement | null>(null);
+  const adding = useRef(false);
+  const scrollToTopUp = () => setTimeout(() => topUpRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+  useEffect(() => {
+    if (autoAddedId()) setAutoPhase('added');
+  }, []);
+  useEffect(() => {
+    if (pts?.suggestions?.length) setLastIds(new Set(pts.suggestions.map((x) => String(x.productId))));
+    if (pts?.autoAddQty) setLastQty(pts.autoAddQty);
+  }, [pts]);
+  const autoAdd = useCallback(async () => {
+    if (adding.current) return false;
+    adding.current = true;
+    try {
+      return await addMissingPoints();
+    } finally {
+      adding.current = false;
+    }
+  }, [addMissingPoints]);
+  useEffect(() => {
+    if (!cart || cart.itemCount === 0) {
+      if (autoPhase !== 'none') {
+        forgetAutoAdded();
+        setAutoPhase('none');
+      }
+      return;
+    }
+    // Wait for the priced quote: the minimum for this distance decides whether anything is added.
+    if (topping || adding.current || !quote) return;
+    if (pointsShort && autoPhase === 'none') {
+      void autoAdd().then((done) => {
+        if (done) {
+          setAutoPhase('added');
+          scrollToTopUp();
+        }
+      });
+    } else if (pointsShort && autoPhase === 'added') {
+      setAutoPhase('countdown');
+      setDeadline(Date.now() + PICK_SECONDS * 1000);
+      setNow(Date.now());
+      scrollToTopUp();
+    } else if (!pointsShort && autoPhase === 'countdown') {
+      // They picked a product (or the amount dropped under the minimum): no timer any more.
+      setAutoPhase('added');
+    }
+  }, [cart, pointsShort, autoPhase, topping, autoAdd, quote]);
+  useEffect(() => {
+    if (autoPhase !== 'countdown') return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [autoPhase]);
+  const secondsLeft = autoPhase === 'countdown' ? Math.max(0, Math.ceil((deadline - now) / 1000)) : 0;
+  useEffect(() => {
+    if (autoPhase !== 'countdown' || secondsLeft > 0 || !pointsShort || showAll || topping || adding.current) return;
+    void autoAdd().then((done) => {
+      if (done) setAutoPhase('added');
+    });
+  }, [autoPhase, secondsLeft, pointsShort, showAll, topping, autoAdd]);
+  const guardAuto = (_productId: string, action: () => void) => action();
 
   // Full product cards for the top-up rows (the cart itself only carries a summary of each).
   // 6-day aisles: only when EVERY item is from one does the cart take the slow promise.
@@ -91,7 +160,7 @@ function CartInner() {
     allCartItems.length > 0 && allCartItems.every((i) => (i.deliveryDays ?? 0) > 1)
       ? allCartItems.reduce((m, i) => Math.max(m, i.deliveryDays ?? 0), 0)
       : 0;
-  const topUpOpen = !!cart?.points.enabled && !cart.points.met && minMet;
+  const topUpOpen = !!cart?.points.enabled && minMet && (!cart.points.met || autoPhase !== 'none');
   const [topProducts, setTopProducts] = useState<Product[] | null>(null);
   useEffect(() => {
     if (!topUpOpen || topProducts) return;
@@ -99,7 +168,7 @@ function CartInner() {
       .then(setTopProducts)
       .catch(() => setTopProducts([]));
   }, [topUpOpen, topProducts]);
-  const suggestionIds = new Set((cart?.points.suggestions ?? []).map((x) => String(x.productId)));
+  const suggestionIds = lastIds;
 
   const [tip, setTipState] = useState(0);
   useEffect(() => setTipState(getTip()), []);
@@ -147,19 +216,6 @@ function CartInner() {
     <div className="page rise" style={{ paddingTop: 22 }}>
       {/* The delivery promise is the headline of this page, so it sits centred
           and large rather than tucked under the title. */}
-      {confirmOut ? (
-        <div role="dialog" aria-modal="true" aria-labelledby="auto-out-title" onClick={() => setConfirmOut(null)}
-          style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,.45)', display: 'grid', placeItems: 'center', padding: 16 }}>
-          <div onClick={(e) => e.stopPropagation()} className="card card-pad" style={{ maxWidth: 420, width: '100%', background: 'var(--surface, #fff)' }}>
-            <h2 id="auto-out-title" className="h3" style={{ marginBottom: 8 }}>Remove this product?</h2>
-            <p className="body-sm" style={{ marginBottom: 16 }}>{AUTO_REMOVE_MESSAGE}</p>
-            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-              <Button variant="outline" onClick={() => setConfirmOut(null)}>Keep it</Button>
-              <Button onClick={() => { const go = confirmOut; setConfirmOut(null); forgetAutoAdded(); go(); }}>Remove</Button>
-            </div>
-          </div>
-        </div>
-      ) : null}
       <div className={s.eta}>
         <Icon name="bolt" size={20} />
         <span className={s.etaTime}>
@@ -292,20 +348,28 @@ function CartInner() {
               </footer>
             </section>
           ))}
-          {cart.points.enabled && !cart.points.met && minMet && cart.points.suggestions.length > 0 ? (
-            <section className={`card ${s.topup}`}>
-              <p className={s.topupNote}>Add any one product from below, or press Proceed and we add one for you.</p>
+          {topUpOpen && (suggestionIds.size > 0 || (topProducts?.length ?? 0) > 0) ? (
+            <section className={`card ${s.topup}`} ref={topUpRef} style={{ scrollMarginTop: 90 }}>
+              {autoPhase === 'countdown' && pointsShort ? (
+                <div className={s.autoMsg} role="status">
+                  <span className={s.autoTimer} aria-label={`${secondsLeft} seconds left`}>
+                    <Icon name="clock" size={16} /> 0:{String(secondsLeft).padStart(2, '0')}
+                  </span>
+                  <p>{autoRemovedMessage(lastQty).en}</p>
+                  <p lang="hi">{autoRemovedMessage(lastQty).hi}</p>
+                </div>
+              ) : null}
               {/* Blinkit-style: the first products as full cards (ADD on the photo), then "See all". */}
               <div className={s.topupGrid}>
                 {topProducts
                   ? topProducts
-                      .filter((p) => suggestionIds.has(p.id))
+                      .filter((p) => !suggestionIds.size || suggestionIds.has(p.id))
                       .slice(0, 6)
                       .map((p) => <ProductCard key={p.id} product={p} compact />)
                   : Array.from({ length: 3 }).map((_, i) => <ProductCardSkeleton key={i} />)}
               </div>
               <button type="button" className={s.topupAll} onClick={() => setShowAll(true)}>
-                {cart.points.suggestions.some((x) => x.image || x.art) ? (
+                {(cart.points.suggestions ?? []).some((x) => x.image || x.art) ? (
                   <span className={s.topupAllImgs} aria-hidden="true">
                     {cart.points.suggestions
                       .filter((x) => x.image || x.art)
