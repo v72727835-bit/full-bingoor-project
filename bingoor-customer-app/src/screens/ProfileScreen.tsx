@@ -5,7 +5,7 @@ import { Alert, Linking, Pressable, ScrollView, StatusBar, StyleSheet, View } fr
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { fetchCareUnread } from '../api/support';
 import { useAuth } from '../context/AuthContext';
-import { useCart } from '../context/CartContext';
+import { useCartSummary } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import { usePublicSettingsQuery } from '../store/catalogApi';
 import type { TabScreenProps } from '../navigation/TabsContext';
@@ -33,7 +33,7 @@ interface MenuItem {
 export function ProfileScreen({ active }: TabScreenProps) {
   const navigation = useNavigation<AppNav>();
   const { user, signOut } = useAuth();
-  const { cart } = useCart();
+  const cart = useCartSummary();
   const { items: saved } = useWishlist();
   const goToTab = useGoToTab();
   const toast = useToast();

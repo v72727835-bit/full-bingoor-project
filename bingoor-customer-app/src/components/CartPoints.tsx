@@ -4,14 +4,29 @@ import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useCart } from '../context/CartContext';
 import { fetchPointsProducts } from '../api/catalog';
 import type { AppNav } from '../navigation/types';
-import type { ProductSummary } from '../types';
+import type { CartView, ProductSummary } from '../types';
 import { ProductCard } from './ProductCard';
 import { Sheet } from '../ui/Sheet';
 import { ActivityIndicator } from 'react-native';
 import { currency, gutter, ms, radius, space, themed } from '../theme';
 import { SmartImage } from '../ui/SmartImage';
 import { Txt } from '../ui/Text';
+import { tapAdd } from '../utils/haptics';
 
+type Suggestion = NonNullable<CartView['points']>['suggestions'][number];
+
+/**
+ * A points product as a card product, so ADD shows in the cart at once (like a product card's ADD) instead
+ * of waiting for the server. It joins the basket's own warehouse group.
+ */
+export function suggestionAsProduct(sg: Suggestion, cart: CartView): ProductSummary {
+  const g = cart.groups[0]?.shop;
+  return {
+    _id: sg.productId, name: sg.name, slug: sg.slug, images: sg.image ? [sg.image] : [], icon: sg.icon,
+    price: sg.price, mrp: sg.mrp ?? sg.price, unit: sg.unit ?? '', stock: 20, rating: 0, ratingCount: 0,
+    ...(g ? { shop: { _id: g.id, name: g.name, slug: g.slug, isOpen: g.isOpen } } : {}),
+  } as ProductSummary;
+}
 
 /**
  * #35 / point 15: the hidden cart-points rule in the app, in the client's order: nothing is added while the
@@ -27,7 +42,7 @@ export function CartPoints({ ready = true, keepOpen = false, header, onSheetOpen
   header?: React.ReactNode;
   onSheetOpenChange?: (open: boolean) => void;
 }) {
-  const { cart, add, pending } = useCart();
+  const { cart, add } = useCart();
   const pts = cart.points;
   const nav = useNavigation<AppNav>();
   const { width } = useWindowDimensions();
@@ -148,8 +163,7 @@ export function CartPoints({ ready = true, keepOpen = false, header, onSheetOpen
                 ) : null}
                 <Txt variant="label">{currency(sg.price)}</Txt>
                 <Pressable
-                  onPress={() => void add(sg.productId)}
-                  disabled={pending.has(sg.productId)}
+                  onPress={() => { tapAdd(); void add(sg.productId, 1, sg.name, suggestionAsProduct(sg, cart)); }}
                   accessibilityRole="button"
                   accessibilityLabel={`Add ${sg.name}`}
                   style={styles.add}

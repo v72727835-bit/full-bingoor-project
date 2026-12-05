@@ -105,8 +105,8 @@ android {
                 arguments "-DCMAKE_OBJECT_PATH_MAX=250"
             }
         }
-        versionCode 2
-        versionName "1.1"
+        versionCode 3
+        versionName "1.2"
     }
     externalNativeBuild {
         cmake {

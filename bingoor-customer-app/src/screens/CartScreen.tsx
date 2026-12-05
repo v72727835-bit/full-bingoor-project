@@ -22,7 +22,7 @@ import { Button } from '../ui/Button';
 import { Banner, EmptyState } from '../ui/Feedback';
 import { SmartImage } from '../ui/SmartImage';
 import { Stepper } from '../ui/Stepper';
-import { CartPoints } from '../components/CartPoints';
+import { CartPoints, suggestionAsProduct } from '../components/CartPoints';
 import { Txt } from '../ui/Text';
 
 const ISSUE_TEXT: Record<string, string> = {
@@ -73,6 +73,11 @@ export function CartScreen({ active }: TabScreenProps) {
   const minMet = minQuote ? minQuote.meetsMinOrder : amountMet;
   // Points short is not a block: Proceed adds the points product first (in the quantity that completes them).
   const [topping, setTopping] = useState(false);
+  // The points product as a card product, so it shows in the basket at once (not after the server answers).
+  const asProduct = useCallback((id: string) => {
+    const sg = cart.points?.suggestions.find((x) => x.productId === id);
+    return sg ? suggestionAsProduct(sg, cart) : undefined;
+  }, [cart]);
   const proceed = async () => {
     const pts = cart.points;
     // Only once the shopping amount for this distance is reached (Rs 199...): under it nothing is added.
@@ -81,7 +86,7 @@ export function CartScreen({ active }: TabScreenProps) {
       if (!id) return;
       setTopping(true);
       try {
-        await add(id, id === pts.autoAddId ? Math.max(1, pts.autoAddQty ?? 1) : 1);
+        await add(id, id === pts.autoAddId ? Math.max(1, pts.autoAddQty ?? 1) : 1, undefined, asProduct(id));
         rememberAutoAdded(id);
       } catch {
         setTopping(false);
@@ -120,7 +125,7 @@ export function CartScreen({ active }: TabScreenProps) {
     adding.current = true;
     setTopping(true);
     try {
-      await add(id, id === pts?.autoAddId ? Math.max(1, pts?.autoAddQty ?? 1) : 1);
+      await add(id, id === pts?.autoAddId ? Math.max(1, pts?.autoAddQty ?? 1) : 1, undefined, asProduct(id));
       rememberAutoAdded(id);
       return true;
     } catch {
@@ -129,7 +134,7 @@ export function CartScreen({ active }: TabScreenProps) {
       adding.current = false;
       setTopping(false);
     }
-  }, [cart.points, add]);
+  }, [cart.points, add, asProduct]);
   useEffect(() => {
     if (!active) return;
     if (cart.itemCount === 0) {

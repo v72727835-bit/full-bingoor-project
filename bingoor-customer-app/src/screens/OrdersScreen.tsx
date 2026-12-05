@@ -5,7 +5,7 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-nat
 import { getErrorMessage } from '../api/client';
 import { fetchOrders, reorder } from '../api/orders';
 import { ORDER_META, OrderStatusChip } from '../components/OrderStatusChip';
-import { useCart } from '../context/CartContext';
+import { useCartActions } from '../context/CartContext';
 import type { TabScreenProps } from '../navigation/TabsContext';
 import { useGoToTab } from '../navigation/TabsContext';
 import type { AppNav } from '../navigation/types';
@@ -25,7 +25,7 @@ type Filter = 'active' | 'past';
 export function OrdersScreen({ active }: TabScreenProps) {
   const navigation = useNavigation<AppNav>();
   const goToTab = useGoToTab();
-  const { applyCart } = useCart();
+  const { applyCart } = useCartActions();
   const toast = useToast();
 
   const [filter, setFilter] = useState<Filter>('active');

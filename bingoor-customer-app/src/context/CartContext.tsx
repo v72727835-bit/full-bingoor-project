@@ -60,12 +60,34 @@ function createQtyStore() {
 }
 type QtyStore = ReturnType<typeof createQtyStore>;
 
+/** The cart badge numbers (count + total) as a tiny store: the tab bar and the account page re-render only when THESE change. */
+function createSummaryStore() {
+  let summary = { itemCount: 0, total: 0 };
+  const listeners = new Set<() => void>();
+  return {
+    get: () => summary,
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+    update(view: CartView) {
+      if (view.itemCount === summary.itemCount && view.total === summary.total) return;
+      summary = { itemCount: view.itemCount, total: view.total };
+      listeners.forEach((l) => l());
+    },
+  };
+}
+type SummaryStore = ReturnType<typeof createSummaryStore>;
+
 /** The cart actions never change identity, so a component that only adds items never re-renders for cart changes. */
 interface CartActions {
   add: CartApi['add'];
   setQuantity: CartApi['setQuantity'];
   remove: CartApi['remove'];
+  applyCart: CartApi['applyCart'];
+  settle: CartApi['settle'];
   qtyStore: QtyStore;
+  summaryStore: SummaryStore;
 }
 const CartActionsContext = createContext<CartActions | undefined>(undefined);
 
@@ -84,6 +106,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [pending, setPending] = useState<Set<string>>(new Set());
   const mounted = useRef(true);
   const qtyStore = useRef<QtyStore>(createQtyStore()).current;
+  const summaryStore = useRef<SummaryStore>(createSummaryStore()).current;
   const confirmed = useRef<CartView>(EMPTY);
   const operations = useRef<{ id: number; productId: string; apply: (cart: CartView) => CartView; request: () => Promise<CartView> }[]>([]);
   const serial = useRef(Promise.resolve());
@@ -95,7 +118,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setPending(new Set(operations.current.map((op) => op.productId)));
   };
 
-  useLayoutEffect(() => { qtyStore.update(cart); }, [cart, qtyStore]);
+  useLayoutEffect(() => { qtyStore.update(cart); summaryStore.update(cart); }, [cart, qtyStore, summaryStore]);
 
   useEffect(() => {
     mounted.current = true;
@@ -191,12 +214,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const clear = useCallback(() => run('__all', () => cartApi.clearCart(), () => EMPTY), [run]);
 
+  const settle = useCallback(async () => { await serial.current; }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const applyCart = useCallback((next: CartView) => { confirmed.current = next; publish(); }, []);
   const value = useMemo<CartApi>(
-    () => ({ cart, loading, pending, refresh, settle: async () => { await serial.current; }, quantityOf, add, setQuantity, remove, clear, applyCart: (next: CartView) => { confirmed.current = next; publish(); } }),
-    [cart, loading, pending, refresh, quantityOf, add, setQuantity, remove, clear],
+    () => ({ cart, loading, pending, refresh, settle, quantityOf, add, setQuantity, remove, clear, applyCart }),
+    [cart, loading, pending, refresh, settle, quantityOf, add, setQuantity, remove, clear, applyCart],
   );
 
-  const actions = useMemo<CartActions>(() => ({ add, setQuantity, remove, qtyStore }), [add, setQuantity, remove, qtyStore]);
+  const actions = useMemo<CartActions>(() => ({ add, setQuantity, remove, applyCart, settle, qtyStore, summaryStore }), [add, setQuantity, remove, applyCart, settle, qtyStore, summaryStore]);
 
   return (
     <CartActionsContext.Provider value={actions}>
@@ -211,6 +237,20 @@ export function useCartItem(productId: string) {
   if (!ctx) throw new Error('useCartItem must be used inside <CartProvider>');
   const quantity = useSyncExternalStore(ctx.qtyStore.subscribe, () => ctx.qtyStore.get(productId), () => 0);
   return { quantity, add: ctx.add, setQuantity: ctx.setQuantity, remove: ctx.remove };
+}
+
+/** Just the badge numbers (item count, total): re-renders only when they change, never on every cart detail. */
+export function useCartSummary() {
+  const ctx = useContext(CartActionsContext);
+  if (!ctx) throw new Error('useCartSummary must be used inside <CartProvider>');
+  return useSyncExternalStore(ctx.summaryStore.subscribe, ctx.summaryStore.get, ctx.summaryStore.get);
+}
+
+/** The cart actions only (add, set quantity, apply a server cart): never re-renders for cart changes. */
+export function useCartActions() {
+  const ctx = useContext(CartActionsContext);
+  if (!ctx) throw new Error('useCartActions must be used inside <CartProvider>');
+  return ctx;
 }
 
 export function useCart(): CartApi {

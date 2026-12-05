@@ -5,7 +5,7 @@ import { FlatList, Pressable, ScrollView, StyleSheet, View, useWindowDimensions 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CategoryArt } from '../components/CategoryTile';
 import { ProductCard } from '../components/ProductCard';
-import { useCart } from '../context/CartContext';
+import { useCartSummary } from '../context/CartContext';
 import type { AppNav, AppRoute } from '../navigation/types';
 import { colors, currency, gutter, hitSlop, ms, radius, space, themed, useTheme } from '../theme';
 import { BrandFilter } from '../components/BrandFilter';
@@ -39,7 +39,7 @@ export function CategoryBrowseScreen() {
   const { params } = useRoute<AppRoute<'CategoryBrowse'>>();
   const insets = useSafeAreaInsets();
   const { c, tint } = useTheme();
-  const { cart } = useCart();
+  const cart = useCartSummary();
   const grid = useGrid();
   const { width } = useWindowDimensions();
 

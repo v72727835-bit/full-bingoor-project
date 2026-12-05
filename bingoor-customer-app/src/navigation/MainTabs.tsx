@@ -1,8 +1,8 @@
-import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import React, { Activity, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { CartDock } from '../components/CartDock';
 import { OrderProgressPopup } from '../components/OrderProgressPopup';
-import { useCart } from '../context/CartContext';
+import { useCartSummary } from '../context/CartContext';
 import { BrowseScreen } from '../screens/BrowseScreen';
 import { CartScreen } from '../screens/CartScreen';
 import { FestivalScreen } from '../screens/FestivalScreen';
@@ -37,7 +37,7 @@ export function MainTabs() {
   // The bar lights up the tapped tab at once; the screens swap right after, in a
   // render React may interrupt, so a tap never waits for the heavy screen.
   const active = useDeferredValue(selected);
-  const { cart } = useCart();
+  const cart = useCartSummary();
   const [barHeight, setBarHeight] = useState(0);
   const { data: settings } = usePublicSettingsQuery();
   const festival = settings?.festival.enabled ? settings.festival.name : null;
@@ -107,7 +107,9 @@ function Pane({ visible, children }: { visible: boolean; children: React.ReactNo
       accessibilityElementsHidden={!visible}
       importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'}
     >
-      {children}
+      {/* A hidden tab keeps its state but its updates wait until the phone is idle: a + / ADD on the Home
+          tab no longer re-renders the (heavy) Cart and Account tabs behind it in the same frame. */}
+      <Activity mode={visible ? 'visible' : 'hidden'}>{children}</Activity>
     </View>
   );
 }
