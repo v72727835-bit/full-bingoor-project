@@ -183,3 +183,67 @@ test("only the order warehouse's rider sees it, and only that warehouse is shown
     await db.stop();
   }
 });
+
+/*
+ * The user's example: the customer's nearest warehouse is NEAR (2 km). FAR (9 km) is the one next to the rider.
+ * The item exists only at FAR, so the basket (and the order's stock) stays with FAR. The rider must still be
+ * shown, and navigated to, the customer's nearest warehouse (NEAR) - for "Navigate to warehouse" and
+ * "Navigate to customer" alike - and only NEAR's riders get the order.
+ */
+test("the rider is always sent to the customer's nearest warehouse, even when the stock came from another", { timeout: 900000 }, async () => {
+  const db = await MongoMemoryServer.create({ binary: { version: '8.2.6' }, instance: { launchTimeout: 60000 } });
+  await mongoose.connect(db.getUri());
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>((resolve) => server.once('listening', resolve));
+  const base = `http://127.0.0.1:${(server.address() as { port: number }).port}/api/v1`;
+  try {
+    const here = { lat: 25.32, lng: 82.98 };
+    const owner = await User.create({ name: 'Owner', phone: '9000000000', password: 'test-password', role: 'seller' });
+    const near = await Shop.create({ name: 'Near', owner: owner._id, deliveryRadiusKm: 25, location: { type: 'Point', coordinates: [82.995, 25.335] } }); // ~2 km
+    const far = await Shop.create({ name: 'Far', owner: owner._id, deliveryRadiusKm: 25, location: { type: 'Point', coordinates: [82.90, 25.26] } }); // ~9 km
+    const category = await Category.create({ name: 'Dairy' });
+    await Settings.create({ key: 'global' });
+    const onlyFar = await Product.create({ name: 'Paneer', unit: '200 g', shop: far._id, category: category._id, price: 90, mrp: 95, stock: 50 });
+    const buyer = await User.create({ name: 'Buyer', phone: '9876543210', password: 'test-password', role: 'customer', addresses: [
+      { label: 'home', name: 'Buyer', phone: '9876543210', line1: 'Near', city: 'Varanasi', state: 'Uttar Pradesh', pincode: '221002', location: here, isDefault: true },
+    ] });
+    const auth = { authorization: `Bearer ${signAccessToken(String(buyer._id), 'customer')}` };
+    await Cart.create({ user: buyer._id, items: [{ product: onlyFar._id, quantity: 5 }] });
+    const placed = await fetch(`${base}/orders`, { method: 'POST', headers: { ...auth, 'content-type': 'application/json' }, body: JSON.stringify({ addressId: String(buyer.addresses[0]._id), paymentMethod: 'cod' }) });
+    assert.equal(placed.status, 201, await placed.clone().text());
+    const order = (await Order.findOne({ user: buyer._id }).lean())!;
+    assert.equal(String(order.shop), String(far._id), 'the stock is from Far (Near does not have it)');
+    assert.equal(String(order.pickupShop), String(near._id), "but the rider's warehouse is the customer's nearest: Near");
+    await Order.updateOne({ _id: order._id }, { $set: { status: 'ready_for_pickup' } });
+
+    const riderNear = await User.create({ name: 'Rider Near', phone: '9111111111', password: 'test-password', role: 'rider', warehouse: near._id, warehouses: [near._id] });
+    const riderFar = await User.create({ name: 'Rider Far', phone: '9222222222', password: 'test-password', role: 'rider', warehouse: far._id, warehouses: [far._id] });
+    const head = (id: unknown) => ({ authorization: `Bearer ${signAccessToken(String(id), 'rider')}`, 'content-type': 'application/json' });
+    type Row = { _id: string; shop?: { name: string; location?: { coordinates: [number, number] } } };
+    const list = async (id: unknown) => ((await (await fetch(`${base}/rider/orders`, { headers: head(id) })).json()) as { data: Row[] }).data;
+
+    assert.equal((await list(riderFar._id)).some((o) => o._id === String(order._id)), false, "Far's rider does not get it");
+    assert.equal((await fetch(`${base}/rider/orders/${order._id}/accept`, { method: 'POST', headers: head(riderFar._id) })).status, 409);
+
+    // Near's rider, standing next to Far, sees Near (name + pin) and is sent there.
+    const seen = (await list(riderNear._id)).find((o) => o._id === String(order._id));
+    assert.ok(seen, "Near's rider sees the order");
+    assert.equal(seen!.shop?.name, 'Near');
+    assert.deepEqual(seen!.shop?.location?.coordinates, [82.995, 25.335]);
+    const took = await fetch(`${base}/rider/orders/${order._id}/accept`, { method: 'POST', headers: head(riderNear._id) });
+    assert.equal(took.status, 200, await took.clone().text());
+    assert.equal(((await took.json()) as { data: Row }).data.shop?.name, 'Near');
+    const active = (await list(riderNear._id)).find((o) => o._id === String(order._id));
+    assert.equal(active!.shop?.name, 'Near', 'after accepting, still Near');
+
+    // Standing at Far is not the pickup; reaching Near is.
+    await fetch(`${base}/rider/location`, { method: 'POST', headers: head(riderNear._id), body: JSON.stringify({ lat: 25.26, lng: 82.90 }) });
+    assert.equal((await Order.findById(order._id).lean())?.pickedUpAt, undefined, 'at Far: not picked up');
+    await fetch(`${base}/rider/location`, { method: 'POST', headers: head(riderNear._id), body: JSON.stringify({ lat: 25.3351, lng: 82.9951 }) });
+    assert.ok((await Order.findById(order._id).lean())?.pickedUpAt, 'at Near: picked up');
+  } finally {
+    server.close();
+    await mongoose.disconnect();
+    await db.stop();
+  }
+});

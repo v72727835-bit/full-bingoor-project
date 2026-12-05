@@ -58,15 +58,17 @@ const ASSIGNABLE: IOrder['status'][] = ['accepted', 'preparing', 'ready_for_pick
 
 /** Riders of the order's warehouse who are online, not paused and not carrying a delivery. */
 export async function freeRidersForOrder(orderId: string) {
-  const order = await Order.findById(orderId).select('shop longDistance status rider').lean();
+  const order = await Order.findById(orderId).select('shop pickupShop longDistance status rider').lean();
   if (!order) throw new ApiError(404, 'Order not found');
   const since = new Date(Date.now() - ONLINE_WINDOW_MS);
   const busy = await Order.distinct('rider', { status: 'out_for_delivery', rider: { $exists: true } });
+  // The riders of the customer's nearest warehouse (the one the rider is sent to).
+  const pickup = order.pickupShop ?? order.shop;
   return User.find({
     role: 'rider',
     isActive: true,
     // Riders can serve several warehouses; `warehouse` is only their first one.
-    $or: [{ warehouse: order.shop }, { warehouses: order.shop }],
+    $or: [{ warehouse: pickup }, { warehouses: pickup }],
     riderPaused: { $ne: true },
     lastSeenAt: { $gte: since },
     _id: { $nin: busy },
@@ -83,9 +85,9 @@ export async function freeRidersForOrder(orderId: string) {
  * so these are the riders working within that warehouse's delivery radius.
  */
 export async function ridersForOrder(orderId: string) {
-  const order = await Order.findById(orderId).select('shop longDistance distanceKm').populate('shop', 'name deliveryRadiusKm').lean();
+  const order = await Order.findById(orderId).select('shop pickupShop longDistance distanceKm').populate('shop', 'name deliveryRadiusKm').populate('pickupShop', 'name deliveryRadiusKm').lean();
   if (!order) throw new ApiError(404, 'Order not found');
-  const shop = order.shop as unknown as { _id: Types.ObjectId; name: string; deliveryRadiusKm?: number };
+  const shop = (order.pickupShop ?? order.shop) as unknown as { _id: Types.ObjectId; name: string; deliveryRadiusKm?: number };
   const since = new Date(Date.now() - ONLINE_WINDOW_MS);
   const [riders, busy] = await Promise.all([
     User.find({ role: 'rider', isActive: true, $or: [{ warehouse: shop._id }, { warehouses: shop._id }] }).select('name phone riderLongDistance riderPaused lastSeenAt').sort({ name: 1 }).lean(),
@@ -150,10 +152,10 @@ const WAITING_FOR_RIDER = ['accepted', 'preparing', 'ready_for_pickup'];
  * For each order still waiting for a rider: how many riders can see it in their app right now.
  * Uses the same warehouse and long-distance rules as the rider app, so "0" explains a missing order.
  */
-export async function withRiderPool<T extends { shop?: unknown; rider?: unknown; status: string; fulfillment?: string; longDistance?: boolean }>(orders: T[]) {
+export async function withRiderPool<T extends { shop?: unknown; pickupShop?: unknown; rider?: unknown; status: string; fulfillment?: string; longDistance?: boolean }>(orders: T[]) {
   const waiting = orders.filter((o) => !o.rider && o.fulfillment !== 'shiprocket' && WAITING_FOR_RIDER.includes(o.status));
   if (!waiting.length) return orders;
-  const shopId = (o: T) => String((o.shop as { _id?: unknown } | null)?._id ?? o.shop);
+  const shopId = (o: T) => { const s = o.pickupShop ?? o.shop; return String((s as { _id?: unknown } | null)?._id ?? s); };
   const shopIds = [...new Set(waiting.map(shopId))];
   const riders = await User.find({
     role: 'rider',

@@ -63,6 +63,12 @@ export interface IOrder {
   riderLocation?: { lat: number; lng: number; at: Date };
   /** When the rider collected the parcel at the order's own warehouse; until then navigation goes via that warehouse. */
   pickedUpAt?: Date;
+  /**
+   * The customer's nearest warehouse (by road from the delivery address) when the order was placed - the one the
+   * customer was shown. The rider is always sent here (pickup and "Navigate to customer") and only its riders get
+   * the order, even when some stock came from another warehouse.
+   */
+  pickupShop?: Types.ObjectId;
   /** COD cash the rider has handed to the cash department. */
   codSettled?: boolean;
   /** Longest delivery promise in the order, in days (e.g. 6); absent = same day. */
@@ -146,6 +152,7 @@ const orderSchema = new Schema<IOrder>(
     rider: { type: Schema.Types.ObjectId, ref: 'User' },
     riderLocation: { lat: Number, lng: Number, at: Date },
     pickedUpAt: Date,
+    pickupShop: { type: Schema.Types.ObjectId, ref: 'Shop' },
     codSettled: { type: Boolean, default: false },
     deliveryDays: Number,
     deliveryText: { type: String, trim: true },
@@ -234,6 +241,7 @@ orderSchema.index({ rider: 1, status: 1 });
 // Seller/warehouse order lists and the admin order feed filter by shop/status
 // and sort by newest.
 orderSchema.index({ shop: 1, status: 1, createdAt: -1 });
+orderSchema.index({ pickupShop: 1, status: 1 });
 orderSchema.index({ status: 1, createdAt: -1 });
 
 export const Order = model<IOrder>('Order', orderSchema);

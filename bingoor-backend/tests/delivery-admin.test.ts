@@ -168,7 +168,8 @@ test('rider list keeps new pickups even when the rider has a long delivery histo
   assert.equal(body.data[0]._id, 'new-pickup');
   assert.equal(body.data.length, 51);
   const open = calls.find((c) => c.filter.$or)!;
-  assert.deepEqual(open.filter.shop, { $in: [warehouse] });
+  // By the customer's nearest warehouse (pickupShop); older orders without it go by their own warehouse.
+  assert.deepEqual(open.filter.$and, [{ $or: [{ pickupShop: { $in: [warehouse] } }, { pickupShop: { $exists: false }, shop: { $in: [warehouse] } }] }]);
   assert.equal(calls.find((c) => c.filter.status === 'delivered')!.sort.createdAt, -1);
 });
 

@@ -1,5 +1,5 @@
 import { roadRoute, waypointsAlong } from '../services/roadDistance.service';
-import { FilterQuery } from 'mongoose';
+import { FilterQuery, Types } from 'mongoose';
 import { Order, IOrder } from '../models/Order';
 import { riderWarehouseIds, User } from '../models/User';
 import { ApiError } from '../utils/ApiError';
@@ -59,9 +59,26 @@ const OPEN_CAP = 100;
 /** Orders the warehouse has accepted are shown to riders straight away; they can take one once it is ready. */
 const UPCOMING = ['accepted', 'preparing', 'ready_for_pickup'];
 
-const findRiderOrders = (filter: FilterQuery<IOrder>, sort: 1 | -1, skip: number, limit: number) =>
-  Order.find(filter).sort({ createdAt: sort }).skip(skip).limit(limit)
-    .select('-statusHistory -deliveryOtp').populate('shop', 'name address phone location').populate('user', 'name phone').lean();
+/**
+ * Orders of these warehouses for a rider: by the customer's nearest warehouse (`pickupShop`), which is the one the
+ * customer was shown; an older order without it goes by its own warehouse.
+ */
+const ofWarehouses = (shops: Types.ObjectId[]): FilterQuery<IOrder> => ({
+  $or: [{ pickupShop: { $in: shops } }, { pickupShop: { $exists: false }, shop: { $in: shops } }],
+});
+
+const SHOP_FIELDS = 'name address phone location';
+type Populated = { shop?: unknown; pickupShop?: unknown };
+/** The rider is shown - and navigated to - the customer's nearest warehouse, never another one. */
+function asRiderOrder<T extends Populated>(order: T): T {
+  if (order.pickupShop && typeof order.pickupShop === 'object') return { ...order, shop: order.pickupShop };
+  return order;
+}
+
+const findRiderOrders = async (filter: FilterQuery<IOrder>, sort: 1 | -1, skip: number, limit: number) =>
+  (await Order.find(filter).sort({ createdAt: sort }).skip(skip).limit(limit)
+    .select('-statusHistory -deliveryOtp').populate('shop', SHOP_FIELDS).populate('pickupShop', SHOP_FIELDS).populate('user', 'name phone').lean())
+    .map(asRiderOrder);
 
 export const listOrders = asyncHandler(async (req, res) => {
   const { page, limit, status } = req.query as unknown as { page: number; limit: number; status?: string };
@@ -69,7 +86,7 @@ export const listOrders = asyncHandler(async (req, res) => {
   const shops = rider ? riderWarehouseIds(rider) : [];
   if (!rider || !shops.length) throw new ApiError(400, 'No warehouse is assigned to this rider');
   // Long-distance orders go only to the special rider; everyone else never sees them.
-  const base: FilterQuery<IOrder> = { ...(rider.riderLongDistance ? { longDistance: true } : { longDistance: { $ne: true } }), shop: { $in: shops } };
+  const base: FilterQuery<IOrder> = { ...(rider.riderLongDistance ? { longDistance: true } : { longDistance: { $ne: true } }), $and: [ofWarehouses(shops)] };
   const pickups: FilterQuery<IOrder> = { ...base, status: 'ready_for_pickup' };
   const active: FilterQuery<IOrder> = { ...base, rider: req.user!.id, status: 'out_for_delivery' };
   const delivered: FilterQuery<IOrder> = { ...base, rider: req.user!.id, status: 'delivered' };
@@ -107,12 +124,12 @@ export const acceptOrder = asyncHandler(async (req, res) => {
     throw new ApiError(403, 'Your delivery service has been stopped for a short time. Submit your COD payment to the cash department.');
   }
   const order = await Order.findOneAndUpdate(
-    { _id: req.params.id, shop: { $in: shops }, status: { $in: UPCOMING }, rider: { $exists: false }, ...(rider.riderLongDistance ? { longDistance: true } : { longDistance: { $ne: true } }) },
+    { _id: req.params.id, ...ofWarehouses(shops), status: { $in: UPCOMING }, rider: { $exists: false }, ...(rider.riderLongDistance ? { longDistance: true } : { longDistance: { $ne: true } }) },
     { $set: { rider: req.user!.id, status: 'out_for_delivery' }, $push: { statusHistory: { status: 'out_for_delivery', at: new Date(), note: 'Accepted by rider' } } },
     { new: true },
-  ).select('-statusHistory -deliveryOtp').populate('shop', 'name address phone location').populate('user', 'name phone').lean();
+  ).select('-statusHistory -deliveryOtp').populate('shop', SHOP_FIELDS).populate('pickupShop', SHOP_FIELDS).populate('user', 'name phone').lean();
   if (!order) throw new ApiError(409, 'This order is no longer available for pickup');
-  ok(res, order);
+  ok(res, asRiderOrder(order));
 });
 
 export const deliverOrder = asyncHandler(async (req, res) => {
@@ -190,9 +207,9 @@ export const updateLocation = asyncHandler(async (req, res) => {
     { $set: { riderLocation: { lat, lng, at: new Date() } } },
   );
   // Reaching the order's own warehouse (the one the customer was shown) counts as the pickup.
-  const waiting = await Order.find({ rider: req.user!.id, status: 'out_for_delivery', pickedUpAt: { $exists: false } }).select('shop').populate('shop', 'location').lean();
+  const waiting = await Order.find({ rider: req.user!.id, status: 'out_for_delivery', pickedUpAt: { $exists: false } }).select('shop pickupShop').populate('shop', 'location').populate('pickupShop', 'location').lean();
   const here = waiting.filter((o) => {
-    const c = (o.shop as unknown as { location?: { coordinates?: [number, number] } } | null)?.location?.coordinates;
+    const c = ((o.pickupShop ?? o.shop) as unknown as { location?: { coordinates?: [number, number] } } | null)?.location?.coordinates;
     return c && haversineKm(lat, lng, c[1], c[0]) <= PICKUP_RADIUS_KM;
   }).map((o) => o._id);
   if (here.length) await Order.updateMany({ _id: { $in: here }, pickedUpAt: { $exists: false } }, { $set: { pickedUpAt: new Date() } });

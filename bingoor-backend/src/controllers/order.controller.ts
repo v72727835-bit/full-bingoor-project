@@ -7,7 +7,7 @@ import { User } from '../models/User';
 import { basketKm, cartPointsTotal, farChargeOf, getCartView, lineIssue, resolveCart } from '../services/cart.service';
 import { codTimeBlocked, deliveryTextFor, orderDeliveryDays, paymentFeePct, paymentOptions, pointsTarget, quoteCart, quoteDelivery, Slot } from '../services/pricing.service';
 import { sendOrderWhatsApp } from '../services/whatsapp.service';
-import { keepCartOnServingWarehouse } from './catalog.controller';
+import { keepCartOnServingWarehouse, servingShopIds } from './catalog.controller';
 import { awardOrderCoins, revokeCheckoutCoins } from '../services/coins.service';
 import { loadSettings, productRules } from '../services/settings.service';
 import { createRazorpayOrder, razorpayEnabled, razorpayKeys, razorpayWebhookSecret, refundRazorpayPayment, verifyRazorpaySignature } from '../services/razorpay.service';
@@ -97,6 +97,9 @@ async function runPlaceOrder(
   if (!opts.paid) await keepCartOnServingWarehouse(userId, address.location);
   const groups = await resolveCart(userId);
   if (groups.length === 0) throw new ApiError(400, 'Your cart is empty');
+  // The customer's nearest warehouse: the rider is always sent there, whichever warehouse the stock came from.
+  const loc = address.location as { lat?: number; lng?: number } | undefined;
+  const nearestShop = typeof loc?.lat === 'number' && typeof loc?.lng === 'number' ? (await servingShopIds(loc.lat, loc.lng))?.[0] : undefined;
   const { settings } = await loadSettings();
   // Point 8: cash on delivery is switched off after the admin's daily cut-off (e.g. 7 PM IST).
   if (paymentMethod === 'cod') {
@@ -198,6 +201,7 @@ async function runPlaceOrder(
       checkoutId,
       user: userId,
       shop: g.shop._id,
+      pickupShop: nearestShop ?? g.shop._id,
       ...(days ? { deliveryDays: days } : {}),
       // The delivery time the customer was shown for this distance, kept on the order for every later screen.
       deliveryText: days === cartQuote.days ? cartQuote.deliveryText : deliveryTextFor(settings, days),
