@@ -6,12 +6,7 @@ import { PageMeta, Ticket } from '../types';
 
 const customerOf = (t: Ticket) => (typeof t.user === 'string' ? null : t.user);
 
-/**
- * "Chat with customer care": every query a customer sent, and the replies.
- *
- * Each reply raises the unread badge on the customer's menu, so the thread is
- * the whole conversation rather than a one-shot ticket.
- */
+/** Customer care chats. Each reply bumps the unread badge on the customer's side. */
 export default function SupportPage() {
   const [tab, setTab] = useState<'open' | 'closed'>('open');
   const [tickets, setTickets] = useState<Ticket[]>([]);

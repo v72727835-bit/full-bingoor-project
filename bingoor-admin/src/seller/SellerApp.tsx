@@ -22,11 +22,7 @@ import { AccountView, StoreView } from './Settings';
 export type Wh = { _id: string; name: string };
 export type Me = { user: { name: string; phone: string; email?: string; sellerId?: string; sellerProfile?: SellerProfile; sellerWarehouses?: Wh[]; sellerKind?: 'warehouse' | 'product' }; stats: unknown };
 
-/**
- * A warehouse's own panel, laid out like the super admin: a sidebar with the
- * dashboard, orders, products, inventory, categories, riders, customers and
- * the store's own settings. It only ever shows this warehouse's data.
- */
+/** Warehouse panel, same layout as super admin but scoped to this warehouse. */
 export default function SellerApp() {
   const { logout } = useAuth();
   const pathname = usePathname() ?? '/';
@@ -69,7 +65,7 @@ export default function SellerApp() {
 
   if (!me) return error ? <ErrorBanner message={error} /> : <CenterSpinner />;
   const warehouses = me.user.sellerWarehouses ?? [];
-  // #45: a product seller only lists products and sees their own sales - no riders, customers or store settings.
+  // product sellers: products and own sales only
   const lister = me.user.sellerKind === 'product';
 
   const groups: { title: string; items: { to: string; label: string; icon: React.ReactNode; end?: boolean; badge?: number; warn?: boolean }[] }[] = lister ? [

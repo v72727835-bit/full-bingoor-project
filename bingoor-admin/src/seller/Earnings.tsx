@@ -5,10 +5,7 @@ import { SellerTxnRow, SellerWallet, sellerRequestWithdraw, sellerSaveWalletAcco
 import { getErrorMessage } from '../api/client';
 import { Badge, Button, CenterSpinner, ErrorBanner, Field, money, timeAgo } from '../components/ui';
 
-/**
- * A seller's own earnings: how much their products sold for, the commission the
- * super admin kept, what is left to withdraw, and a request to be paid out.
- */
+/** Seller earnings: sales, commission, withdrawable balance, payout request. */
 export default function Earnings() {
   const [w, setW] = useState<SellerWallet | null>(null);
   const [rows, setRows] = useState<SellerTxnRow[]>([]);

@@ -2,8 +2,8 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { API_URL } from '../config';
 
 /**
- * The refresh token lives in an HttpOnly cookie the API sets (X-Session-Cookie),
- * so page scripts never see it; the short-lived access token is kept in memory only.
+ * Refresh token is an HttpOnly cookie (X-Session-Cookie), invisible to page
+ * scripts. The access token is kept in memory only.
  */
 const SESSION_HEADERS = { 'X-Session-Cookie': '1' };
 export const api = axios.create({ baseURL: API_URL, timeout: 15000, withCredentials: true, headers: SESSION_HEADERS });
@@ -12,9 +12,8 @@ const ACCESS_KEY = 'bingoor_admin_access';
 const REFRESH_KEY = 'bingoor_admin_refresh';
 const USER_KEY = 'bingoor_admin_user';
 
-// The panel used to keep the sign-in under the old brand's key prefix (spelled
-// in two parts so the old name is not in the code). Move it once so admins
-// stay signed in after the rename.
+// migrate the session from the old brand's key prefix (split so the old name
+// isn't in the code) so admins stay signed in
 if (typeof window !== 'undefined') {
   try {
     const old = 'auto' + 'zo_admin_';
@@ -36,7 +35,7 @@ export const tokens = {
   get access() {
     return accessToken;
   },
-  /** A refresh token left in storage by an older build; sent once, then the cookie takes over. */
+  /** Refresh token left in storage by an older build; sent once, then the cookie takes over. */
   get legacyRefresh() {
     try {
       return localStorage.getItem(REFRESH_KEY);

@@ -6,8 +6,8 @@ export function formatWeight(grams?: number | null): string {
 }
 
 /**
- * Reads what the admin typed in the weight box: "500", "500 g", "500 gram", "500gm", "1 kg", "1.5 kilo", "1 kg 200 g".
- * Returns grams, null for an empty box, or NaN when it cannot be read.
+ * Parse the weight box: "500", "500 g", "500 gram", "500gm", "1 kg", "1.5 kilo", "1 kg 200 g".
+ * Grams, null if empty, NaN if unreadable.
  */
 export function parseWeight(text: string): number | null {
   const t = text.trim().toLowerCase().replace(/,/g, '.');

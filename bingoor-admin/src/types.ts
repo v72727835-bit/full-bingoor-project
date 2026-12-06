@@ -132,9 +132,8 @@ export const ORDER_STATUSES = [
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 /**
- * Where an order may go next from the admin panel (mirrors the backend).
- * The store steps end at "ready for pickup"; a rider accepting the order is
- * what puts it out for delivery.
+ * Allowed next statuses from the admin panel (mirrors the backend). Store steps
+ * end at ready for pickup; the rider accepting puts it out for delivery.
  */
 export const ADMIN_NEXT: Partial<Record<OrderStatus, OrderStatus[]>> = {
   placed: ['accepted', 'rejected', 'cancelled'],
@@ -168,7 +167,7 @@ export interface Order {
   user: { _id: string; name: string; phone: string; email?: string } | string;
   shop: { _id: string; name: string; phone?: string; address?: { line1?: string; city?: string }; location?: { coordinates: [number, number] } } | string;
   rider?: { _id: string; name: string; phone?: string } | string;
-  /** Orders still waiting for a rider: riders linked to the warehouse, those who see it in the app, and those online. */
+  /** Orders waiting on a rider: linked riders, riders who can see it, riders online. */
   riderLocation?: { lat: number; lng: number; at?: string };
   riderPool?: { linked: number; canSee: number; online: number };
   longDistance?: boolean;
@@ -341,18 +340,18 @@ export interface Settings {
     beyondPoints?: number | null;
     beyondCodDisabled: boolean;
     beyondCodMessage: string;
-    /** Point 37: the only categories a customer past the last row sees; empty = all. */
+    /** The only categories a customer past the last row sees; empty = all. */
     beyondCategories?: string[];
-    /** Point 37: standard-category (home) rows a far customer also sees. */
+    /** Standard-category (home) rows a far customer also sees. */
     beyondStandardCategories?: string[];
-    /** Point 37: single products (e.g. Diwali menu) a far customer also sees. */
+    /** Single products (e.g. Diwali menu) far customers also see. */
     beyondProducts?: string[];
   };
   filters: { key: string; label: string; kind: 'brand' | 'price' | 'discount' | 'rating' | 'diet' | 'stock'; enabled: boolean }[];
   priceSortEnabled: boolean;
   googleReviewUrl?: string;
   cartPoints: { enabled: boolean; target: number; suggestions: (string | { _id: string; name: string; unit?: string })[] };
-  /** #36: ways to pay at checkout and their charge (percent of the bill). */
+  /** Ways to pay at checkout and their charge (percent of the bill). */
   paymentOptions?: { key: 'upi' | 'cod' | 'debit' | 'netbanking' | 'credit' | 'rupay'; label: string; note?: string; enabled: boolean; pct: number; highPct?: number; highFrom?: number }[];
 }
 

@@ -40,9 +40,8 @@ const fromSeller = (w: SellerWithdrawal): Row => ({
 });
 
 /**
- * Where you pay your riders and sellers. Each row is a withdrawal someone asked
- * for from their earnings; verify it, then pay it (one click via RazorpayX when
- * it is switched on, or mark it paid after paying by hand), or reject it.
+ * Rider and seller withdrawal requests. Verify, then pay (RazorpayX if enabled,
+ * or mark paid after paying by hand), or reject.
  */
 export default function PayoutsPage() {
   const [tab, setTab] = useState<'rider' | 'seller'>('rider');

@@ -13,11 +13,10 @@ const warehouseName = (r: RiderRow) => {
 };
 
 /**
- * Delivery partners at a glance: who is online, how much cash on delivery each
- * one is holding, how many orders they delivered or dropped, and who is paused.
+ * Riders overview: online status, COD cash held, delivered/dropped, paused.
  *
- * A rider is paused automatically once their uncollected cash reaches the limit
- * in Store settings; "Collected cash" clears what they owe and lets them resume.
+ * Riders are auto-paused when cash held hits the Store settings limit;
+ * "Collected cash" clears it and lets them resume.
  */
 export default function RidersPage() {
   const navigate = useNavigate();

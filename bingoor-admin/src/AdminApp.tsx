@@ -111,10 +111,7 @@ function CurrentPage({ pathname }: { pathname: string }) {
   }
 }
 
-/**
- * Keeps a crash on one page inside that page: the sidebar stays and the error
- * is shown, instead of the whole panel turning into "This page couldn't load".
- */
+/** Keep a page crash inside the page so the sidebar stays usable. */
 class PageErrorBoundary extends React.Component<{ pathname: string; children: React.ReactNode }, { error: Error | null }> {
   state: { error: Error | null } = { error: null };
 

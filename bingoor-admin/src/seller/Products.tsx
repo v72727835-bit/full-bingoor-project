@@ -158,11 +158,11 @@ export default function Products({ warehouses }: { warehouses: Wh[] }) {
 
 const csv = (v: string) => v.split(',').map((x) => x.trim()).filter(Boolean);
 
-/** The full product form: category path, names, prices, stock, photos, food type, tags and size group. */
+/** Full product form: category path, names, prices, stock, photos, food type, tags, size group. */
 function ProductForm({ product, cats, warehouses, onClose, onSaved }: { product: Product | null; cats: Cat[]; warehouses: Wh[]; onClose: () => void; onSaved: () => void }) {
   const byId = useMemo(() => new Map(cats.map((c) => [c._id, c])), [cats]);
-  // A product's category can be a child (level 3) or a sub (level 2, when it has no
-  // children). Walk up from whichever level it is so Edit pre-fills the right boxes.
+  // category can be a child (level 3) or a sub with no children (level 2);
+  // walk up from either so Edit prefills correctly
   const savedCatId = product ? (typeof product.category === 'object' ? product.category._id : product.category) : '';
   const savedCat = byId.get(savedCatId);
   const initialChild = savedCat?.level === 3 ? savedCatId : '';
@@ -180,7 +180,7 @@ function ProductForm({ product, cats, warehouses, onClose, onSaved }: { product:
     attributes: (product?.attributes ?? []).join(', '), tags: (product?.tags ?? []).join(', '),
     variantGroup: product?.variantGroup ?? '', variantLabel: product?.variantLabel ?? '',
   });
-  /** Point: more sizes (variants) of the same item, each with its own price, MRP and stock. */
+  /** More sizes (variants) of the same item, each with its own price, MRP and stock. */
   const [extraSizes, setExtraSizes] = useState<{ label: string; price: string; mrp: string; stock: string }[]>([]);
   const [images, setImages] = useState<string[]>(product?.images ?? []);
   const [video, setVideo] = useState(product?.video ?? '');
@@ -215,8 +215,7 @@ function ProductForm({ product, cats, warehouses, onClose, onSaved }: { product:
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    // The product belongs to the child category, or to the sub category when it has
-    // no children. So a sub category like "Dry Fruits" with no child still takes products.
+    // child category, or the sub category if it has no children (e.g. "Dry Fruits")
     const category = child || sub;
     if (!category) return setError('Choose the main and sub category first.');
     if (!product && warehouses.length > 1 && !warehouse) return setError('Choose the warehouse this product is stocked in.');

@@ -5,9 +5,9 @@ import { Badge, Button, CenterSpinner, ErrorBanner, Field, Pagination, Tabs, Thu
 import { Notice, PageMeta, StockAlert } from '../types';
 
 /**
- * Two inboxes in one page:
- *   • Announcements — messages pushed to every customer's notification bell.
- *   • Back-in-stock requests — the numbers customers left on "Notify me".
+ * Two inboxes:
+ *   - Announcements pushed to every customer's bell
+ *   - Back-in-stock requests from "Notify me"
  */
 export default function NoticesPage() {
   const [tab, setTab] = useState<'notices' | 'alerts'>('notices');

@@ -1,13 +1,11 @@
 import type { NextConfig } from 'next';
 
-// The cPanel host caps processes and has no native SWC, so its deploy script
-// sets BINGOOR_LOW_RESOURCE=1: one build worker, no forked webpack worker, and
-// type checks left to CI (they take minutes under the WASM compiler there).
+// cPanel host: process cap and no native SWC. Its deploy script sets
+// BINGOOR_LOW_RESOURCE=1 -> one build worker, no webpack worker, typecheck left to CI.
 const lowResource = process.env.BINGOOR_LOW_RESOURCE === '1';
 
-// Sent with every page: the site may not be framed by other sites (clickjacking),
-// the browser must not guess file types, links to other sites carry only the
-// origin, and the camera and microphone are off (location stays on for delivery).
+// security headers: no framing by other sites, nosniff, origin-only referrer,
+// camera/mic off (geolocation stays on)
 const securityHeaders = [
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },

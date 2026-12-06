@@ -7,9 +7,8 @@ const GOOGLE_ID = /^[\w-]+\.apps\.googleusercontent\.com$/;
 const FB_ID = /^\d{5,20}$/;
 
 /**
- * Keys for "Continue with Google / Facebook" and for online payment (Razorpay),
- * typed here instead of on the server. Secrets are stored encrypted and are never
- * shown again: a saved secret only says "saved", and a new one replaces it.
+ * Google/Facebook login and Razorpay keys. Secrets are stored encrypted and
+ * never shown again (just "saved"); entering a new one replaces it.
  */
 export default function IntegrationsPage() {
   const [data, setData] = useState<IntegrationsView | null>(null);

@@ -3,7 +3,7 @@ import { fetchReferrals, ReferralRow } from '../api/admin';
 import { getErrorMessage } from '../api/client';
 import { Badge, CenterSpinner, ErrorBanner, formatDate } from '../components/ui';
 
-/** Every customer who used a referral code: their phone number, whose code it was, and whether the first-order bonus was paid. */
+/** Referral code usage: phone, whose code, first-order bonus paid or not. */
 export default function ReferralsPage() {
   const [rows, setRows] = useState<ReferralRow[]>([]);
   const [loading, setLoading] = useState(true);

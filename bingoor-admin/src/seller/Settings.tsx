@@ -6,7 +6,7 @@ import { getErrorMessage } from '../api/client';
 import { Badge, Button, CenterSpinner, ErrorBanner, Field } from '../components/ui';
 import type { Me } from './SellerApp';
 
-/** The store itself: open or closed, delivery fee, minimum order, delivery radius, contact and address. */
+/** Store settings: open/closed, delivery fee, min order, radius, contact, address. */
 export function StoreView() {
   const [shops, setShops] = useState<WarehouseShop[] | null>(null);
   const [error, setError] = useState('');

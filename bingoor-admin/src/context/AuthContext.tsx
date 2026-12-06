@@ -19,8 +19,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setSessionExpiredHandler(() => setUser(null));
-    // The profile is cached for the UI; the session itself is the HttpOnly
-    // refresh cookie, so a page reload trades it for a new in-memory access token.
+    // profile is cached for the UI; the real session is the refresh cookie,
+    // exchanged for a new access token on reload
     let cancelled = false;
     const cached = tokens.user as AdminUser | null;
     if (!cached) {

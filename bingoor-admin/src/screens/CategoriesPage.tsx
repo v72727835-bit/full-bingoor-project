@@ -52,7 +52,7 @@ export default function CategoriesPage() {
       return next;
     });
 
-  /** Swap sortOrder with the sibling directly above/below, so the arrows double as a lightweight reorder tool. */
+  /** Swap sortOrder with the sibling above/below. */
   const reorder = async (siblings: Category[], c: Category, dir: -1 | 1) => {
     const idx = siblings.findIndex((s) => s._id === c._id);
     const swapWith = siblings[idx + dir];
@@ -71,7 +71,7 @@ export default function CategoriesPage() {
     }
   };
 
-  /** Type a sort code right on the row: the lower the number, the earlier it shows on the website and in the app. */
+  /** Inline sort code: lower shows first on site and app. */
   const setCode = async (c: Category, value: number) => {
     if (value === c.sortOrder) return;
     setMoving(c._id);
@@ -302,7 +302,7 @@ function CategoryForm({
   const [saving, setSaving] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  // Which categories this one may move under: same-level parents only, never itself or its own branch.
+  // valid parents: same level only, not itself or its own subtree
   const parentChoices = useMemo(() => {
     if (state.level === 1) return [];
     const parentLevel = state.level - 1;

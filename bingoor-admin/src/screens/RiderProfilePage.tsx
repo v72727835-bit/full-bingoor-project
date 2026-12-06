@@ -8,7 +8,7 @@ import { Badge, Button, CenterSpinner, ErrorBanner, money, timeAgo } from '../co
 const KIND_LABEL: Record<string, string> = { earning: 'Delivery earning', bonus: 'Bonus', adjustment: 'Adjustment', withdrawal: 'Withdrawal', cash_submit: 'Cash submitted' };
 const dayShort = (iso: string) => new Date(iso + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 
-/** The full page a super admin sees when they open one rider: who they are, their money, and a report. */
+/** Single rider page: details, money and report. */
 export default function RiderProfilePage({ riderId }: { riderId: string }) {
   const navigate = useNavigate();
   const [data, setData] = useState<RiderProfileFull | null>(null);

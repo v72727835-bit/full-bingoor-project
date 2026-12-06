@@ -2,7 +2,7 @@ import React from 'react';
 import { Order } from '../types';
 import { Badge } from './ui';
 
-/** Who is delivering the order, or - while it waits - whether any rider can see it in the app. */
+/** Assigned rider, or while waiting, whether any rider can see the order. */
 export default function RiderCell({ order, stacked = false }: { order: Order; stacked?: boolean }) {
   const rider = typeof order.rider === 'string' ? null : order.rider;
   if (rider) {

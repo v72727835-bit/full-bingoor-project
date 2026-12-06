@@ -9,8 +9,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 900,
     rollupOptions: {
       output: {
-        // charts are the heaviest dependency — keeping them in their own chunk
-        // means a code change doesn't invalidate them in the browser cache
+        // charts are the heaviest dep, own chunk so app changes don't bust their cache
         manualChunks: {
           react: ['react', 'react-dom', 'react-router-dom'],
           charts: ['recharts'],

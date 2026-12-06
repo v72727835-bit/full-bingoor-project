@@ -9,12 +9,10 @@ import { Category, CategoryRef, Settings } from '../types';
 const idOf = (value: CategoryRef | string): string => (typeof value === 'string' ? value : value._id);
 
 /**
- * Shop-wide switches: the festival tab, which aisles ship in six days, where
- * cash on delivery is off, the rider cash limit and the app download links.
+ * Shop-wide settings: festival tab, 6-day aisles, no-COD aisles, rider cash
+ * limit, app links.
  *
- * Every rule is stored against a *sub category* and applies to everything
- * under it, so a change here covers all of that aisle's child categories and
- * products without touching them one by one.
+ * Rules are set per sub category and apply to everything under it.
  */
 export default function SettingsStorePage() {
   const [settings, setSettings] = useState<Settings | null>(null);

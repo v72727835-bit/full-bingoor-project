@@ -54,7 +54,7 @@ const LIVE_STATUSES: OrderStatus[] = ['placed', 'accepted', 'preparing', 'ready_
 
 type View = 'all' | 'live' | 'delivered' | 'cancelled';
 
-/** Minutes waiting → traffic-light colour, so an ageing order stands out before it becomes a complaint. */
+/** Minutes waiting -> traffic-light colour. */
 function slaTone(minutes: number): { tone: Tone; label: string } {
   if (minutes < 15) return { tone: 'success', label: 'On time' };
   if (minutes < 30) return { tone: 'warn', label: 'Slow' };
