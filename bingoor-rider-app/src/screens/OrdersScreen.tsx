@@ -80,10 +80,10 @@ export default function OrdersScreen({ profile, loadProfile }: { profile: RiderP
     catch (err) { setError(getErrorMessage(err)); }
     finally { setLoading(false); setRefreshing(false); }
   }, []);
-  // Every 10 s so a new pickup reaches the rider quickly - only while the app is open:
-  // in the background the poll stops, and it refreshes at once when the rider comes back.
+  // Every 10 s so a new pickup reaches the rider quickly; every 30 s in the background
+  // (the bell still rings while the rider is in Google Maps), at once on coming back.
   const firstLoad = useRef(true);
-  usePolling(() => { const first = firstLoad.current; firstLoad.current = false; return load(!first); }, 10000);
+  usePolling(() => { const first = firstLoad.current; firstLoad.current = false; return load(!first); }, 10000, 30000);
 
   const visible = useMemo(() => tab === 'history' ? history : orders.filter((o) => tab === 'available' ? isNew(o) : o.status === 'out_for_delivery'), [orders, history, tab]);  const activeOrder = orders.find((order) => order._id === routeId && order.status === 'out_for_delivery') ?? orders.find((order) => order.status === 'out_for_delivery');
   const carrying = !!activeOrder;
