@@ -146,12 +146,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [refresh]);
 
   // A visitor's delivery fee depends on where they are, so re-price when the location changes.
+  // A signed-in customer's points rule and warehouse follow the header location too, so re-read the cart for them.
   useEffect(() => {
-    if (user) return;
-    const onPoint = () => { serial.current = serial.current.then(() => priceGuest()).catch(() => undefined); };
+    const onPoint = () => {
+      serial.current = user ? refresh().catch(() => undefined) : serial.current.then(() => priceGuest()).catch(() => undefined);
+    };
     window.addEventListener(POINT_EVENT, onPoint);
     return () => window.removeEventListener(POINT_EVENT, onPoint);
-  }, [user, priceGuest]);
+  }, [user, priceGuest, refresh]);
 
   /** Flat productId -> quantity map; rails render dozens of cards at once. */
   const quantities = useMemo(() => {

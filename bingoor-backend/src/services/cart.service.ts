@@ -299,7 +299,13 @@ export async function alignCartToWarehouse(userId: string, shopId: Types.ObjectI
     if (already) {
       already.quantity = Math.min(MAX_QTY_PER_ITEM, twin.stock, already.quantity + item.quantity);
       item.quantity = 0;
-    } else item.product = twin._id as Types.ObjectId;
+    } else {
+      item.product = twin._id as Types.ObjectId;
+      // PDF: the twin can hold less stock than the line asked for (9 of an item, 5 left). Unclamped, the whole
+      // line became "insufficient stock", dropped out of the bill (To pay ₹41 for a ₹315 cart) and the minimum
+      // order said "add ₹299 more". Keep as many as this warehouse has.
+      item.quantity = Math.max(1, Math.min(item.quantity, twin.stock, MAX_QTY_PER_ITEM));
+    }
     moved++;
   }
   if (moved) {

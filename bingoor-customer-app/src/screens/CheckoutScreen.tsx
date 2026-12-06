@@ -448,7 +448,7 @@ export function CheckoutScreen() {
             <Banner
               tone="warning"
               message={`${
-                settings?.codMessage ?? 'Cash on delivery is not available for some items in this order.'
+                (settings?.codMessage || 'Cash on delivery is not available for this product. You can buy other products with COD.').replace(/\s+/g, ' ').replace(/ \./g, '.')
               } (${codBlocked.join(', ')})`}
               style={styles.codBanner}
             />

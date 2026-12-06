@@ -9,6 +9,7 @@ import { ProductCard } from './ProductCard';
 import { Sheet } from '../ui/Sheet';
 import { ActivityIndicator } from 'react-native';
 import { currency, gutter, ms, radius, space, themed } from '../theme';
+import { Stepper } from '../ui/Stepper';
 import { SmartImage } from '../ui/SmartImage';
 import { Txt } from '../ui/Text';
 import { tapAdd } from '../utils/haptics';
@@ -42,7 +43,7 @@ export function CartPoints({ ready = true, keepOpen = false, header, onSheetOpen
   header?: React.ReactNode;
   onSheetOpenChange?: (open: boolean) => void;
 }) {
-  const { cart, add } = useCart();
+  const { cart, add, setQuantity, quantityOf } = useCart();
   const pts = cart.points;
   const nav = useNavigation<AppNav>();
   const { width } = useWindowDimensions();
@@ -162,16 +163,29 @@ export function CartPoints({ ready = true, keepOpen = false, header, onSheetOpen
                   </Txt>
                 ) : null}
                 <Txt variant="label">{currency(sg.price)}</Txt>
-                <Pressable
-                  onPress={() => { tapAdd(); void add(sg.productId, 1, sg.name, suggestionAsProduct(sg, cart)); }}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Add ${sg.name}`}
-                  style={styles.add}
-                >
-                  <Txt variant="label" tone="brand">
-                    ADD
-                  </Txt>
-                </Pressable>
+                {/* PDF: ADD looked dead - the product went into the cart list far above while the card still said
+                    ADD. Once it is in the cart the card shows its quantity with - / +, like a product card. */}
+                {quantityOf(sg.productId) > 0 ? (
+                  <Stepper
+                    value={quantityOf(sg.productId)}
+                    size="sm"
+                    style={styles.stepper}
+                    onChange={(q) => void setQuantity(sg.productId, q)}
+                    onRemove={() => void setQuantity(sg.productId, 0)}
+                  />
+                ) : (
+                  <Pressable
+                    onPress={() => { tapAdd(); void add(sg.productId, 1, sg.name, suggestionAsProduct(sg, cart)); }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Add ${sg.name}`}
+                    hitSlop={8}
+                    style={styles.add}
+                  >
+                    <Txt variant="label" tone="brand">
+                      ADD
+                    </Txt>
+                  </Pressable>
+                )}
               </View>
             ))}
           </ScrollView>
@@ -220,6 +234,7 @@ const styles = themed(({ c }) => ({
   },
   art: { width: '100%', height: ms(84) },
   name: { minHeight: ms(34) },
+  stepper: { marginTop: space.xs, alignSelf: 'stretch', justifyContent: 'space-between' },
   add: {
     marginTop: space.xs,
     paddingVertical: ms(5),

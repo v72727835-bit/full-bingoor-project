@@ -310,7 +310,7 @@ function PricingCard({ settings, onSave }: { settings: Settings; onSave: Save })
             The delivery charge after {lastKm} km is now set on each product (Products → &ldquo;Delivery charges after 30 km&rdquo;). This box is used only when none of the products in the cart has one.
           </div>
         </Field>
-        <Field label="Long distance: points needed (blank = last row's)">
+        <Field label="Long distance: points needed (blank = none)">
           <input type="number" min={0} value={p.beyondPoints ?? ''} onChange={(e) => setP({ ...p, beyondPoints: e.target.value === '' ? null : num(e.target.value) })} placeholder="e.g. 180" />
         </Field>
       </div>

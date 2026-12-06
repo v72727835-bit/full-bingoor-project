@@ -205,7 +205,8 @@ function CheckoutInner() {
   const incompatiblePayments = codBlocked.length > 0 && onlineBlocked.length > 0;
   // #37: past the last distance band the warehouse will not send a rider out
   // carrying cash, so COD is refused however the cart is made up.
-  const codTooFar = quote ? quote.codAllowed === false : false;
+  // quote.codAllowed is also false when an item's category has no COD - that case has its own message below.
+  const codTooFar = quote ? quote.codAllowed === false && (quote.longDistance === true || codBlocked.length === 0) : false;
   const farCodMessage = quote?.codMessage || 'For long distance "COD" option is not available';
   const subtotalShort = quote ? !quote.meetsMinOrder : false;
 
@@ -424,25 +425,25 @@ function CheckoutInner() {
               <Icon name="clock" size={13} />
               Delivery time: {etaText}
             </p>
-            {codTooFar && pay === 'cod' ? (
+            {/* Shown whatever option is ticked: checkout switches to online by itself, so tying these to COD hid them. */}
+            {codTooFar ? (
               <div style={{ marginBottom: 14 }}>
                 <Alert tone="bad" icon="wallet">
                   {farCodMessage}
                 </Alert>
               </div>
             ) : null}
-            {codTimeBlocked && !codTooFar && pay === 'cod' ? (
+            {codTimeBlocked && !codTooFar ? (
               <div style={{ marginBottom: 14 }}>
                 <Alert tone="bad" icon="wallet">
                   {codTimeMessage}
                 </Alert>
               </div>
             ) : null}
-            {codBlocked.length > 0 && !codTooFar && !incompatiblePayments && pay === 'cod' ? (
+            {codBlocked.length > 0 && !codTooFar && !incompatiblePayments ? (
               <div style={{ marginBottom: 14 }}>
                 <Alert tone="bad" icon="wallet">
-                  {settings?.codMessage ||
-                    'Cash on delivery is not available for some items in this order.'}{' '}
+                  {(settings?.codMessage || 'Cash on delivery is not available for this product. You can buy other products with COD.').replace(/\s+/g, ' ').replace(/ \./g, '.')}{' '}
                   ({codBlocked.join(', ')})
                 </Alert>
               </div>
@@ -485,7 +486,7 @@ function CheckoutInner() {
                       {online && !onlineOn ? <span className={s.payBody}>Coming soon</span> : null}
                       {on ? (
                         <span className={s.payFee}>
-                          {o.key === 'cod' && codTooFar ? farCodMessage : o.key === 'cod' && codTimeBlocked ? codTimeMessage : fee > 0 ? `${o.label} charges: ₹${fee}` : o.note || 'Free'}
+                          {o.key === 'cod' && codTooFar ? farCodMessage : o.key === 'cod' && codBlocked.length > 0 ? 'Not available for some items in your cart' : o.key === 'cod' && codTimeBlocked ? codTimeMessage : fee > 0 ? `${o.label} charges: ₹${fee}` : o.note || 'Free'}
                         </span>
                       ) : null}
                     </span>

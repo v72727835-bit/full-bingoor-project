@@ -259,12 +259,15 @@ export function pointsTarget(
   if (!rule?.enabled) return 0;
   const global = rule.target ?? 0;
   const bands = [...(settings?.pricing?.bands ?? [])].sort((a, b) => a.upToKm - b.upToKm);
-  if (distanceKm === null || !bands.length) return global;
+  // Without a known distance no band applies, so nothing is asked (it used to fall back to the global
+  // target, and the website added 50-point products near the warehouse where the admin set none).
+  if (distanceKm === null) return 0;
+  if (!bands.length) return global;
   const own = (n: number | null | undefined) => (typeof n === 'number' && n >= 0 ? n : undefined);
   const band = bands.find((b) => distanceKm <= b.upToKm);
   // The first (nearest) row never needs points (client: "0-9 km: point ki jarurat nahi hai").
   if (band === bands[0]) return 0;
   if (band) return own(band.points) ?? global;
-  const last = bands[bands.length - 1];
-  return own(settings?.pricing?.beyondPoints) ?? own(last.points) ?? global;
+  // Past the last row (3 day delivery) only the admin's own "Long distance: points needed" applies; blank = none.
+  return own(settings?.pricing?.beyondPoints) ?? 0;
 }

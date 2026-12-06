@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Linking, Modal, PermissionsAndroid, Platform, Pressable, RefreshControl, StatusBar, StyleSheet, Text, TextInput, Vibration, View } from 'react-native';
@@ -32,6 +33,8 @@ const money = (value: number) => `₹${Math.round(value).toLocaleString('en-IN')
 const statusLabel: Record<RiderOrder['status'], string> = { accepted: 'Being packed', preparing: 'Being packed', ready_for_pickup: 'Ready for pickup', out_for_delivery: 'On the way', delivered: 'Delivered' };
 
 export default function OrdersScreen() {
+  // The navigation sheet is full screen: its buttons must clear the phone's own bottom bar (3-button or gesture).
+  const insets = useSafeAreaInsets();
   const [orders, setOrders] = useState<RiderOrder[]>([]);
   const [tab, setTab] = useState<'available' | 'active' | 'history'>('available');
   const [loading, setLoading] = useState(true);
@@ -224,7 +227,7 @@ export default function OrdersScreen() {
             style={styles.navMap}
           />
         ) : null}
-        <View style={styles.navFoot}>
+        <View style={[styles.navFoot, { paddingBottom: 14 + Math.max(insets.bottom, Platform.OS === 'android' ? 34 : 0) }]}>
           <Text style={styles.navFootText} numberOfLines={2}>
             {nav?.to === 'warehouse'
               ? `Pickup · ${nav?.order.shop?.name ?? 'Warehouse'}`
@@ -242,7 +245,7 @@ export default function OrdersScreen() {
               }).catch((err) => setError(getErrorMessage(err)));
             }} />
           ) : null}
-          <Button title="Open in Google Maps" variant="outline" onPress={() => nav && void openExternalNav(nav, riderLocation)} />
+          <Button title="Open in Google Maps" variant="outline" style={{ minHeight: 50 }} onPress={() => nav && void openExternalNav(nav, riderLocation)} />
         </View>
       </View>
     </Modal>

@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useDeliveryPointKey } from '../store/deliveryPoint';
 import * as cartApi from '../api/cart';
 import { getErrorMessage } from '../api/client';
 import { CartView, ProductSummary } from '../types';
@@ -159,6 +160,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setCart(EMPTY);
     if (user) void refresh();
   }, [user?._id, refresh]);
+
+  // The points rule and warehouse follow the chosen location, so re-read the cart when it changes.
+  const area = useDeliveryPointKey();
+  const firstArea = useRef(true);
+  useEffect(() => {
+    if (firstArea.current) { firstArea.current = false; return; }
+    if (user) void refresh({ silent: true });
+  }, [area]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const run = useCallback(
     (productId: string, fn: () => Promise<CartView>, apply: (view: CartView) => CartView) => {

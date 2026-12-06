@@ -13,11 +13,16 @@ import { keepCartOnServingWarehouse } from './catalog.controller';
 import { asyncHandler } from '../utils/asyncHandler';
 import { ok } from '../utils/response';
 
+/** The customer's active pin sent as ?lat=&lng= (the header / app location), so the cart is judged on where they are now. */
+function pinOf(query: Record<string, unknown>): { lat: number; lng: number } | null {
+  const lat = Number(query.lat);
+  const lng = Number(query.lng);
+  return query.lat !== undefined && query.lng !== undefined && Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
+}
+
 export const getCart = asyncHandler(async (req, res) => {
   // The basket follows the warehouse the customer is shown: their active pin, else their default address.
-  const lat = Number(req.query.lat);
-  const lng = Number(req.query.lng);
-  let point: { lat?: number; lng?: number } | null | undefined = Number.isFinite(lat) && Number.isFinite(lng) && req.query.lat !== undefined ? { lat, lng } : null;
+  let point: { lat?: number; lng?: number } | null | undefined = pinOf(req.query);
   if (!point) {
     const user = await User.findById(req.user!.id).select('addresses').lean();
     point = (user?.addresses?.find((a) => a.isDefault) ?? user?.addresses?.[0])?.location ?? null;
@@ -80,7 +85,7 @@ export const addItem = asyncHandler(async (req, res) => {
   const wanted = prevQty + quantity;
   const finalQty = Math.min(wanted, limit);
 
-  const view = await getCartView(userId);
+  const view = await getCartView(userId, pinOf(req.query));
   ok(res, { ...view, ...(finalQty < wanted ? { notice: `Only ${finalQty} available - quantity adjusted` } : {}) });
 });
 
@@ -104,17 +109,17 @@ export const updateItem = asyncHandler(async (req, res) => {
     );
     if (!r.matchedCount) throw new ApiError(404, 'Item is not in your cart');
   }
-  ok(res, await getCartView(userId));
+  ok(res, await getCartView(userId, pinOf(req.query)));
 });
 
 export const removeItem = asyncHandler(async (req, res) => {
   await Cart.updateOne({ user: req.user!.id }, { $pull: { items: { product: req.params.productId } } });
-  ok(res, await getCartView(req.user!.id));
+  ok(res, await getCartView(req.user!.id, pinOf(req.query)));
 });
 
 export const clearCart = asyncHandler(async (req, res) => {
   await Cart.updateOne({ user: req.user!.id }, { $set: { items: [] } });
-  ok(res, await getCartView(req.user!.id));
+  ok(res, await getCartView(req.user!.id, pinOf(req.query)));
 });
 
 /**

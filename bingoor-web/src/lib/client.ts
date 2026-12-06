@@ -73,7 +73,9 @@ api.interceptors.request.use((config) => {
   const needsPoint =
     url === '/home' || url === '/products' || url === '/products/suggest' || url === '/festival' ||
     /^\/products\/[^/]+$/.test(url) || url === '/categories' || url.startsWith('/categories/');
-  if ((config.method ?? 'get') === 'get' && needsPoint) {
+  // The cart too (any method): its points rule and warehouse follow the header location, not an old saved address.
+  const cartCall = url === '/cart' || url.startsWith('/cart/items');
+  if (((config.method ?? 'get') === 'get' && needsPoint) || cartCall) {
     const point = pointParams();
     if (point) config.params = { ...point, ...config.params };
   }

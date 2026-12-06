@@ -17,9 +17,9 @@ test('cart points needed follow the distance band', () => {
   assert.equal(pointsTarget(settings(), 12), 70);
   assert.equal(pointsTarget(settings(), 20), 150);
   assert.equal(pointsTarget(settings(), 28), 180);
-  assert.equal(pointsTarget(settings(), 45), 180, 'past the last band: the last row unless set');
+  assert.equal(pointsTarget(settings(), 45), 0, 'past the last band: none unless the admin set it');
   assert.equal(pointsTarget(settings({ beyondPoints: 220 }), 45), 220);
-  assert.equal(pointsTarget(settings(), null), 50, 'no location: the global target');
+  assert.equal(pointsTarget(settings(), null), 0, 'no location: no band, nothing needed');
   assert.equal(pointsTarget(settings({}, false), 20), 0, 'rule off: nothing needed');
 });
 
