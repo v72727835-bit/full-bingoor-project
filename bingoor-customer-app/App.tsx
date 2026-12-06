@@ -10,6 +10,7 @@ import RootNavigator from './src/navigation/RootNavigator';
 import { store } from './src/store';
 import { TabsProvider } from './src/navigation/TabsContext';
 import { ThemeProvider, useTheme } from './src/theme';
+import { ErrorBoundary } from './src/ui/ErrorBoundary';
 import { ToastProvider } from './src/ui/Toast';
 
 /**
@@ -34,7 +35,9 @@ export default function App() {
               <CartProvider>
                 <WishlistProvider>
                   <TabsProvider>
-                    <RootNavigator />
+                    <ErrorBoundary>
+                      <RootNavigator />
+                    </ErrorBoundary>
                   </TabsProvider>
                 </WishlistProvider>
               </CartProvider>

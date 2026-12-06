@@ -1,3 +1,4 @@
+import axios from 'axios';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { fetchMe, loginRequest, logoutRequest, registerRequest, RegisterInput, socialLoginRequest, socialCodeLoginRequest } from '../api/auth';
 import { setAccessToken, setSessionExpiredHandler } from '../api/client';
@@ -9,6 +10,10 @@ interface AuthContextValue {
   user: User | null;
   /** true while we check for a saved session at app start */
   initializing: boolean;
+  /** The saved session could not be checked (no internet / server down); it is kept, not discarded. */
+  offline: boolean;
+  /** Check the saved session again after `offline`. */
+  retry: () => void;
   signIn: (identifier: string, password: string) => Promise<void>;
   signUp: (input: RegisterInput) => Promise<void>;
   /** Set right after sign-up so the customer sees the login details they just created. */
@@ -28,6 +33,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [initializing, setInitializing] = useState(true);
   const [welcome, setWelcome] = useState<{ phone: string; password: string } | null>(null);
+  const [offline, setOffline] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => {
+    setOffline(false);
+    setInitializing(true);
+    setAttempt((n) => n + 1);
+  }, []);
 
   // Restore a saved session (the API client refreshes an expired access token by itself)
   useEffect(() => {
@@ -42,9 +54,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setAccessToken(access);
         const me = await fetchMe();
         if (!cancelled) setUser(me);
-      } catch {
-        // Offline or session gone - user simply sees the login screen
-        setAccessToken(null);
+      } catch (err) {
+        // No internet, a timeout or a server error says nothing about the session: keep the
+        // saved login and offer a retry. Only a rejected session (401/403) signs the customer out.
+        if (axios.isAxiosError(err) && (!err.response || err.response.status >= 500)) {
+          if (!cancelled) setOffline(true);
+        } else {
+          setAccessToken(null);
+          if (axios.isAxiosError(err) && (err.response?.status === 401 || err.response?.status === 403)) {
+            await tokenStore.clear();
+          }
+        }
       } finally {
         if (!cancelled) setInitializing(false);
       }
@@ -54,7 +74,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       cancelled = true;
       setSessionExpiredHandler(null);
     };
-  }, []);
+  }, [attempt]);
 
   const signIn = useCallback(async (identifier: string, password: string) => {
     const result = await loginRequest(identifier, password);
@@ -115,8 +135,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, initializing, signIn, signUp, welcome, dismissWelcome, signInSocial, signInCode, signOut, applyUser, refreshUser }),
-    [user, initializing, signIn, signUp, welcome, dismissWelcome, signInSocial, signInCode, signOut, applyUser, refreshUser],
+    () => ({ user, initializing, offline, retry, signIn, signUp, welcome, dismissWelcome, signInSocial, signInCode, signOut, applyUser, refreshUser }),
+    [user, initializing, offline, retry, signIn, signUp, welcome, dismissWelcome, signInSocial, signInCode, signOut, applyUser, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

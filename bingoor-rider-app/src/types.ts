@@ -29,51 +29,6 @@ export interface AuthResult {
   refreshToken: string;
 }
 
-export interface Category {
-  _id: string;
-  name: string;
-  slug: string;
-  image?: string;
-}
-
-export interface ProductSummary {
-  _id: string;
-  name: string;
-  slug: string;
-  images: string[];
-  price: number;
-  mrp: number;
-  unit: string;
-  stock: number;
-  rating: number;
-  ratingCount: number;
-  discountPercent: number;
-  inStock: boolean;
-  shop?: { _id: string; name: string; slug: string; isOpen: boolean };
-}
-
-export interface ShopSummary {
-  _id: string;
-  name: string;
-  slug: string;
-  logo?: string;
-  banner?: string;
-  description?: string;
-  isOpen: boolean;
-  rating: number;
-  ratingCount: number;
-  deliveryFee: number;
-  minOrderAmount: number;
-  address?: { city?: string };
-}
-
-export interface HomeData {
-  categories: Category[];
-  popularProducts: ProductSummary[];
-  newArrivals: ProductSummary[];
-  shops: ShopSummary[];
-}
-
 /** The rider's own standing: cash in hand, counts, and the bell messages. */
 export interface RiderProfile {
   _id: string;

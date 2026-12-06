@@ -1,5 +1,5 @@
 import { Ionicons } from '@react-native-vector-icons/ionicons/static';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../components/Button';
@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { RiderProfile } from '../types';
 import { colors, radius, shadow } from '../theme';
 import { CrossFade } from '../components/anim';
+import { usePolling } from '../lib/usePolling';
 import OrdersScreen from './OrdersScreen';
 import EarningsScreen from './EarningsScreen';
 import WalletScreen from './WalletScreen';
@@ -35,8 +36,9 @@ export default function RiderHome() {
   const [profile, setProfile] = useState<RiderProfile | null>(null);
   const [bellOpen, setBellOpen] = useState(false);
 
-  const loadProfile = useCallback(() => { fetchRiderProfile().then(setProfile).catch(() => undefined); }, []);
-  useEffect(() => { loadProfile(); const t = setInterval(loadProfile, 30000); return () => clearInterval(t); }, [loadProfile]);
+  // One profile poll for the whole app (the Orders screen reads it too), paused while the app is in the background.
+  const loadProfile = useCallback(() => fetchRiderProfile().then(setProfile).catch(() => undefined), []);
+  usePolling(loadProfile, 30000);
   const notices = profile?.notices ?? [];
 
   const hour = new Date().getHours();
@@ -60,7 +62,7 @@ export default function RiderHome() {
       </View>
 
       <CrossFade dep={tab} style={{ flex: 1 }}>
-        {tab === 'orders' ? <OrdersScreen /> : tab === 'earnings' ? <EarningsScreen /> : tab === 'wallet' ? <WalletScreen /> : <ProfileScreen />}
+        {tab === 'orders' ? <OrdersScreen profile={profile} loadProfile={loadProfile} /> : tab === 'earnings' ? <EarningsScreen /> : tab === 'wallet' ? <WalletScreen /> : <ProfileScreen />}
       </CrossFade>
 
       {/* Bottom tabs */}

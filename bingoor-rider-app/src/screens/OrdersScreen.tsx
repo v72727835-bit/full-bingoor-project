@@ -5,12 +5,13 @@ import { ActivityIndicator, FlatList, KeyboardAvoidingView, Linking, Modal, Perm
 import Geolocation from '@react-native-community/geolocation';
 import { DeliveryMap as RouteMap } from '../components/DeliveryMap';
 import { AnimatedNumber, FadeSlide } from '../components/anim';
-import { cancelRiderOrder, deliverRiderOrder, fetchRiderOrders, fetchRiderProfile, acceptRiderOrder, fetchRoadKm, fetchRoute, markPickedUp, sendRiderLocation } from '../api/rider';
+import { cancelRiderOrder, deliverRiderOrder, fetchRiderOrders, acceptRiderOrder, fetchRoadKm, fetchRoute, markPickedUp, sendRiderLocation } from '../api/rider';
 import { getErrorMessage } from '../api/client';
 import { Button } from '../components/Button';
 import { ErrorBanner } from '../components/AuthLayout';
 import { RiderOrder, RiderProfile } from '../types';
 import { bell } from '../lib/bell';
+import { usePolling } from '../lib/usePolling';
 import { colors, radius, shadow } from '../theme';
 
 
@@ -32,7 +33,11 @@ function ringForNewOrder() {
 const money = (value: number) => `₹${Math.round(value).toLocaleString('en-IN')}`;
 const statusLabel: Record<RiderOrder['status'], string> = { accepted: 'Being packed', preparing: 'Being packed', ready_for_pickup: 'Ready for pickup', out_for_delivery: 'On the way', delivered: 'Delivered' };
 
-export default function OrdersScreen() {
+/**
+ * `profile` (cash in hand, the counts, the bell messages) is loaded and refreshed by
+ * RiderHome, so the screen does not poll the same endpoint a second time.
+ */
+export default function OrdersScreen({ profile, loadProfile }: { profile: RiderProfile | null; loadProfile: () => Promise<void> }) {
   // The navigation sheet is full screen: its buttons must clear the phone's own bottom bar (3-button or gesture).
   const insets = useSafeAreaInsets();
   const [orders, setOrders] = useState<RiderOrder[]>([]);
@@ -52,7 +57,6 @@ export default function OrdersScreen() {
 
   const [newCount, setNewCount] = useState(0);
   const seenIds = useRef<Set<string> | null>(null);
-  const [profile, setProfile] = useState<RiderProfile | null>(null);
   // Delivered orders come from their own request, so History is never cut short by the open orders.
   const [history, setHistory] = useState<RiderOrder[]>([]);
   const loadHistory = useCallback(async () => {
@@ -76,14 +80,10 @@ export default function OrdersScreen() {
     catch (err) { setError(getErrorMessage(err)); }
     finally { setLoading(false); setRefreshing(false); }
   }, []);
-  // Every 10 s so a new pickup reaches the rider quickly.
-  useEffect(() => { load(); const timer = setInterval(() => load(true), 10000); return () => clearInterval(timer); }, [load]);
-
-  // Cash in hand, the counts and the bell messages, refreshed alongside.
-  const loadProfile = useCallback(async () => {
-    try { setProfile(await fetchRiderProfile()); } catch { /* keep the last figures */ }
-  }, []);
-  useEffect(() => { void loadProfile(); const timer = setInterval(loadProfile, 30000); return () => clearInterval(timer); }, [loadProfile]);
+  // Every 10 s so a new pickup reaches the rider quickly; every 30 s in the background
+  // (the bell still rings while the rider is in Google Maps), at once on coming back.
+  const firstLoad = useRef(true);
+  usePolling(() => { const first = firstLoad.current; firstLoad.current = false; return load(!first); }, 10000, 30000);
 
   const visible = useMemo(() => tab === 'history' ? history : orders.filter((o) => tab === 'available' ? isNew(o) : o.status === 'out_for_delivery'), [orders, history, tab]);  const activeOrder = orders.find((order) => order._id === routeId && order.status === 'out_for_delivery') ?? orders.find((order) => order.status === 'out_for_delivery');
   const carrying = !!activeOrder;

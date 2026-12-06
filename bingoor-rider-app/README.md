@@ -1,7 +1,9 @@
-# Bingoor - Customer App (React Native CLI, Android)
+# Bingoor Rider - Delivery Partner App (React Native CLI, Android)
 
-Real React Native project (no Expo). Screens: **Login**, **Signup**, **Dashboard**.
-Talks to the `bingoor-backend` API.
+Real React Native project (no Expo, React Navigation native stack). Screens: **Login**,
+**Forgot password** and the rider home with **Orders** (new / active / history, OTP
+delivery, in-app route map), **Earnings**, **Wallet** and **Profile**.
+Talks to the `bingoor-backend` API (`/rider/*`).
 
 ## One-time setup (Windows)
 
@@ -45,8 +47,8 @@ cd android
 gradlew assembleRelease      # -> android\app\build\outputs\apk\release\app-release.apk
 ```
 
-For a Play Store / release build you must create a signing keystore first
-(https://reactnative.dev/docs/signed-apk-android).
+Release signing uses the key from the CI secrets or `~/.gradle/gradle.properties`;
+without it the APK is signed with the debug key. See `deploy/ANDROID-SIGNING.md`.
 
 ### Phone APK and script-loading errors
 
@@ -57,9 +59,12 @@ npm run android:apk
 ```
 
 Install android/app/build/outputs/apk/release/app-release.apk on the phone.
-Release builds include index.android.bundle and work without Metro. The current
-release signing key is a development key; configure production signing before
-publishing.
+Release builds include index.android.bundle and work without Metro. Without the
+release key (see `deploy/ANDROID-SIGNING.md`) the APK is signed with the debug key
+and must not be given to riders.
+
+Maps are the hosted Google map (`bingoor.com/mobile-map.html` in a WebView) using
+the key saved in Admin > Login & Payments, so the APK needs no Maps API key.
 
 Debug builds require Metro. For a USB-connected phone with USB debugging enabled:
 
@@ -84,14 +89,15 @@ settings generates a fresh native build directory automatically.
 App.tsx
 src/
   config.ts        API URL
-  api/             axios client (auto token refresh), auth + catalog calls
+  api/             axios client (auto token refresh), auth + rider calls
   storage/         tokens in Android Keystore (react-native-keychain)
-  context/         AuthContext
-  navigation/      Auth stack (Login, Signup) / App stack (Dashboard)
-  components/      Button, TextField, AuthLayout, ProductCard, ShopCard
-  screens/         LoginScreen, SignupScreen, DashboardScreen
+  context/         AuthContext (keeps the saved login when offline)
+  lib/             new-order bell, usePolling (foreground-only polling)
+  navigation/      Auth stack (Login, Forgot password) / App stack (RiderHome)
+  components/      Button, TextField, AuthLayout, DeliveryMap, BarChart, ErrorBoundary
+  screens/         RiderHome, Orders, Earnings, Wallet, Profile, Login, ForgotPassword
 android/           native Android project (open this in Android Studio)
 __tests__/         unit tests (npm test)
 ```
 
-Not built yet: product detail, cart, checkout, orders, profile/addresses. iOS folder is not included.
+iOS folder is not included.
