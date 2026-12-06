@@ -102,6 +102,9 @@ export interface IUser {
     note?: string;
     submittedAt: Date;
   };
+  /** Wrong sign-in passwords in a row, and when a lock from too many of them ends. */
+  failedLogins?: number;
+  lockUntil?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -139,6 +142,8 @@ const userSchema = new Schema<IUser, UserModel, IUserMethods>(
     referredAt: Date,
     coinsSeenAt: Date,
     password: { type: String, required: true, select: false },
+    failedLogins: Number,
+    lockUntil: Date,
     role: {
       type: String,
       enum: ['customer', 'rider', 'shop', 'admin', 'seller'],
@@ -224,6 +229,8 @@ const userSchema = new Schema<IUser, UserModel, IUserMethods>(
       transform: (_doc, ret: Record<string, unknown>) => {
         delete ret.password;
         delete ret.refreshTokens;
+        delete ret.failedLogins;
+        delete ret.lockUntil;
         delete ret.__v;
         return ret;
       },
@@ -240,6 +247,9 @@ userSchema.index({ email: 1, role: 1 }, { unique: true, partialFilterExpression:
 userSchema.pre('save', async function (next) {
   if (this.isModified('password')) {
     this.password = await bcrypt.hash(this.password, 10);
+    // A new password (reset by the admin or changed by the user) ends any sign-in lock.
+    this.failedLogins = undefined;
+    this.lockUntil = undefined;
   }
   next();
 });

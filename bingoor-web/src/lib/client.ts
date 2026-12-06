@@ -4,7 +4,12 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { API_URL } from './config';
 import { pointParams } from './deliveryPoint';
 
-export const api = axios.create({ baseURL: API_URL, timeout: 15000 });
+/**
+ * The long-lived refresh token lives in an HttpOnly cookie the API sets (X-Session-Cookie: web),
+ * so a script injected into the page can never read it; only the 15-minute access token is in storage.
+ */
+const SESSION_HEADERS = { 'X-Session-Cookie': 'web' };
+export const api = axios.create({ baseURL: API_URL, timeout: 15000, withCredentials: true, headers: SESSION_HEADERS });
 
 const ACCESS_KEY = 'bingoor_access';
 const REFRESH_KEY = 'bingoor_refresh';
@@ -39,16 +44,17 @@ export const tokens = {
   get access() {
     return safeGet(ACCESS_KEY);
   },
-  get refresh() {
+  /** A refresh token left in storage by an older build; sent once, then the cookie takes over. */
+  get legacyRefresh() {
     return safeGet(REFRESH_KEY);
   },
   get user(): unknown | null {
     const raw = safeGet(USER_KEY);
     return raw ? JSON.parse(raw) : null;
   },
-  save(access: string, refresh: string, user?: unknown) {
+  save(access: string, user?: unknown) {
     safeSet(ACCESS_KEY, access);
-    safeSet(REFRESH_KEY, refresh);
+    safeRemove(REFRESH_KEY);
     if (user) safeSet(USER_KEY, JSON.stringify(user));
   },
   clear() {
@@ -83,11 +89,14 @@ api.interceptors.request.use((config) => {
 });
 
 async function refreshTokens(): Promise<string | null> {
-  const refreshToken = tokens.refresh;
-  if (!refreshToken) return null;
+  const legacy = tokens.legacyRefresh;
   try {
-    const { data } = await axios.post(`${API_URL}/auth/refresh`, { refreshToken }, { timeout: 15000 });
-    tokens.save(data.data.accessToken, data.data.refreshToken);
+    const { data } = await axios.post(`${API_URL}/auth/refresh`, legacy ? { refreshToken: legacy } : {}, {
+      timeout: 15000,
+      withCredentials: true,
+      headers: SESSION_HEADERS,
+    });
+    tokens.save(data.data.accessToken);
     return data.data.accessToken;
   } catch {
     return null;

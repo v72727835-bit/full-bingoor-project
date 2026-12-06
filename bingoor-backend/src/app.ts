@@ -6,6 +6,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import path from 'path';
 import { env } from './config/env';
+import { ApiError } from './utils/ApiError';
 import { errorHandler, notFound } from './middleware/error';
 import { parseRange } from './utils/range';
 import { findImage } from './utils/imageStore';
@@ -51,7 +52,7 @@ app.use(
       if (allowAllOrigins) return callback(null, true);
       const normalized = origin.toLowerCase().replace(/\/$/, '');
       if (corsWhitelist.has(normalized)) return callback(null, true);
-      return callback(new Error('Not allowed by CORS'));
+      return callback(new ApiError(403, 'Not allowed by CORS'));
     },
     credentials: true,
   }),

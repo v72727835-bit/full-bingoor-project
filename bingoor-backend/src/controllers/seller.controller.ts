@@ -18,6 +18,7 @@ import { signAccessToken, signRefreshToken, sha256 } from '../utils/jwt';
 import { SellerTxn } from '../models/SellerTxn';
 import { loadSettings } from '../services/settings.service';
 import { sellerMinWithdraw, sellerWalletSummary, syncSellerPayout } from '../services/sellerPay.service';
+import { verifyLoginPassword } from '../services/loginGuard.service';
 
 const escapeRegex = (v: string) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -28,8 +29,8 @@ export const sellerLogin = asyncHandler(async (req, res) => {
   const query = identifier.includes('@')
     ? { email: identifier.toLowerCase(), role: 'seller' }
     : { phone: identifier.replace(/[\s-]/g, '').replace(/^(\+91|91)(?=\d{10}$)/, ''), role: 'seller' };
-  const user = await User.findOne(query).select('+password');
-  if (!user || !(await user.comparePassword(password))) throw new ApiError(401, 'Invalid phone/email or password');
+  const found = await User.findOne(query).select('+password');
+  const user = await verifyLoginPassword(found, password, 'Invalid phone/email or password');
   if (!user.isActive) throw new ApiError(403, 'Your account has been disabled. Please contact support.');
   if (user.role !== 'seller') throw new ApiError(403, 'This login is only for sellers.');
   if (user.sellerStatus === 'pending') throw new ApiError(403, 'Your registration is waiting for approval. We will let you in as soon as the Bingoor team approves it.');

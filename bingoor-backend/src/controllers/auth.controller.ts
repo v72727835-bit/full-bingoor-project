@@ -5,6 +5,7 @@ import { ApiError } from '../utils/ApiError';
 import { asyncHandler } from '../utils/asyncHandler';
 import { sha256, signAccessToken, signRefreshToken, verifyRefreshToken } from '../utils/jwt';
 import { created, ok } from '../utils/response';
+import { verifyLoginPassword } from '../services/loginGuard.service';
 
 const MAX_SESSIONS = 5; // refresh tokens kept per user (one per logged-in device)
 
@@ -41,10 +42,8 @@ export const login = asyncHandler(async (req, res) => {
     ? { email: identifier.toLowerCase(), role: 'customer' }
     : { phone: identifier.replace(/[\s-]/g, '').replace(/^(\+91|91)(?=\d{10}$)/, ''), role: 'customer' };
 
-  const user = await User.findOne(query).select('+password');
-  if (!user || !(await user.comparePassword(password))) {
-    throw new ApiError(401, 'Invalid phone/email or password');
-  }
+  const found = await User.findOne(query).select('+password');
+  const user = await verifyLoginPassword(found, password, 'Invalid phone/email or password');
   if (!user.isActive) throw new ApiError(403, 'Your account has been disabled. Please contact support.');
   if (user.role !== 'customer') throw new ApiError(403, 'This login is for customers only. Use your own portal.');
 
@@ -57,8 +56,8 @@ export const riderLogin = asyncHandler(async (req, res) => {
   const query = identifier.includes('@')
     ? { email: identifier.toLowerCase(), role: 'rider' }
     : { phone: identifier.replace(/[\s-]/g, '').replace(/^(\+91|91)(?=\d{10}$)/, ''), role: 'rider' };
-  const user = await User.findOne(query).select('+password');
-  if (!user || !(await user.comparePassword(password))) throw new ApiError(401, 'Invalid phone/email or password');
+  const found = await User.findOne(query).select('+password');
+  const user = await verifyLoginPassword(found, password, 'Invalid phone/email or password');
   if (!user.isActive) throw new ApiError(403, 'Your account has been disabled. Please contact support.');
   if (user.role !== 'rider') throw new ApiError(403, 'This login is only for riders.');
   await user.populate('warehouse', 'name');

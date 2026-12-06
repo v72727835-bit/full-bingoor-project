@@ -532,7 +532,7 @@ export const adminSettingsBody = z
       .partial(),
     socialOther: z.array(z.object({ label: z.string().trim().min(1).max(30), url: z.string().trim().max(300).refine((u) => /^https?:\/\//i.test(u), 'Enter the full link, starting with https://') })).max(12),
     socialLinks: z
-      .object(Object.fromEntries(['facebook', 'instagram', 'youtube', 'whatsapp', 'x', 'telegram', 'linkedin'].map((k) => [k, z.string().trim().max(300).refine((u) => u === '' || /^https?:\/\//i.test(u), 'Enter the full link, starting with https://')])) as Record<'facebook' | 'instagram' | 'youtube' | 'whatsapp' | 'x' | 'telegram' | 'linkedin', z.ZodEffects<z.ZodString, string, string>>)
+      .object(Object.fromEntries(['facebook', 'instagram', 'youtube', 'whatsapp', 'x', 'telegram', 'linkedin'].map((k) => [k, z.string().trim().max(300).refine((u) => u === '' || /^https?:\/\//i.test(u), 'Enter the full link, starting with https://')])) as unknown as Record<'facebook' | 'instagram' | 'youtube' | 'whatsapp' | 'x' | 'telegram' | 'linkedin', z.ZodType<string, string>>)
       .partial(),
     imageMaxKb: z.coerce.number().int().min(20).max(5000),
     supportPhone: z.string().trim().max(20),
@@ -879,7 +879,7 @@ export const mediaQuery = z.object({ kind: z.enum(['photo', 'video']).optional()
 
 /* ---------- bulk product upload ---------- */
 export const bulkProductsBody = z.object({
-  rows: z.array(z.record(z.unknown())).min(1, 'The file has no product rows').max(300, 'Upload at most 300 products at a time'),
+  rows: z.array(z.record(z.string(), z.unknown())).min(1, 'The file has no product rows').max(300, 'Upload at most 300 products at a time'),
   /** Check everything and report, but save nothing. */
   dryRun: z.boolean().optional(),
 });

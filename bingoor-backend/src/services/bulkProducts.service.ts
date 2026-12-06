@@ -50,10 +50,10 @@ const list = (v: unknown, sep = '|') =>
 const rowSchema = z.object({
   name: z.string().trim().min(2, 'name must be at least 2 characters').max(150),
   category: z.string().trim().min(1, 'category is required'),
-  price: z.coerce.number({ invalid_type_error: 'price must be a number' }).min(0, 'price cannot be negative'),
-  mrp: z.coerce.number({ invalid_type_error: 'mrp must be a number' }).min(0, 'mrp cannot be negative'),
+  price: z.coerce.number({ error: 'price must be a number' }).min(0, 'price cannot be negative'),
+  mrp: z.coerce.number({ error: 'mrp must be a number' }).min(0, 'mrp cannot be negative'),
   unit: z.string().trim().min(1).max(30).default('1 pc'),
-  stock: z.coerce.number({ invalid_type_error: 'stock must be a number' }).int('stock must be a whole number').min(0).default(0),
+  stock: z.coerce.number({ error: 'stock must be a number' }).int('stock must be a whole number').min(0).default(0),
   brand: z.string().trim().max(60).optional(),
   description: z.string().trim().max(2000).optional(),
   images: z.array(z.string().url('each image must be a full link starting with https://')).max(10, 'at most 10 images').default([]),
@@ -68,8 +68,8 @@ const rowSchema = z.object({
   points: z.coerce.number().int().min(0).max(50).optional(),
   sortCode: z.coerce.number().int().min(0).max(1_000_000).optional(),
   hsn: z.string().trim().max(10).optional(),
-  gstRate: z.coerce.number({ invalid_type_error: 'gstRate must be a number like 5, 12 or 18' }).min(0).max(28).optional(),
-  paymentMode: z.enum(['both', 'cod', 'online'], { errorMap: () => ({ message: 'payment must be both, cod or online' }) }).default('both'),
+  gstRate: z.coerce.number({ error: 'gstRate must be a number like 5, 12 or 18' }).min(0).max(28).optional(),
+  paymentMode: z.enum(['both', 'cod', 'online'], { error: 'payment must be both, cod or online' }).default('both'),
 });
 
 export type RawRow = Record<string, unknown>;

@@ -1,5 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
-import { ZodError, ZodIssue, ZodTypeAny } from 'zod';
+import { z, ZodError, ZodTypeAny } from 'zod';
+
+type ZodIssue = z.core.$ZodIssue;
 import { ApiError } from '../utils/ApiError';
 
 interface Schemas {
@@ -23,7 +25,7 @@ const LABELS: Record<string, string> = {
   note: 'Note',
 };
 
-const label = (path: (string | number)[]): string => {
+const label = (path: PropertyKey[]): string => {
   const key = String(path[path.length - 1] ?? '');
   return LABELS[key] ?? key.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
 };
@@ -33,16 +35,16 @@ function sentence(issue: ZodIssue): string {
   const who = label(issue.path) || 'This field';
   switch (issue.code) {
     case 'too_small':
-      return issue.type === 'string' ? `${who} must be at least ${issue.minimum} characters` : `${who} is too small (minimum ${issue.minimum})`;
+      return issue.origin === 'string' ? `${who} must be at least ${issue.minimum} characters` : `${who} is too small (minimum ${issue.minimum})`;
     case 'too_big':
-      return issue.type === 'string' ? `${who} must be at most ${issue.maximum} characters` : `${who} is too large (maximum ${issue.maximum})`;
+      return issue.origin === 'string' ? `${who} must be at most ${issue.maximum} characters` : `${who} is too large (maximum ${issue.maximum})`;
     case 'invalid_type':
-      return issue.received === 'undefined' ? `${who} is required` : `${who} is not valid`;
-    case 'invalid_string':
-      return issue.validation === 'email' ? `${who} is not a valid email address` : issue.message;
+      return /received undefined/.test(issue.message) ? `${who} is required` : `${who} is not valid`;
+    case 'invalid_format':
+      return issue.format === 'email' ? `${who} is not a valid email address` : issue.message && !/^Invalid/.test(issue.message) ? issue.message : `${who} is not valid`;
     default:
       // Custom messages we wrote ourselves ("Enter a valid 10-digit mobile number") read best as they are.
-      return issue.message && issue.message !== 'Invalid' ? (issue.path.length ? `${who}: ${issue.message}` : issue.message) : `${who} is not valid`;
+      return issue.message && !/^Invalid/.test(issue.message) ? (issue.path.length ? `${who}: ${issue.message}` : issue.message) : `${who} is not valid`;
   }
 }
 
@@ -56,7 +58,7 @@ export const validate =
       next();
     } catch (err) {
       if (err instanceof ZodError) {
-        const flat = err.flatten();
+        const flat = z.flattenError(err);
         // The headline already says what is wrong, so every client (website, app, panels) can show it as is.
         const message = Array.from(new Set(err.issues.slice(0, 3).map(sentence))).join('. ');
         return next(new ApiError(400, message || 'Validation failed', { ...flat.fieldErrors, _form: flat.formErrors }));

@@ -5,8 +5,24 @@ import type { NextConfig } from 'next';
 // type checks left to CI (they take minutes under the WASM compiler there).
 const lowResource = process.env.BINGOOR_LOW_RESOURCE === '1';
 
+// Sent with every page: the site may not be framed by other sites (clickjacking),
+// the browser must not guess file types, links to other sites carry only the
+// origin, and the camera and microphone are off (location stays on for delivery).
+const securityHeaders = [
+  { key: 'X-Frame-Options', value: 'DENY' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(self), browsing-topics=()' },
+  { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
+  { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
+];
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: '/:path*', headers: securityHeaders }];
+  },
   // A new value on every build: the app download links carry it, so a phone never reuses an old answer for them.
   env: { NEXT_PUBLIC_BUILD_ID: String(Date.now()) },
   images: {

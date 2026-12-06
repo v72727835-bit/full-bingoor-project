@@ -18,6 +18,7 @@ import { asyncHandler } from '../utils/asyncHandler';
 import { escapeRegex } from '../utils/helpers';
 import { sha256, signAccessToken, signRefreshToken } from '../utils/jwt';
 import { created, ok, pageMeta } from '../utils/response';
+import { verifyLoginPassword } from '../services/loginGuard.service';
 
 const MAX_SESSIONS = 5;
 
@@ -30,10 +31,8 @@ export const login = asyncHandler(async (req, res) => {
     ? { email: identifier.toLowerCase(), role: 'admin' }
     : { phone: identifier.replace(/[\s-]/g, '').replace(/^(\+91|91)(?=\d{10}$)/, ''), role: 'admin' };
 
-  const user = await User.findOne(query).select('+password');
-  if (!user || !(await user.comparePassword(password))) {
-    throw new ApiError(401, 'Invalid email/phone or password');
-  }
+  const found = await User.findOne(query).select('+password');
+  const user = await verifyLoginPassword(found, password, 'Invalid email/phone or password');
   if (!user.isActive) throw new ApiError(403, 'Your account has been disabled.');
   if (user.role !== 'admin') throw new ApiError(403, 'This login is for admins only.');
 
