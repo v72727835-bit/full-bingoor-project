@@ -1,3 +1,2 @@
-// GoogleMutant ships no types; we import it only for its side effect
-// (registering L.gridLayer.googleMutant), so an empty declaration suffices.
+// GoogleMutant has no types; imported only for the side effect
 declare module 'leaflet.gridlayer.googlemutant';

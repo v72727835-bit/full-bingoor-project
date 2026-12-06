@@ -7,13 +7,12 @@ type Point = { lat: number; lng: number };
 export type PickedPin = Point & { address?: { line2?: string; city?: string; state?: string; pincode?: string } };
 
 /**
- * A hosted Google map, inside the app. With `nav` set it becomes a live route
- * from the rider to that stop (the warehouse or the customer) and follows the
- * rider as they move - the turn route opens here, not in an external browser.
+ * Hosted Google map in the app. With `nav` set it shows a live route from the
+ * rider to that stop (warehouse or customer) and follows the rider.
  */
 export function DeliveryMap({ destination, pickup, rider, onPick, nav, via, height = 260, style }: {
   destination?: Point; pickup?: Point; rider?: Point; onPick?: (pin: PickedPin) => void;
-  /** With nav 'customer': route through the pickup warehouse first (the parcel is not collected yet). */
+  /** With nav 'customer': route via the pickup warehouse first (not collected yet). */
   via?: boolean;
   nav?: 'customer' | 'warehouse'; height?: number; style?: StyleProp<ViewStyle>;
 }) {

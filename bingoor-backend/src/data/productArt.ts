@@ -1,13 +1,9 @@
 /**
- * Picks the artwork for a product.
+ * Artwork for a product.
  *
- * The child category already has an icon, but leaning on it alone puts the
- * same broccoli on the onion, the potato and the tomato - which is the exact
- * "nobody looked at this" feeling we are trying to avoid. So each product gets
- * matched against the keyword table first and only falls back to its aisle.
- *
- * Longer keys are tried before shorter ones, so "green chilli" beats "chilli"
- * and "coconut oil" beats "oil".
+ * Using only the child category icon puts the same broccoli on every
+ * vegetable, so match the keyword table first and fall back to the aisle.
+ * Longer keys go first ("green chilli" before "chilli").
  */
 const KEYWORDS: Record<string, string> = {
   /* vegetables */

@@ -29,9 +29,8 @@ const markSeen = (id: string) => {
 };
 
 /**
- * After an order is delivered, the next time the customer opens the site or
- * app a small sheet asks them to rate what they bought - and, if the admin
- * has set a Google review link, to repeat it there.
+ * After delivery, a small sheet asks the customer to rate what they bought,
+ * and to leave a Google review if the admin set a link.
  */
 export function RateOrderPrompt() {
   const { user } = useAuth();

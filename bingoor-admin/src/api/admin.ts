@@ -453,7 +453,7 @@ export const sellerCreateRider = async (body: { name: string; phone: string; pas
 };
 
 /* ---------- standard categories (home-screen rows on the top / bottom) ---------- */
-/** The festival (e.g. Diwali) menu as customers see it: each row and its products. */
+/** Festival menu as customers see it: rows and their products. */
 export const fetchFestivalMenu = async (): Promise<{ name: string; sections: { title: string; items: { _id: string; name: string; unit?: string }[] }[] }> =>
   (await api.get('/festival')).data.data;
 export const fetchStandardCategories = async (): Promise<StandardCategory[]> => (await api.get('/admin/standard-categories')).data.data;
@@ -564,7 +564,7 @@ export interface OrderRider { _id: string; name: string; phone: string; lastSeen
 export interface OrderRiders { warehouse: string; radiusKm: number | null; distanceKm: number | null; longDistance: boolean; riders: OrderRider[] }
 export const sellerOrderRiders = async (orderId: string): Promise<OrderRiders> => (await api.get(`/seller/orders/${orderId}/riders`)).data.data;
 
-/* ---------- blog (#38) ---------- */
+/* ---------- blog ---------- */
 export interface BlogPost {
   _id: string;
   title: string;

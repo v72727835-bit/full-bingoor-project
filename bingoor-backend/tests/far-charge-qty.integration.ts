@@ -13,10 +13,7 @@ import { Order } from '../src/models/Order';
 import { Settings } from '../src/models/Settings';
 import { signAccessToken } from '../src/utils/jwt';
 
-/*
- * Client's screenshot: after 30 km, a product with Rs 50 delivery charge, quantity 3. The cart bill and the
- * order must both charge 50 x 3 = Rs 150 (never 100, never "free delivery"), right after the quantity changes.
- */
+/* Past 30 km, Rs 50 per-piece charge, qty 3: cart and order both charge Rs 150 right after the qty change. */
 test('past 30 km the cart bill charges the per-piece delivery charge for every piece, same as the order', { timeout: 900000 }, async () => {
   const db = await MongoMemoryServer.create({ binary: { version: '8.2.6' }, instance: { launchTimeout: 60000 } });
   await mongoose.connect(db.getUri());

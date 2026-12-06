@@ -1,6 +1,6 @@
 'use client';
 
-/** #35: the tip for the delivery partner, picked on the cart page and paid at checkout. Kept for this browser only. */
+/** Rider tip picked in the cart, paid at checkout. This browser only. */
 const KEY = 'bingoor_tip';
 
 export function getTip(): number {

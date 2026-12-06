@@ -61,7 +61,7 @@ export function OrdersScreen({ active }: TabScreenProps) {
     void load();
   }, [load]);
 
-  // Statuses change while the user is browsing, so re-check when they come back.
+  // statuses change, refresh on focus
   useEffect(() => {
     if (active && orders !== null) void load(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps

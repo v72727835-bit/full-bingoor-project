@@ -14,9 +14,8 @@ import { Settings } from '../src/models/Settings';
 import { signAccessToken } from '../src/utils/jwt';
 
 /*
- * Items from two warehouses (e.g. Sanganer and Mansarovar), each under the Rs 199
- * minimum and each warehouse with its own minimum: the basket is one shop to the
- * customer, so the cart total decides, and the fees are charged once.
+ * Items from two warehouses, each under the Rs 199 minimum on its own.
+ * The cart total decides and fees are charged once.
  */
 test('a basket filled by two warehouses has one minimum and one set of fees', { timeout: 900000 }, async () => {
   const db = await MongoMemoryServer.create({ binary: { version: '8.2.6' }, instance: { launchTimeout: 60000 } });
@@ -46,7 +45,7 @@ test('a basket filled by two warehouses has one minimum and one set of fees', { 
     const q = (await (await fetch(`${base}/cart/quote?addressId=${addressId}`, { headers: auth })).json()) as {
       data: { subtotal: number; minOrder: number; meetsMinOrder: boolean; handlingFee: number; deliveryFee: number; total: number };
     };
-    // 220 of items meets the Rs 199 minimum and the Rs 199 free-delivery mark nearby; one Rs 2 handling fee.
+    // 220 meets the 199 minimum and free delivery; one Rs 2 handling fee
     assert.equal(q.data.subtotal, 220);
     assert.equal(q.data.meetsMinOrder, true);
     assert.equal(q.data.deliveryFee, 0);
@@ -77,8 +76,7 @@ test('the basket minimum is judged on the whole cart outside the nearest row', {
     const user = await User.create({ name: 'Buyer', phone: '9876543211', password: 'test-password', role: 'customer', addresses: [
       { label: 'home', name: 'Buyer', phone: '9876543211', line1: 'Near', city: 'Jaipur', state: 'Rajasthan', pincode: '302020', location: { lat: 26.85, lng: 75.77 } },
     ] });
-    // Keep this case in the 2nd row (9-15 km), whose minimum is strict. Only the
-    // nearest row lets a smaller basket go by paying the delivery fee.
+    // 2nd row (9-15 km) so the minimum is strict; only the nearest row allows paying the fee instead
     const midDistance = { type: 'Point', coordinates: [75.66, 26.851] };
     const a = await Shop.create({ name: 'A', owner: user._id, deliveryRadiusKm: 50, location: midDistance });
     const b = await Shop.create({ name: 'B', owner: user._id, deliveryRadiusKm: 50, location: midDistance });

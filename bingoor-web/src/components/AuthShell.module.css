@@ -99,8 +99,7 @@
   font-weight: 700;
 }
 
-/* Signing up is the whole point of this line for a new customer, so on a
-   phone the link becomes a target rather than 17px of text. */
+/* bigger tap target for the sign-up link on phones */
 @media (max-width: 699px) {
   .footer a {
     display: inline-flex;

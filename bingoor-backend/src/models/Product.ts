@@ -19,7 +19,7 @@ export interface IProduct {
   unit: string; // e.g. "1 kg", "500 ml", "1 pc"
   /** Weight in grams, typed by the admin / warehouse (product page, courier). */
   weightGrams?: number | null;
-  /** Delivery charge (Rs, per piece) for customers past the last distance row (after 30 km). Admin only. */
+  /** Per-piece delivery charge (Rs) past the last distance row (30 km+). Admin only. */
   farDeliveryCharge?: number | null;
   stock: number;
   /** Short chips shown under the name: "Cotton", "Spicy", "SPF 50". */
@@ -27,7 +27,7 @@ export interface IProduct {
   /** Drives the green/brown veg marker; empty for non-food. */
   foodType: 'veg' | 'nonveg' | '';
   tags: string[];
-  /** GST: HSN code and the rate (%) the price already includes. Empty rate = the shop-wide default. */
+  /** HSN code and GST rate (%) included in the price. Empty = shop default. */
   hsn?: string;
   gstRate?: number | null;
   /** How this product may be paid for: cash on delivery, online, or either. */
@@ -37,10 +37,10 @@ export interface IProduct {
   ratingCount: number;
   /** Shown instead of the count when set, e.g. "5L+", "20K", "12". */
   ratingLabel?: string;
-  /** Real average and count from delivered-customer reviews (internal; cards/detail still show the admin's rating/ratingCount). */
+  /** Real review average/count (internal; cards still show the admin rating). */
   realRating: number;
   realRatingCount: number;
-  /** Products sharing a group are sizes/variants of one another (e.g. 100 g, 200 g). */
+  /** Same group = sizes/variants of one item (100 g, 200 g). */
   variantGroup?: string;
   /** This product's chip in the size picker, e.g. "200 g". Defaults to `unit`. */
   variantLabel?: string;
@@ -53,7 +53,7 @@ export interface IProduct {
   cartFeatured: boolean;
   /** Admin-picked for the Deals of the Day strip (unlimited). */
   dealOfDay: boolean;
-  /** Admin-set ordering (lower first); the default is last, so unsorted items fall back to A-Z. */
+  /** Admin sort order, lower first. Default is last so unsorted items end up A-Z. */
   sortCode: number;
   /** Set when a seller listed it. */
   seller?: Types.ObjectId;
@@ -111,13 +111,11 @@ productSchema.index({ isActive: 1, standardCategories: 1, sortCode: 1, name: 1 }
 productSchema.index({ name: 1 });
 productSchema.index({ isActive: 1, brand: 1 });
 productSchema.index({ isActive: 1, dealOfDay: 1, soldCount: -1 });
-// ISSUE-13: cover the default browse sort ({ sortCode, name }), "newest" and
-// "rating" sorts so they do not fall back to in-memory sorts / the 32 MB limit.
+// default browse sort plus newest/rating, so they don't hit in-memory sort limits (32 MB)
 productSchema.index({ isActive: 1, sortCode: 1, name: 1 });
 productSchema.index({ isActive: 1, createdAt: -1 });
 productSchema.index({ isActive: 1, rating: -1, ratingCount: -1 });
-// Full-text search over name, brand and tags (brand weighted below name) so the
-// search box does not rely on unindexed $regex scans.
+// text search on name/brand/tags (brand weighted lower) instead of $regex scans
 productSchema.index({ name: 'text', brand: 'text', tags: 'text' }, { weights: { name: 10, brand: 5, tags: 1 }, name: 'product_text' });
 
 productSchema.pre('validate', function (next) {

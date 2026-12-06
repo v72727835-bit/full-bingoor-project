@@ -36,7 +36,7 @@ const authLimiter = rateLimit({
 
 const limiter = (limit: number) =>
   rateLimit({ windowMs: 15 * 60 * 1000, limit, standardHeaders: true, legacyHeaders: false, message: { success: false, message: 'Too many requests. Please try again in a few minutes.' } });
-/** "Notify me" stores a phone / email per request: keep it from being used to spam the list. */
+/** "Notify me" saves a phone/email per request, rate limit it against spam. */
 const notifyLimiter = limiter(20);
 /** The guest cart is re-priced as a visitor shops, so it gets more room than a form. */
 const guestCartLimiter = limiter(300);
@@ -54,10 +54,9 @@ router.post('/auth/refresh', authLimiter, validate({ body: v.refreshBody }), aut
 router.post('/auth/logout', protect, auth.logout);
 router.post('/auth/change-password', ...customerOnly, validate({ body: v.changePasswordBody }), auth.changePassword);
 
-/* ============ Webhooks (no login; verified by signature or by re-fetching from the provider) ============ */
+/* ---- Webhooks (no auth; verified by signature or by re-fetching from the provider) ---- */
 router.post('/webhooks/razorpayx', webhookLimiter, extra.razorpayxWebhook);
-// Razorpay payment webhook: places (or refunds) the order even if the client
-// never calls /orders/online/confirm. Verified by HMAC signature on the raw body.
+// places (or refunds) the order even if the client never calls /orders/online/confirm
 router.post('/orders/online/webhook', webhookLimiter, orders.razorpayWebhook);
 router.post('/webhooks/razorpay', webhookLimiter, orders.razorpayWebhook);
 

@@ -1,9 +1,8 @@
 /*
- * Product descriptions can be pasted from Word or another website, so they may
- * arrive as HTML. Only a small set of tags and styles is kept: headings, bold,
- * italic, underline, lists, line breaks and the font size / weight the admin
- * chose. Everything else (scripts, links, classes, Word's mso-* styles) is dropped.
- * The same file lives in the website (bingoor-web/src/lib/richText.ts) - keep both in step.
+ * Descriptions may be HTML pasted from Word or the web. Keep only headings,
+ * bold/italic/underline, lists, line breaks and font size/weight; drop the rest
+ * (scripts, links, classes, mso-* styles).
+ * Same file in the website (bingoor-web/src/lib/richText.ts), keep them in sync.
  */
 
 const KEEP = new Set(['P', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'UL', 'OL', 'LI', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'SPAN', 'DIV', 'TABLE', 'TBODY', 'THEAD', 'TR', 'TD', 'TH']);

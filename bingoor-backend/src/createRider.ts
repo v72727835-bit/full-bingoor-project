@@ -1,7 +1,6 @@
 /**
- * Creates or updates a demo rider without changing existing catalog or orders.
- * The password is read from RIDER_PASSWORD or a hidden prompt, never from the
- * command line (ISSUE-15).
+ * Create or update a demo rider. Leaves catalog and orders alone.
+ * Password comes from RIDER_PASSWORD or a hidden prompt, never argv.
  *
  * Usage: RIDER_PASSWORD=Rider@12345 npm run create-rider -- "Demo Rider" 9111111111 rider.demo@bingoor.com
  */

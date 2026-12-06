@@ -17,7 +17,7 @@ interface Props {
 export function AuthLayout({ title, subtitle, children }: Props) {
   return (
     <SafeAreaView style={styles.safe}>
-      {/* Padding on Android too: with edge-to-edge on, Android no longer resizes the window for the keyboard. */}
+      {/* padding on Android too: with edge-to-edge the window no longer resizes for the keyboard */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
           contentContainerStyle={styles.scroll}

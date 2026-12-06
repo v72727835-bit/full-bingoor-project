@@ -6,9 +6,8 @@ import { Icon } from './Icon';
 import s from './PopupPages.module.css';
 
 /**
- * Point 30: full-screen promo pages the admin uploads. One appears on a timer
- * (every intervalSeconds, default 3.5 min), a different page each time, closed
- * with the cross. Turned on/off from the admin panel.
+ * Full-screen promo pages from admin. One shows every intervalSeconds (default
+ * 3.5 min), rotating. Toggled in the admin panel.
  */
 export function PopupPages() {
   const settings = useSettings();
@@ -18,8 +17,7 @@ export function PopupPages() {
   const [open, setOpen] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // The next show time is kept in localStorage, so the timer keeps running across page
-  // reloads and new tabs instead of starting again from zero on every page.
+  // next show time in localStorage so the timer survives reloads and new tabs
   const every = Math.max(15, popup?.intervalSeconds ?? 210) * 1000;
   const KEY = 'bingoor.popup.nextAt';
   const arm = (delay: number) => {

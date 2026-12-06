@@ -1,9 +1,6 @@
 export type Lang = 'en' | 'hi';
 
-/**
- * Interface words in both languages. Product and category names come from the
- * catalogue (the admin types both); this list only covers fixed labels.
- */
+/** Fixed UI labels in both languages. Product/category names come from the catalogue. */
 const DICT: Record<string, { en: string; hi: string }> = {
   home: { en: 'Home', hi: 'होम' },
   categories: { en: 'Categories', hi: 'श्रेणियाँ' },

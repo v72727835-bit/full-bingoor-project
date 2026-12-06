@@ -25,16 +25,14 @@ const CAT_FIELDS = 'name nameHi slug icon image tint parent level';
 
 /** Adds the computed bits every product card shows. */
 /**
- * A product stocked in several warehouses is one listing per warehouse in the
- * database. Without a delivery location (so no single warehouse to pick) a
- * customer must still see it once: keep one copy per product/size group and aisle.
+ * Multi-warehouse products are one listing per warehouse. Without a location,
+ * keep one copy per product/size group and aisle.
  */
 function oneListingPerItem<T extends { name?: string; unit?: string; variantGroup?: string; category?: unknown }>(items: T[]): T[] {
   const seen = new Set<string>();
   return items.filter((p) => {
     const cat = p.category && typeof p.category === 'object' && '_id' in (p.category as object) ? (p.category as { _id: unknown })._id : p.category;
-    // Different sizes/prices in one admin size group are one customer-facing
-    // product card. The size picker carries the individual options.
+    // sizes in the same size group share one card; the size picker has the options
     const group = p.variantGroup?.trim().toLowerCase();
     const key = group
       ? `group:${group}|${String(cat ?? '')}`
@@ -57,10 +55,9 @@ function oneVariantPerSize<T extends { variantLabel?: string; unit?: string; sto
 }
 
 /**
- * The rating a customer sees = the admin's starting rating (set when the product is created) PLUS the real
- * customer reviews: the star average is weighted by both counts and the count is both added together, so every
- * real review makes the shown number go up. A product with no real review shows exactly the admin's rating.
- * A numeric ratingLabel (e.g. "12") is counted up too; a text one ("5L+", "20K") stays as the admin typed it.
+ * Shown rating = admin's starting rating merged with real reviews (weighted
+ * average, counts added). No reviews -> exactly the admin rating.
+ * A numeric ratingLabel ("12") is bumped too; text labels ("5L+") are left alone.
  */
 export function blendRating(p: { rating?: number; ratingCount?: number; ratingLabel?: string; realRating?: number; realRatingCount?: number }) {
   const real = p.realRatingCount ?? 0;
@@ -77,8 +74,7 @@ export function blendRating(p: { rating?: number; ratingCount?: number; ratingLa
 }
 
 function toCard<T extends { price: number; mrp: number; stock: number; category?: unknown; paymentMode?: 'both' | 'cod' | 'online' }>(p: T) {
-  // The real-review numbers are internal: they are folded into rating/ratingCount and not sent on.
-  // Internal numbers are never sent: real-review figures, and the admin-only weight / long-distance charge.
+  // internal only: real-review figures, weight, long-distance charge
   const { realRating: _rr, realRatingCount: _rc, weightGrams: _wg, farDeliveryCharge: _fc, ...rest } = p as T & { realRating?: number; realRatingCount?: number; weightGrams?: number; farDeliveryCharge?: number };
   return {
     ...rest,
@@ -91,10 +87,9 @@ function toCard<T extends { price: number; mrp: number; stock: number; category?
 }
 
 /**
- * Point 22: every size of the item behind each card (e.g. 500 g / 1 kg / 2 kg),
- * so the card can offer "ADD - 3 options" and open them in a sheet. Sizes share
- * the admin's "Size group"; only unique sizes from the card's own warehouse are
- * listed, and a card whose item has a single size is left as it was.
+ * All sizes behind each card (500 g / 1 kg / 2 kg) for the "N options" sheet.
+ * Grouped by size group, unique sizes from the card's own warehouse only.
+ * Single-size cards are left as they are.
  */
 async function attachVariants(cards: Record<string, unknown>[]): Promise<void> {
   const groups = [...new Set(cards.map((c) => c.variantGroup).filter((g): g is string => typeof g === 'string' && g.length > 0))];
@@ -146,12 +141,7 @@ async function nearbyShops(
     .lean();
 }
 
-/**
- * Every category id at or below `rootId`.
- *
- * Three levels means at most two hops, so two queries beat a recursive
- * $graphLookup both in code and at the database.
- */
+/** Every category id at or below `rootId`. Max three levels, so two queries instead of $graphLookup. */
 async function categoryFamily(rootId: Types.ObjectId): Promise<Types.ObjectId[]> {
   const kids = (await Category.find({ parent: rootId }).select('_id').lean()).map((c) => c._id as Types.ObjectId);
   if (!kids.length) return [rootId];
@@ -164,12 +154,11 @@ async function categoryFamily(rootId: Types.ObjectId): Promise<Types.ObjectId[]>
 const visible = { isActive: true, stock: { $gt: 0 } };
 
 /**
- * Active shops that can serve a point, nearest first BY ROAD. Every customer is served by the nearest
- * warehouse and the distance decides the promise (the admin's distance rows: their delivery time, minimum, fees),
- * so a warehouse's own `deliveryRadiusKm` must not hide it. The km are what a rider drives, not a straight
- * line: the straight-line nearest few (and the nearest open one) are measured by road, and any other
- * warehouse whose straight line is already shorter than the best road found is measured too, since a road
- * is never shorter than the straight line. Shops with no location cannot be measured and are left out.
+ * Active shops that can serve a point, nearest first by road. deliveryRadiusKm
+ * doesn't hide a warehouse, the distance rows decide the promise instead.
+ * Road km: measure the nearest few by straight line (plus the nearest open one),
+ * and anything whose straight line is still shorter than the best road so far.
+ * Shops without a location are skipped.
  */
 async function shopsServing(lat: number, lng: number) {
   const shops = await Shop.find({ isActive: true }).select('name location deliveryRadiusKm isOpen').lean();
@@ -209,15 +198,11 @@ async function shopsServing(lat: number, lng: number) {
 }
 
 /**
- * The one warehouse that serves a point. A customer is served by their single
- * nearest warehouse (the nearest open one that covers them; if none is open, the
- * nearest that covers them, so they see it is closed). Every product they see,
- * and so every order they place, belongs to that warehouse - which is how the
- * order reaches that warehouse's rider, the nearest to the customer, rather than
- * always landing on one warehouse because two cover the same spot.
+ * The single warehouse serving a point: nearest open one that covers it, else
+ * the nearest that covers it (so the customer sees it's closed). Products and
+ * orders belong to that warehouse, which is how the order gets to its rider.
  *
- * Returns null when no point was given (show everything), an empty list when a
- * point was given but no warehouse covers it, or the one serving warehouse's id.
+ * null = no point given (show all), [] = nothing covers it, else [warehouseId].
  */
 export async function servingShopIds(lat?: number, lng?: number): Promise<Types.ObjectId[] | null> {
   if (lat === undefined || lng === undefined) return null;
@@ -227,10 +212,7 @@ export async function servingShopIds(lat?: number, lng?: number): Promise<Types.
   return [nearest._id];
 }
 
-/**
- * Before a basket is priced or ordered: move it onto the warehouse this customer is shown (their nearest serving
- * one), so the order - and the rider who gets it - is that warehouse's. Nothing happens without a delivery point.
- */
+/** Move a basket onto the customer's serving warehouse before pricing/ordering. No-op without a point. */
 export async function keepCartOnServingWarehouse(userId: string, point?: { lat?: number; lng?: number } | null): Promise<void> {
   if (typeof point?.lat !== 'number' || typeof point?.lng !== 'number') return;
   const ids = await servingShopIds(point.lat, point.lng);
@@ -238,12 +220,10 @@ export async function keepCartOnServingWarehouse(userId: string, point?: { lat?:
 }
 
 /**
- * Point 37: a customer past the last distance band (e.g. beyond 30 km) sees only
- * what the admin ticked for long distance: categories (with everything under
- * them), standard-category rows and single products (e.g. from the Diwali
- * menu). Returns the product filter plus the category ids whose tiles may still
- * show - the picked ones, everything under them and the groups above them - or
- * null when there is no restriction (nothing ticked, or the customer is near).
+ * Customers past the last distance band only see what the admin ticked for long
+ * distance: categories (and everything under them), standard rows and single
+ * products. Returns the product filter and the category ids whose tiles can
+ * still show (ticked, children, parents), or null if there's no restriction.
  */
 async function farRule(lat?: number, lng?: number): Promise<{ match: FilterQuery<IProduct>; categoryIds: Types.ObjectId[] } | null> {
   if (lat === undefined || lng === undefined) return null;
@@ -268,9 +248,8 @@ async function farRule(lat?: number, lng?: number): Promise<{ match: FilterQuery
       cur = parentOf.get(cur) ?? null;
     }
   }
-  // The narrowest tick wins: a ticked group with nothing ticked inside it means "everything under it", but
-  // as soon as something inside it is ticked too, only what is actually ticked shows (not its unticked
-  // siblings). So ticking "All Rice" under "Atta, Dal, Other flour" shows rice only, never dal or flour.
+  // Narrowest tick wins. A ticked group with nothing ticked inside = everything under it.
+  // Once a child is ticked, only ticked children show (e.g. "All Rice" under "Atta, Dal..." shows rice only).
   const pickedSet = new Set(picked);
   const childrenOf = new Map<string, string[]>();
   for (const c of all) {
@@ -296,11 +275,7 @@ async function farRule(lat?: number, lng?: number): Promise<{ match: FilterQuery
   return { match: { $or: either }, categoryIds: [...new Set([...keep, ...below])].map(oid) };
 }
 
-/**
- * Point 37 (simple version): a customer past the last distance band only sees
- * the categories the admin ticked (plus the parents above them so the menu
- * still leads there, and everything below them). Anyone else sees everything.
- */
+/** Simple version: long-distance customers only see ticked categories (plus parents and children). */
 async function visibleToFarCustomer<T extends { _id: unknown }>(list: T[], lat?: number, lng?: number): Promise<T[]> {
   const far = await farRule(lat, lng);
   if (!far) return list;
@@ -308,10 +283,7 @@ async function visibleToFarCustomer<T extends { _id: unknown }>(list: T[], lat?:
   return list.filter((c) => allowed.has(String(c._id)));
 }
 
-/**
- * Does any warehouse deliver to this point? Used by the website's "where should we deliver?"
- * step, so a customer outside every warehouse's range is told so instead of seeing products.
- */
+/** Does any warehouse deliver here? Used by the site's "where should we deliver?" step. */
 export const coverage = asyncHandler(async (req, res) => {
   const { lat, lng, route } = req.query as unknown as { lat: number; lng: number; route?: string };
   const serving = await shopsServing(lat, lng);
@@ -319,18 +291,18 @@ export const coverage = asyncHandler(async (req, res) => {
   const sh = serving.find((x) => x.isOpen) ?? serving[0];
   if (!sh) return ok(res, { serviceable: false, warehouses: [], nearest: null });
   const distanceKm = Math.round(sh.km * 10) / 10;
-  // The admin's row for this distance decides the time shown ("19 minutes", "Next day delivery", ...).
+  // the admin's distance row sets the time text ("19 minutes", "Next day delivery")
   const q = quoteDelivery((await loadSettings()).settings, { subtotal: 0, distanceKm: sh.km, slot: 'instant' });
   const deliveryText = q.deliveryText;
   ok(res, {
     serviceable: true,
     warehouses: [{ name: sh.name, distanceKm, isOpen: sh.isOpen }],
-    /** For the pin picker: how far the serving warehouse is, where it is, and when an order arrives. */
+    /** For the pin picker: distance to the serving warehouse, its location and ETA. */
     nearest: {
       distanceKm, road: sh.road, lat: sh.lat, lng: sh.lng, isOpen: sh.isOpen, deliveryDays: q.days, deliveryText,
       /** The admin's row for this distance, so the pin card can say what ordering here takes. */
       minOrder: q.minOrder, freeAbove: q.freeAbove, deliveryFee: q.baseDeliveryFee, longDistance: q.longDistance,
-      // The road to draw on the map, as [lat, lng] points (only when asked for; never a straight line).
+      // road polyline as [lat, lng], only when requested
       ...(route === '1' || route === 'true' ? { route: (await roadRoute({ lat: sh.lat!, lng: sh.lng! }, { lat, lng })).points } : {}),
     },
   });
@@ -351,11 +323,7 @@ function railQuery(categoryIds: Types.ObjectId[], limit: number, scope: Record<s
 /** Order of the quick-access circles - what people reach for daily, first. */
 const QUICK = ['Fresh Vegetables', 'Fresh Fruits', 'Milk', 'Bread & Buns', 'Potato Chips', 'Soft Drinks', 'Noodles', 'Chocolates', 'Tea', 'Shampoo'];
 
-/**
- * Fallback offer banners, shown until the admin uploads their own. Copy is written for the town it serves - "mandi", "chai pe
- * charcha" - because a generic "Big Sale!" is the first thing that makes an
- * app feel like a template.
- */
+/** Default banners until the admin uploads some. Local copy on purpose, generic sale text looks like a template. */
 const BANNERS = [
   { id: 'ration', category: 'Atta, Rice & Dal', title: 'Monthly ration, sorted', subtitle: 'Atta, dal, oil and more. Save up to 22%', cta: 'Stock up', icon: 'cooked-rice', from: '#5B0F7A', to: '#D6006E' },
   { id: 'fresh', category: 'Vegetables & Fruits', title: 'Fresh from the mandi', subtitle: 'Sabzi and fruits, packed this morning', cta: 'Shop fresh', icon: 'carrot', from: '#0A5A41', to: '#18A56C' },
@@ -369,10 +337,7 @@ function shortName(name: string): string {
   return head.length > 12 ? head.split(' ')[0] : head;
 }
 
-/**
- * The home feed is a list of typed sections rather than a fixed shape, so the
- * merchandising can change here without shipping a new app build.
- */
+/** Home feed is a list of typed sections so it can change without an app release. */
 export const home = asyncHandler(async (req, res) => {
   const { lat, lng } = req.query as unknown as { lat?: number; lng?: number };
 
@@ -408,9 +373,7 @@ export const home = asyncHandler(async (req, res) => {
   const l2ByName = new Map(level2.map((c) => [c.name, c]));
   const groupByName = new Map(groups.map((g) => [g.name, g]));
 
-  /* Deals come from the everyday aisles and are ranked by the actual saving,
-     so the first thing on the strip is a real bargain on something people buy
-     weekly - not a scented candle that happens to sell well. */
+  // deals: everyday aisles only, ranked by actual saving
   const dealRoots = ['Grocery & Kitchen', 'Snacks & Drinks'].map((n) => groupByName.get(n)).filter(Boolean) as typeof groups;
   const dealIds = (await Promise.all(dealRoots.map((g) => categoryFamily(g._id as Types.ObjectId)))).flat();
 
@@ -431,9 +394,7 @@ export const home = asyncHandler(async (req, res) => {
     ...headliners.map(async (c) => railQuery(await categoryFamily(c._id as Types.ObjectId), 10, scope)),
   ]);
 
-  // Point 27: when the admin has hand-picked products for Deals of the Day,
-  // show all of them (unlimited). Otherwise fall back to the automatic strip of
-  // the biggest everyday savings.
+  // admin-picked deals win (no limit); otherwise the automatic strip
   const pickedDeals = oneListingPerItem(await Product.find({ ...scope, dealOfDay: true, $expr: { $gt: ['$mrp', '$price'] } })
     .sort({ soldCount: -1, updatedAt: -1 })
     .select(CARD_FIELDS)
@@ -469,8 +430,7 @@ export const home = asyncHandler(async (req, res) => {
   const circles = QUICK.map((n) => level3.find((c) => c.name === n)).filter(Boolean);
   if (circles.length) sections.push({ type: 'circleRail', id: 'quick', items: circles });
 
-  /* Banners uploaded from the admin panel win; the built-in set only fills
-     the slot on a fresh install. */
+  // admin banners win; built-ins only on a fresh install
   const banners = uploadedBanners.length
     ? uploadedBanners.map((b) => {
         const cat = b.category?.isActive ? b.category : null;
@@ -551,8 +511,8 @@ export const home = asyncHandler(async (req, res) => {
   if (shops.length) sections.push({ type: 'storeTiles', id: 'stores', title: 'Warehouses near you', items: shops });
 
   const homeSettings = (await loadSettings()).settings;
-  // The header shows the delivery time of the admin's distance row for this customer (warehouse -> customer by
-  // road), exactly as typed. With no location yet: the nearest row's time.
+  // header ETA = the admin's distance row for warehouse -> customer by road.
+  // no location yet: nearest row
   const nearestKm = lat !== undefined && lng !== undefined ? ((await shopsServing(lat, lng))[0]?.km ?? null) : null;
   const hq = quoteDelivery(homeSettings, { subtotal: 0, distanceKm: nearestKm, slot: 'instant' });
   const deliveryText = hq.deliveryText;
@@ -565,15 +525,15 @@ export const home = asyncHandler(async (req, res) => {
     .map((g) => ({ ...g, _id: String(g._id), short: shortName(g.name) }))
     .filter((t) => (seen.has(t.short) ? false : (seen.add(t.short), true)));
 
-  // Point 22: product rows carry each item's other sizes.
+  // rows carry each item's other sizes
   await attachVariants(
     sections.flatMap((x) => (x.type === 'productRail' || x.type === 'productGrid') && Array.isArray(x.items) ? (x.items as Record<string, unknown>[]) : []),
   );
   ok(res, {
     deliveryMins,
-    /** Delivery days for the customer's distance band: 0 = same day / minutes, 1 = next day, 3 = long distance. */
+    /** Delivery days for the distance band: 0 = same day, 1 = next day, 3 = long distance. */
     deliveryDays,
-    /** The home-page delivery promise as the admin wrote it ("19 minutes", "2 hours", "Next day delivery"). */
+    /** Home delivery promise text from the admin ("19 minutes", "Next day delivery"). */
     deliveryText,
     /** False when a location was sent and no shop delivers there yet. */
     serviceable: serving === null || serving.length > 0,
@@ -592,9 +552,8 @@ export const home = asyncHandler(async (req, res) => {
 /** Whole three-level tree in one request; the Categories tab renders it directly. */
 
 /**
- * lat/lng from the query as real numbers. Routes without a query validator get strings ("26.85"), and the
- * distance code then failed now and then ("Something went wrong" on a product page). A bad or half point is
- * ignored, so the page still opens without the location instead of breaking.
+ * lat/lng from the query as numbers. Routes without a validator get strings,
+ * which broke the distance code. Bad or partial points are ignored.
  */
 function pointFromQuery(q: Record<string, unknown>): { lat?: number; lng?: number } {
   const lat = Number(q.lat);
@@ -859,9 +818,8 @@ export const getProduct = asyncHandler(async (req, res) => {
     .lean();
   if (!product) throw new ApiError(404, 'Product not found');
 
-  // Point: 6 rows under the product - 2 rows from its own child aisle and 4 rows
-  // from 4 other child aisles of the same parent aisle. With a delivery location,
-  // only the warehouse that serves it; either way each item shows once.
+  // 6 rows under the product: 2 from its own child aisle, 4 from sibling aisles.
+  // Limited to the serving warehouse when we have a location; each item once.
   const serving = await servingShopIds(lat, lng);
   const shopFilter = serving ? { shop: { $in: serving } } : {};
   const ROW = 10;
@@ -905,7 +863,7 @@ export const getProduct = asyncHandler(async (req, res) => {
     }
   }
 
-  // Other sizes of the same item (e.g. 100 g / 200 g / 500 g), cheapest first.
+  // other sizes of the same item, cheapest first
   const productShopId = String(
     product.shop && typeof product.shop === 'object' && '_id' in product.shop
       ? (product.shop as { _id: unknown })._id
@@ -919,9 +877,8 @@ export const getProduct = asyncHandler(async (req, res) => {
     : [];
 
   const card = toCard(product);
-  // Point 6: with a delivery location, show the real promise for this distance
-  // (the longer of the 6-day aisle rule and the distance-based days). Without a
-  // location, the card keeps the aisle rule only (the admin default applies).
+  // with a location: the longer of the 6-day aisle rule and the distance days.
+  // without: aisle rule only
   if (lat !== undefined && lng !== undefined) {
     const nearestKm = (await shopsServing(lat, lng))[0]?.km ?? null;
     if (nearestKm !== null) {
@@ -945,10 +902,7 @@ export const getProduct = asyncHandler(async (req, res) => {
 
 /* ---------------- festival tab ---------------- */
 
-/**
- * The festival tab (Rakhi, Diwali, ...). Name, banner and rows are set in the
- * admin panel; each row shows products from one aisle with a "See all" link.
- */
+/** Festival tab (Rakhi, Diwali...). Name, banner and rows come from the admin panel. */
 export const festival = asyncHandler(async (req, res) => {
   const { lat, lng } = req.query as unknown as { lat?: number; lng?: number };
   const settings = cachedSettings() ?? (await loadSettings()).settings;
@@ -1014,11 +968,11 @@ export const publicSettings = asyncHandler(async (_req, res) => {
     filters: (settings.filters ?? []).filter((f) => f.enabled).map((f) => ({ key: f.key, label: f.label, kind: f.kind })),
     priceSortEnabled: settings.priceSortEnabled ?? true,
     googleReviewUrl: settings.googleReviewUrl ?? '',
-    // Maps: clients use Google Maps when a key is set in the admin panel, else
-    // they show a Google Maps configuration error. The key is a client-side (referrer-restricted) key.
+    // Google Maps browser key from the admin panel (referrer-restricted).
+    // Clients show a config error when it's missing.
     maps: { provider: 'google', googleMapsApiKey: live.googleMapsApiKey ?? null },
     cartPointsOn: !!settings.cartPoints?.enabled,
-    // #36: the ways to pay at checkout, with the admin's charges (percent of the bill).
+    // checkout payment options with the admin's charges (% of bill)
     paymentOptions: paymentOptions(settings).filter((o) => o.enabled),
     onlinePaymentOn: await razorpayEnabled(),
     // Public client ids only; the secrets never leave the server.
@@ -1031,7 +985,7 @@ export const publicSettings = asyncHandler(async (_req, res) => {
   });
 });
 
-/** #35: the full page behind "See all" under the cart - the admin's cart-row products, by sort code. */
+/** "See all" page under the cart: the admin's cart-row products by sort code. */
 export const pointsProducts = asyncHandler(async (_req, res) => {
   const ids = await pointsProductIds();
   const rows = await Product.find({ _id: { $in: ids } }).select(CARD_FIELDS).populate('shop', 'name slug isOpen').lean();

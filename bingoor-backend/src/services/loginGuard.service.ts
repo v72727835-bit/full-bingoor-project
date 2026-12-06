@@ -8,12 +8,10 @@ export const MAX_FAILED_LOGINS = 10;
 export const LOCK_MINUTES = 15;
 const LOCK_MS = LOCK_MINUTES * 60000;
 
-// Compared against when no account matches, so a wrong phone number takes as long
-// to answer as a wrong password and the answer time does not reveal who has an account.
+// used when no account matches, so unknown phones take as long as wrong passwords
 const DUMMY_HASH = bcrypt.hashSync('bingoor-no-such-account', 10);
 
-// Unknown sign-in names are counted too, so they lock the same way a real account does
-// and a "locked" answer does not reveal which numbers are registered.
+// unknown names are counted too, so "locked" doesn't reveal which numbers are registered
 const unknownTries = new Map<string, { count: number; until: number }>();
 const MAX_UNKNOWN_TRACKED = 50000;
 
@@ -40,11 +38,10 @@ type LoginUser = {
 };
 
 /**
- * Checks a sign-in password and guards the account against password guessing: after
- * MAX_FAILED_LOGINS wrong passwords in a row it refuses every attempt (even the right
- * password) for LOCK_MINUTES. The per-IP limit stops one machine; this stops many
- * machines sharing the work against one account. `key` is the sign-in name as typed
- * (normalised), used to count tries at names that have no account.
+ * Check a password with lockout: after MAX_FAILED_LOGINS wrong tries in a row,
+ * every attempt (even correct) is refused for LOCK_MINUTES. The per-IP limit
+ * handles one machine, this handles many hitting one account.
+ * `key` is the normalised sign-in name, used to count tries on names with no account.
  */
 export async function verifyLoginPassword<T extends LoginUser>(user: T | null, password: string, invalidMessage: string, key: string): Promise<T> {
   if (!user) {
@@ -53,8 +50,8 @@ export async function verifyLoginPassword<T extends LoginUser>(user: T | null, p
   }
   const now = new Date();
   const unlocked = { $or: [{ lockUntil: { $exists: false } }, { lockUntil: null }, { lockUntil: { $lte: now } }] };
-  // Each try is counted before the password is checked, so parallel guesses cannot
-  // all slip in under the limit; a locked account is refused without a compare.
+  // count before comparing so parallel guesses can't all get in under the limit;
+  // locked accounts skip the compare
   const reserved = await User.findOneAndUpdate(
     { _id: user._id, ...unlocked },
     [

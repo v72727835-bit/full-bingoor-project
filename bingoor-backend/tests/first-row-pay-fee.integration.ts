@@ -14,9 +14,9 @@ import { Settings } from '../src/models/Settings';
 import { signAccessToken } from '../src/utils/jwt';
 
 /*
- * The client's flow: 1-9 km, minimum Rs 199, 50 cart points needed. A customer buys Rs 50 of something; a
- * 50-point product is added for them (Rs 50 more): Rs 100 with the points complete. Under Rs 199 they can still
- * order in this nearest row by paying the delivery fee. Further away (9-15 km) the minimum is strict.
+ * 1-9 km row: min Rs 199, 50 cart points. Rs 50 basket + auto-added 50-point
+ * product = Rs 100 with points done. Under Rs 199 they can still order in the
+ * nearest row by paying the fee. 9-15 km the minimum is strict.
  */
 test('every row needs its minimum; then short points are filled by the auto-added product', { timeout: 900000 }, async () => {
   const db = await MongoMemoryServer.create({ binary: { version: '8.2.6' }, instance: { launchTimeout: 60000 } });
@@ -64,7 +64,7 @@ test('every row needs its minimum; then short points are filled by the auto-adde
     let cart = await getJson('/cart', near.auth);
     assert.equal(cart.points.met, false);
     assert.ok([String(topUp._id), String(smallPts._id)].includes(cart.points.autoAddId));
-    // Whichever is picked, the quantity offered completes the points in one go (50 x 1, or 20 x 3).
+    // qty offered finishes the points in one go (50 x 1 or 20 x 3)
     const picked = cart.points.autoAddId === String(topUp._id) ? 50 : 20;
     assert.ok(picked * cart.points.autoAddQty >= 50, 'the offered quantity completes the points');
     const refused = await place(near);

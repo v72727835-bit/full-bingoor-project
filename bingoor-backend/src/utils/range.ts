@@ -1,4 +1,4 @@
-/** Reads an HTTP Range header ("bytes=0-99", "bytes=500-", "bytes=-100") for a file of `size` bytes. */
+/** Parse a Range header ("bytes=0-99", "bytes=500-", "bytes=-100") for a file of `size` bytes. */
 export type ByteRange = { start: number; end: number } | 'unsatisfiable' | null;
 
 export function parseRange(header: string | undefined, size: number): ByteRange {

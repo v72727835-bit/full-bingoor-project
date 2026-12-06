@@ -6,7 +6,7 @@ import { colors, ms, radius, space, themed } from '../theme';
 import { Sheet } from '../ui/Sheet';
 import { Txt } from '../ui/Text';
 
-/** "Brand" chip for the filter strip: opens a list of the aisle's brands, one can be picked. */
+/** "Brand" filter chip; opens the aisle's brands, single select. */
 export function BrandFilter({ category, value, onChange }: { category?: string; value?: string; onChange: (brand?: string) => void }) {
   const [open, setOpen] = useState(false);
   const [brands, setBrands] = useState<string[] | null>(null);

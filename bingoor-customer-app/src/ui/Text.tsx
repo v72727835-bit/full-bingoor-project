@@ -13,12 +13,8 @@ export interface TxtProps extends TextProps {
 }
 
 /**
- * Every piece of text in the app goes through here.
- *
- * That is what guarantees the two things this product promised: nothing is ever
- * clipped (`maxFontSizeMultiplier` caps runaway OS font scaling) and nothing is
- * ever invisible, because the tone names resolve against the active palette
- * rather than a hard-coded hex that only works on a white page.
+ * All app text goes through here: `maxFontSizeMultiplier` caps OS scaling and
+ * tones resolve against the active palette.
  */
 export function Txt({ variant = 'body', tone = 'ink', center, weight, style, ...rest }: TxtProps) {
   const { c } = useTheme();
@@ -36,8 +32,7 @@ export function Txt({ variant = 'body', tone = 'ink', center, weight, style, ...
     save: c.save,
     gold: c.gold,
   };
-  // Resolve the final weight after every override, then swap it for the
-  // matching font file - see `font()` for why weight alone is not enough.
+  // resolve the final weight, then map it to the font file (see `font()`)
   const flat = StyleSheet.flatten([
     typeScale[variant],
     { color: toneColor[tone] },

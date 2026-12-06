@@ -8,9 +8,8 @@ type Save = (patch: Record<string, unknown>) => Promise<void>;
 const num = (v: string) => (v === '' ? 0 : Number(v));
 
 /**
- * Everything that changes what a customer pays or sees at checkout: the three
- * delivery times, the distance-based charges, the hidden cart-points rule,
- * the listing filters and the customer-care number.
+ * Everything affecting what customers pay or see at checkout: delivery times,
+ * distance charges, cart points rule, listing filters, support number.
  */
 export default function DeliveryPricingPage() {
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -145,7 +144,7 @@ function SlotsCard({ settings, onSave }: { settings: Settings; onSave: Save }) {
 /* --------------------------- distance-based pricing ------------------------ */
 
 function PricingCard({ settings, onSave }: { settings: Settings; onSave: Save }) {
-  // Rows saved before each row had its own time show what they used to promise (up to 15 km same day, else next day).
+  // rows from before per-row times: up to 15 km same day, else next day
   const [p, setP] = useState({
     ...settings.pricing,
     bands: [...(settings.pricing?.bands ?? [])]
@@ -193,7 +192,7 @@ function PricingCard({ settings, onSave }: { settings: Settings; onSave: Save })
     const bands = [...p.bands].sort((a, b) => a.upToKm - b.upToKm).map((b) => ({ ...b, nextDay: (b.days ?? 0) > 0, deliveryText: (b.deliveryText ?? '').trim() }));
     const clash = bands.find((b, i) => i > 0 && b.upToKm === bands[i - 1].upToKm);
     if (clash) return setRowError(`Two rows end at ${clash.upToKm} km. Give each row a different "Up to (km)".`);
-    // Same-day rows use the 1st delivery time box; only next-day and longer rows need their own text.
+    // same-day rows use the 1st delivery time box; only next-day+ rows need their own text
     const blank = bands.find((b) => (b.days ?? 0) > 0 && !b.deliveryText);
     if (blank) return setRowError(`Type the delivery time for the row up to ${blank.upToKm} km (e.g. "Next day delivery").`);
     setRowError('');
@@ -575,7 +574,7 @@ function FiltersCard({ settings, onSave }: { settings: Settings; onSave: Save })
   );
 }
 
-/* ------------------------------ ways to pay (#36) ----------------------------- */
+/* ------------------------------ ways to pay ----------------------------- */
 
 const PAY_DEFAULTS: NonNullable<Settings['paymentOptions']> = [
   { key: 'upi', label: 'UPI ID / UPI scanner', note: 'PhonePe, Google Pay, Paytm, BHIM, CRED UPI or any UPI app / scanner - free', enabled: true, pct: 0 },

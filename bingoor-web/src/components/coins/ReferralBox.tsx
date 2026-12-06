@@ -8,8 +8,8 @@ import { CoinRain } from './CoinRain';
 import s from './coins.module.css';
 
 /**
- * Account: the "Referral Code" box with Save, and the coin rain. Every time the account page opens, coins earned
- * while the customer was elsewhere (a friend used their code, they shopped) rain down once and are marked seen.
+ * Referral code box and coin rain on the account page. Coins earned since the
+ * last visit rain once and are then marked seen.
  */
 export function ReferralBox() {
   const [code, setCode] = useState('');

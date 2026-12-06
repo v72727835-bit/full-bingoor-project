@@ -23,11 +23,8 @@ interface Props {
 }
 
 /**
- * Hand-built tab bar.
- *
- * Deliberately not @react-navigation/bottom-tabs: this app needs a cart count
- * bubble, an active pill behind the icon and full control of the safe-area
- * padding, and all of that is less code here than fighting the library's theme.
+ * Custom tab bar instead of @react-navigation/bottom-tabs: we need the cart
+ * badge, the active pill and control over safe-area padding.
  */
 export function TabBar({ tabs, active, onSelect }: Props) {
   const insets = useSafeAreaInsets();

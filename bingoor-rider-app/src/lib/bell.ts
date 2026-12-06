@@ -1,11 +1,9 @@
 import { NativeModules, Platform, Vibration } from 'react-native';
 
 /**
- * The loud bell for a new job (native `BingoorRing`, Android). It loops our bell
- * sound on the alarm stream, so it is loud even on silent. When the app is in
- * the background or closed, the ring push itself plays the same bell through
- * the "ring" notification channel. Falls back to vibration if the native part
- * is missing.
+ * Loud new-job bell (native `BingoorRing`, Android). Loops on the alarm stream
+ * so it's loud on silent. In the background the ring push plays the same bell
+ * via the "ring" channel. Falls back to vibration without the native module.
  */
 interface NativeRing {
   start: () => void;

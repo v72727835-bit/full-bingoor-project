@@ -1,4 +1,4 @@
-/** The points product added for the customer when they went to checkout, so the cart can warn before it is taken out. */
+/** Points product auto-added at checkout, so the cart can warn before it's removed. */
 let autoId: string | null = null;
 
 export const rememberAutoAdded = (productId: string) => {
@@ -12,7 +12,7 @@ export const forgetAutoAdded = () => {
 /** Seconds the customer has to pick a product after taking out the one added for them. */
 export const PICK_SECONDS = 20;
 
-/** The message (English and Hindi) shown with the timer after the added product was taken out. n = how many were added. */
+/** EN + HI message with the timer after the auto-added product is removed. n = qty added. */
 export function autoRemovedMessage(n: number): { en: string; hi: string } {
   const k = Math.max(1, n);
   const many = k > 1;

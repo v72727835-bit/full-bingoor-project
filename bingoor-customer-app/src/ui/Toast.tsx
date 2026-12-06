@@ -27,19 +27,14 @@ interface ToastApi {
 
 const ToastContext = createContext<ToastApi | undefined>(undefined);
 
-/* Toasts stay dark in both themes. A snackbar is an overlay, not part of the
- * page, and a light one on a light page reads as a broken dialog. */
+/* toasts are dark in both themes */
 const SKIN: Record<ToastTone, { bg: string; icon: IconName; action: string }> = {
   success: { bg: '#12261A', icon: 'checkmark-circle', action: '#FFD23F' },
   error: { bg: '#3A1216', icon: 'alert-circle', action: '#FFB4B4' },
   info: { bg: '#18221C', icon: 'information-circle', action: '#FFD23F' },
 };
 
-/**
- * Lightweight snackbar. Used instead of Alert for routine confirmations -
- * a modal popup for "Added to cart" is the fastest way to make an app feel
- * amateur, and it blocks the next tap.
- */
+/** Snackbar for routine confirmations instead of Alert (doesn't block the next tap). */
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toast, setToast] = useState<ToastState | null>(null);
   const anim = useRef(new Animated.Value(0)).current;

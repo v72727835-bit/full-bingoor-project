@@ -9,7 +9,7 @@ import { colors } from '../theme';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'ForgotPassword'>;
 
-/** Bingoor has no OTP service: a rider's password is reset by their warehouse or by Bingoor support. */
+/** No OTP service: passwords are reset by the warehouse or support. */
 export default function ForgotPasswordScreen({ navigation }: Props) {
   const [phone, setPhone] = useState<string | null>(null);
   useEffect(() => {

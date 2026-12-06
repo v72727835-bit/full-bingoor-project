@@ -14,9 +14,8 @@ import { AppDownloads } from './AppDownloads';
 import s from './Footer.module.css';
 
 /**
- * A grocery-app footer in the Blinkit / Zepto mould: the brand and its domain
- * on top, the aisles, the company pages and the contact forms in columns, and
- * the app links at the end. The company pages are desktop-only, as asked.
+ * Footer: brand on top, then aisles, company pages and contact forms in
+ * columns, app links last. Company pages are desktop-only.
  */
 const SOCIALS = [
   { key: 'facebook', label: 'Facebook', short: 'f' },
@@ -76,8 +75,8 @@ export function Footer() {
             ) : null}
           </div>
 
-          {/* Every app link the admin saved (Store Settings > App download links). Android apps fall back to
-              the latest APK on our server. The warehouse app is not offered here. */}
+          {/* app links from Store Settings > App download links; Android falls back to
+              our latest APK. no warehouse app here */}
           <div className={s.apps}>
             <div className={s.colTitle}>Get the app</div>
             <div className={s.appRow} style={{ flexWrap: 'wrap' }}>
@@ -94,7 +93,7 @@ export function Footer() {
                   <Icon name="arrow-right" size={16} />
                 </a>
               ))}
-              {/* iPhone: one tap adds Bingoor to the home screen (Safari shows its own Share > Add to Home Screen). */}
+              {/* iPhone: add to home screen (Safari handles it via Share) */}
               <InstallAppButton className={s.store}>
                 <Icon name="apple" size={20} />
                 <span>

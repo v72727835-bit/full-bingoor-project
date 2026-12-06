@@ -66,8 +66,7 @@ export function AppHeader({ title, subtitle, showBack, actions = [], flat, style
     badgeText: { fontSize: ms(9.5), lineHeight: ms(12), fontWeight: '800' },
   }));
 
-  // Equal-width slots either side keep the title optically centred, whether
-  // the screen has a back button, two actions, or neither.
+  // equal-width side slots keep the title centred
   const slot = Math.max(back ? 1 : 0, actions.length) * (ms(40) + space.xs);
 
   return (

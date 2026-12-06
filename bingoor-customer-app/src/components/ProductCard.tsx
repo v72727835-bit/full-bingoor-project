@@ -25,11 +25,9 @@ interface Props {
 }
 
 /**
- * The tile the whole shop is built on - home rails, category grids, search.
- *
- * Picture first, with the pack size and the add control on its bottom edge,
- * then a centred column: name, price, rating, delivery time. The name keeps a
- * fixed two-line height so a row of cards lines up on the price.
+ * Product card used everywhere (home rails, grids, search).
+ * Image with pack size and add control on the bottom edge, then name, price,
+ * rating, ETA. Name is fixed at two lines so prices line up across a row.
  */
 function ProductCardBase({ product, width, onPress, deliveryText: deliveryTextProp, style }: Props) {
   // Lists that do not pass a time still show the customer's real promise (by distance).
@@ -89,7 +87,7 @@ function ProductCardBase({ product, width, onPress, deliveryText: deliveryTextPr
       </View>
 
       {/* ----------------------------------------------------------- text -- */}
-      {/* Laid out like the website's card: pack size, name, rating, then price on the left and ADD on the right. */}
+      {/* same layout as the website card: pack size, name, rating, price left, ADD right */}
       <View style={styles.body}>
         <Txt variant="caption" numberOfLines={1} style={styles.unit}>
           {product.unit}
@@ -101,7 +99,7 @@ function ProductCardBase({ product, width, onPress, deliveryText: deliveryTextPr
         {product.rating > 0 || product.ratingLabel ? (
           <View style={styles.rateRow}>
             {product.rating > 0 ? <StarLine value={product.rating} count={product.ratingCount} /> : null}
-            {/* The admin's own badge, e.g. "5L+". */}
+            {/* admin badge, e.g. "5L+" */}
             {product.ratingLabel ? (
               <View style={styles.chip}>
                 <Txt variant="caption" tone="muted" numberOfLines={1}>
@@ -135,7 +133,7 @@ function ProductCardBase({ product, width, onPress, deliveryText: deliveryTextPr
               </Txt>
             ) : null}
           </View>
-          {/* The button never squeezes the price: when both do not fit on one line it moves below, on the right. */}
+          {/* button wraps below (right aligned) rather than squeezing the price */}
           <View style={styles.buyAction}>
             {soldOut ? (
               <Pressable
@@ -315,9 +313,8 @@ const styles = themed(({ c }) => ({
 }));
 
 /**
- * Cards on a long list only re-render when their product, width, delivery text or
- * style change. `onPress` is deliberately ignored: callers build it inline on every
- * render, and it only ever opens this same product.
+ * Only re-render when product, width, delivery text or style change. `onPress`
+ * is ignored on purpose: it's recreated every render and always opens this product.
  */
 export const ProductCard = React.memo(
   ProductCardBase,

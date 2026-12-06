@@ -22,14 +22,11 @@ app.set('trust proxy', 1); // running behind nginx / a load balancer
 
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 
-/**
- * CORS: with `credentials: true` we must never reflect an arbitrary Origin, or
- * any website could make authenticated requests from a logged-in customer's
- * browser. So:
- *  - requests with no Origin (mobile apps, curl, server-to-server) are allowed;
- *  - any Origin is allowed only in development, or when CORS_ORIGINS is left as
- *    the "*" placeholder in a non-production environment;
- *  - otherwise the Origin must be in the explicit, lowercased whitelist.
+/*
+ * CORS with credentials, so never reflect an arbitrary Origin.
+ *  - no Origin (apps, curl, server-to-server): allowed
+ *  - any Origin: dev only, or CORS_ORIGINS="*" outside production
+ *  - otherwise: must be in the whitelist
  */
 /** The live front-ends, used in production when CORS_ORIGINS is not set. */
 const PRODUCTION_ORIGINS = 'https://bingoor.com,https://www.bingoor.com,https://admin.bingoor.com,https://www.admin.bingoor.com,https://api.bingoor.com';
@@ -58,8 +55,7 @@ app.use(
   }),
 );
 app.use(compression());
-// `verify` keeps the raw request body so webhook signatures (Razorpay) can be
-// checked against exactly what the provider signed, not a re-serialized copy.
+// keep the raw body for Razorpay webhook signature checks
 app.use(
   express.json({
     limit: '1mb',
@@ -68,8 +64,7 @@ app.use(
     },
   }),
 );
-/* Uploaded images are served from the database; files written to disk by
-   older builds are still served below for as long as they exist. */
+// images live in the db; old on-disk uploads are still served below
 app.get('/uploads/products/:name', async (req, res, next) => {
   try {
     const image = await findImage(req.params.name);
@@ -98,19 +93,18 @@ app.get('/uploads/products/:name', async (req, res, next) => {
   }
 });
 app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads'), { maxAge: '30d', immutable: true }));
-// The latest app APKs (bingoor-customer/rider/warehouse.apk), replaced in place by
-// deploy/docker-deploy.sh after every app build, so the download links never change.
+// latest APKs, overwritten by deploy/docker-deploy.sh so the links stay the same
 app.use(
   '/downloads',
   express.static(path.resolve(process.cwd(), 'downloads'), {
     maxAge: '10m',
     setHeaders: (res, file) => {
-      // An explicit file name: some phone browsers save a nameless attachment as "file.bin" or refuse it.
+      // explicit filename, some phone browsers save nameless downloads as file.bin
       res.setHeader('Content-Disposition', `attachment; filename="${path.basename(file)}"`);
       if (file.endsWith('.apk')) res.setHeader('Content-Type', 'application/vnd.android.package-archive');
     },
   }),
-  // Not published yet (e.g. a new build is still running): never let a phone keep this answer.
+  // not published yet (build still running), don't let phones cache this
   (_req: express.Request, res: express.Response) => {
     res.status(404).set('Cache-Control', 'no-store').json({ success: false, message: 'This app is being updated. Please try again in a few minutes.' });
   },
@@ -126,7 +120,7 @@ app.get('/health', (_req, res) => {
   res.json({ success: true, service: 'bingoor-backend', uptime: process.uptime() });
 });
 
-// Images saved as http://api.bingoor.com/... (see utils/publicUrl) go out as https, so the Android apps load them.
+// serve old http://api.bingoor.com image links as https for the Android apps
 app.use('/api', (_req, res, next) => {
   const json = res.json.bind(res);
   res.json = (body?: unknown) => json(upgradeOwnLinks(body));

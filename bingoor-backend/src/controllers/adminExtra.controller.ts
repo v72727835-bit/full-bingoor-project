@@ -33,13 +33,12 @@ import { asyncHandler } from '../utils/asyncHandler';
 import { escapeRegex } from '../utils/helpers';
 import { created, ok, pageMeta } from '../utils/response';
 
-/* ============ Settings (festival tab, 6-day aisles, COD, rider limit, app links) ============ */
+/* ---- Settings ---- */
 
 /**
- * The settings as the admin panel reads them. Not `.lean()`, so fields added to
- * the schema after the settings were first saved come back with their defaults
- * instead of missing; and a product or category deleted since it was picked
- * (populated as null) is dropped, since either one crashed the Delivery & pricing page.
+ * Settings for the admin panel. Not lean() so fields added later get their
+ * defaults. Products/categories deleted since they were picked populate as
+ * null and are dropped (they used to crash the Delivery & pricing page).
  */
 async function adminSettingsView() {
   const doc = await Settings.findOne({ key: 'global' })
@@ -56,7 +55,7 @@ async function adminSettingsView() {
   return settings;
 }
 
-/** Who used whose referral code (with phone numbers) and whether the first-order bonus was paid. */
+/** Referral list: who used whose code and whether the bonus was paid. */
 export const listReferralsAdmin = asyncHandler(async (_req, res) => {
   ok(res, await listReferrals());
 });
@@ -69,7 +68,7 @@ export const getSettings = asyncHandler(async (_req, res) => {
 export const updateSettings = asyncHandler(async (req, res) => {
   await getSettingsDoc();
   const body = req.body as Record<string, Record<string, unknown> | number | undefined>;
-  // Flatten one level so a partial update ({ festival: { name } }) keeps the other festival fields.
+  // flatten one level so { festival: { name } } doesn't wipe the other festival fields
   const $set: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(body)) {
     if (value && typeof value === 'object' && !Array.isArray(value)) {
@@ -181,10 +180,7 @@ export const deleteStockAlert = asyncHandler(async (req, res) => {
 
 /* ============ Riders: online, COD, pause ============ */
 
-/**
- * Riders with live status: online (app active in the last 2 minutes), COD
- * cash collected and not yet submitted, deliveries, cancellations, paused.
- */
+/** Riders with live status (online = active in last 2 min), unsubmitted COD cash, deliveries, cancellations. */
 export const listRidersAdmin = asyncHandler(async (req, res) => {
   const { q, online } = req.query as unknown as { q?: string; online?: boolean };
   const filter: Record<string, unknown> = { role: 'rider', deletedAt: { $exists: false } };
@@ -351,11 +347,10 @@ export const testRazorpayxAdmin = asyncHandler(async (_req, res) => {
   ok(res, await testRazorpayx());
 });
 
-/** RazorpayX payout webhook: we re-fetch the payout's real status rather than trusting the body. */
+/** RazorpayX payout webhook. We re-fetch the payout instead of trusting the body. */
 export const razorpayxWebhook = asyncHandler(async (req, res) => {
-  // With a webhook secret saved, only calls signed by RazorpayX are acted on. Without
-  // one the call is still safe-ish (it only makes us re-read the payout's real status
-  // from RazorpayX), but saving the secret in Admin > Login & Payments is recommended.
+  // If a webhook secret is saved, require the signature. Without one it's still
+  // fairly safe since we only re-read the payout status.
   const secret = (await getIntegrations()).razorpayx.webhookSecret;
   if (secret) {
     const signature = req.headers['x-razorpay-signature'];
@@ -392,7 +387,7 @@ export const listSellerWithdrawals = asyncHandler(async (req, res) => {
   ok(res, rows, { ...pageMeta(page, limit, total), pendingTotal });
 });
 
-/** Verify a seller withdrawal and either mark it paid (paid by hand) or reject it (returns the balance). */
+/** Mark a seller withdrawal paid (by hand) or reject it (balance goes back). */
 export const markSellerWithdrawal = asyncHandler(async (req, res) => {
   const { status, reference } = req.body as { status: 'paid' | 'rejected'; reference?: string };
   const txn = await SellerTxn.findOne({ _id: req.params.id, kind: 'withdrawal' });
@@ -488,7 +483,7 @@ export const setRiderLongDistance = asyncHandler(async (req, res) => {
   ok(res, rider);
 });
 
-/* ============ Standard categories: home-screen rows pinned to the top or bottom ============ */
+/* ---- Standard categories (home rows pinned top/bottom) ---- */
 
 export const listStandardCategories = asyncHandler(async (_req, res) => {
   const rows = await StandardCategory.find().sort({ position: 1, sortOrder: 1, name: 1 }).lean();
@@ -522,7 +517,7 @@ export const deleteStandardCategory = asyncHandler(async (req, res) => {
   ok(res, { deleted: true });
 });
 
-/* ============ Integrations: Google / Facebook login and Razorpay, set from the admin panel ============ */
+/* ---- Integrations: Google/Facebook login, Razorpay ---- */
 
 /** What the panel shows: ids in full, secrets only as "saved". */
 async function integrationsView() {
@@ -664,7 +659,7 @@ export const updateIntegrationsAdmin = asyncHandler(async (req, res) => {
   ok(res, await integrationsView());
 });
 
-/** Checks the saved Razorpay keys against Razorpay itself, so a typo is caught before a customer pays. */
+/** Test the saved Razorpay keys against Razorpay. */
 export const testRazorpayAdmin = asyncHandler(async (_req, res) => {
   const keys = await razorpayKeys();
   if (!keys) throw new ApiError(400, 'Save the Razorpay Key ID and Key Secret first.');
@@ -679,7 +674,7 @@ export const testRazorpayAdmin = asyncHandler(async (_req, res) => {
   ok(res, { ok: true, message: 'Razorpay accepted these keys.' });
 });
 
-/** Logs in to Shiprocket with the saved API credentials and lists the pickup locations found. */
+/** Log in to Shiprocket with the saved credentials and list pickup locations. */
 export const testShiprocketAdmin = asyncHandler(async (_req, res) => {
   ok(res, await testShiprocket());
 });
@@ -718,8 +713,8 @@ export const listMediaPublic = (kind: 'photo' | 'video') =>
   });
 
 /**
- * "Road distance" check: is the server getting kilometres from Google (the same as the rider's "Navigate to customer"
- * map) or only from a straight-line estimate, and if Google refused, why. Uses the first warehouse and a point near it.
+ * Road distance check: are we getting km from Google or falling back to straight
+ * line, and why Google refused if so. Uses the first warehouse and a nearby point.
  */
 export const testRoadDistanceAdmin = asyncHandler(async (_req, res) => {
   const shop = await Shop.findOne({ isActive: true, 'location.coordinates.0': { $ne: 0 } }).select('name location').lean();

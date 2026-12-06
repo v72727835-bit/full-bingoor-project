@@ -2,9 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, PressableProps, StyleProp, Text, TextStyle, View, ViewStyle } from 'react-native';
 
 /**
- * A small, dependency-free animation kit so every screen feels alive and
- * hand-made: content fades up as it mounts, numbers count up, and buttons
- * press in. All on the native driver where it can, so it stays smooth.
+ * Small animation helpers, no deps: fade-up on mount, count-up numbers,
+ * press-in buttons. Native driver where possible.
  */
 
 /** Fades a block in while sliding it up a little. `delay` staggers a list. */
@@ -20,7 +19,7 @@ export function FadeSlide({ children, delay = 0, from = 16, style }: { children:
   );
 }
 
-/** Counts a number up to `value` over a short time — makes figures feel earned. */
+/** Count up to `value` over a short time. */
 export function AnimatedNumber({ value, format, style, duration = 650 }: { value: number; format?: (n: number) => string; style?: StyleProp<TextStyle>; duration?: number }) {
   const [display, setDisplay] = useState(0);
   const from = useRef(0);

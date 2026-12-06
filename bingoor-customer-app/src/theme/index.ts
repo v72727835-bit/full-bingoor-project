@@ -6,16 +6,13 @@ export type { Palette };
 export { sectionTint };
 
 /* ============================================================================
- * Bingoor design system
- * One source of truth for colour, type, space, radius and elevation. Screens
- * never hard-code a hex or a magic number - which is what keeps thirty screens
- * looking like one product instead of thirty.
+ * Design tokens: colour, type, space, radius, elevation.
+ * Screens shouldn't hard-code hex values or magic numbers.
  * ========================================================================== */
 
 /* ------------------------------------------------------------- responsive --
- * Sizes are authored against a 390pt-wide phone and scaled gently from there.
- * The clamp matters: without it a 320pt phone gets unreadable text and a
- * tablet gets comically large buttons.
+ * Sizes are designed for a 390pt-wide phone and scaled from there, clamped
+ * so small phones and tablets stay sane.
  */
 const BASE_WIDTH = 390;
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
@@ -64,9 +61,8 @@ export const radius = {
 } as const;
 
 /* ------------------------------------------------------------ elevation ---
- * Three steps only. More than that and a UI stops feeling deliberate.
- * Shadows barely read on a dark page, so dark mode leans on surfaceRaised
- * instead and keeps only a whisper of lift.
+ * Three steps. Shadows barely show on dark, so dark mode uses surfaceRaised
+ * with a very light shadow.
  */
 function makeElevation(p: Palette): Record<'none' | 'sm' | 'md' | 'lg', ViewStyle> {
   const shadow = (y: number, blur: number, opacity: number, depth: number): ViewStyle =>
@@ -87,8 +83,7 @@ function makeElevation(p: Palette): Record<'none' | 'sm' | 'md' | 'lg', ViewStyl
 }
 
 /* ----------------------------------------------------------- typography ---
- * Line heights are generous and letter-spacing tightens as size grows, which
- * is the single biggest thing that makes type look typeset rather than default.
+ * Generous line heights, tighter letter-spacing as size grows.
  */
 type Variant = {
   fontSize: number;
@@ -126,10 +121,9 @@ export const type = {
 export type TypeVariant = keyof typeof type;
 
 /* ---------------------------------------------------------------- font ---
- * Plus Jakarta Sans ships as one file per weight in android/app/src/main/assets
- * /fonts. Android picks a face by file name, not by fontWeight - so every
- * weight has to be translated to its own family, and fontWeight reset to
- * normal, or the OS draws a second fake bold on top of the real one.
+ * Plus Jakarta Sans, one file per weight in android/app/src/main/assets/fonts.
+ * Android picks the face by file name, not fontWeight, so each weight maps to
+ * its own family with fontWeight normal (otherwise you get fake bold on top).
  */
 const FACE: Record<string, string> = {
   '100': 'Jakarta-Regular',
@@ -151,8 +145,7 @@ export function font(weight: TextStyle['fontWeight'] = '400'): TextStyle {
 }
 
 /* -------------------------------------------------------------- effects ---
- * Native CSS-style gradients and shadows (React Native 0.76+, new arch). They
- * cost nothing extra to install and render on the GPU like any other view.
+ * Native gradients and box shadows (RN 0.76+, new arch).
  */
 export const gradient = {
   /** Vertical, so the bottom edge is a single colour a sticky bar can match. */
@@ -165,16 +158,10 @@ export const gradient = {
 /** Coloured light under a raised element - the thing that makes pink "glow". */
 export const glowShadow = (color: string, y = 6, blur = 18) => `0px ${y}px ${blur}px 0px ${color}`;
 
-/**
- * Caps how far the OS font-size setting can stretch our text. Users who need
- * larger text still get it; layouts just never blow apart at 200%.
- */
+/** Cap OS font scaling so layouts don't break at 200%. */
 export const MAX_FONT_SCALE = 1.28;
 
-/**
- * React Native 0.87 dropped StyleSheet.absoluteFillObject, so we keep our own.
- * Spreadable into a StyleSheet entry, unlike StyleSheet.absoluteFill.
- */
+/** RN 0.87 removed StyleSheet.absoluteFillObject; spreadable replacement. */
 export const fillParent = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
 
 /** Minimum tappable square. Anything interactive must reach this. */
@@ -200,7 +187,7 @@ export interface Theme {
   c: Palette;
   mode: ThemeMode;
   elevation: Record<'none' | 'sm' | 'md' | 'lg', ViewStyle>;
-  /** What the user picked; 'system' follows the phone. */
+  /** User choice; 'system' follows the phone. */
   preference: ThemePreference;
   setPreference: (p: ThemePreference) => void;
   /** Adapts a backend category pastel to the current mode. */
@@ -227,8 +214,7 @@ export function ThemeProvider({
   }, []);
 
   const mode: ThemeMode = preference === 'system' ? systemMode : preference;
-  // Set before children render so module-level `colors` and `themed()` styles
-  // resolve against the mode this pass is painting.
+  // set before children render so `colors` and `themed()` resolve to this mode
   currentMode = mode;
 
   const value = useMemo<Theme>(() => {
@@ -253,9 +239,8 @@ export function useTheme(): Theme {
 }
 
 /* ---------------------------------------------------------- live colour ---
- * Which palette is showing right now. The provider writes it during render,
- * before any child renders, so the getters below always answer for the mode
- * the tree is about to paint in.
+ * Current palette. The provider sets it during render, before children,
+ * so the getters below match the mode being painted.
  */
 let currentMode: ThemeMode = 'light';
 
@@ -269,13 +254,11 @@ function liveView<T extends object>(variants: Record<ThemeMode, T>): T {
 }
 
 /**
- * The active palette, readable from anywhere - including module scope and
- * outside a component.
+ * Active palette, readable anywhere including module scope.
  *
- * `StyleSheet.create` resolves its values once at import time, which is exactly
- * what breaks when colour can change at runtime. Reading `colors.ink` during
- * render is fine because it is a getter; putting it inside a module-level
- * StyleSheet is not, and that is what `themed()` below is for.
+ * StyleSheet.create resolves values at import, so it can't follow runtime
+ * theme changes. Reading `colors.ink` during render is fine (it's a getter);
+ * for module-level styles use `themed()`.
  */
 export const colors: Palette = liveView({ light, dark });
 
@@ -285,12 +268,9 @@ export const elevation = liveView({ light: makeElevation(light), dark: makeEleva
 type NamedStyles = Record<string, ViewStyle | TextStyle | Record<string, unknown>>;
 
 /**
- * Module-level replacement for `StyleSheet.create` when the styles use colour.
- *
- * Both variants are compiled once at import, and the returned object hands back
- * whichever one matches the mode currently being rendered. That keeps the
- * familiar `styles.row` call site - and the StyleSheet registration that makes
- * it cheap - while still flipping the whole app to dark instantly.
+ * `StyleSheet.create` replacement for colour-dependent styles. Both variants are
+ * compiled at import and the object returns the one for the current mode, so
+ * call sites stay `styles.row`.
  */
 export function themed<T extends NamedStyles>(factory: (t: { c: Palette; elevation: Record<'none' | 'sm' | 'md' | 'lg', ViewStyle> }) => T): T {
   const build = (p: Palette) => StyleSheet.create(factory({ c: p, elevation: makeElevation(p) })) as T;
@@ -298,12 +278,8 @@ export function themed<T extends NamedStyles>(factory: (t: { c: Palette; elevati
 }
 
 /**
- * Builds a StyleSheet from the current theme and caches it per (factory, mode).
- *
- * StyleSheet.create resolves once at module load, which is exactly what breaks
- * when colours can change at runtime - so styles that depend on colour are
- * authored as a function of the theme and rebuilt only when the mode flips,
- * not on every render.
+ * Build a StyleSheet from the current theme, cached per (factory, mode), so it's
+ * only rebuilt when the mode flips.
  */
 export function useStyles<T extends NamedStyles>(factory: (t: Theme) => T): T {
   const theme = useTheme();

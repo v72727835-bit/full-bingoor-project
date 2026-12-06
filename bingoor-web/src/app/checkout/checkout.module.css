@@ -277,7 +277,7 @@
   cursor: pointer;
 }
 
-/* Phone: details and payment are two pages (see the step in page.tsx). Desktop shows everything at once. */
+/* phone: details and payment are separate steps (see page.tsx); desktop shows both */
 .mOnly, .mOnlyBlock { display: none; }
 .deskOnlyBlock { display: block; }
 @media (max-width: 919px) {

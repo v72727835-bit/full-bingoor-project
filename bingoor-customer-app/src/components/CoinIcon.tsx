@@ -2,7 +2,7 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import { ms } from '../theme';
 
-/** A small gold coin, drawn with plain views so it needs no image and looks the same on every phone. */
+/** Small gold coin from plain views, no image needed. */
 export function CoinIcon({ size = 22 }: { size?: number }) {
   const s = ms(size);
   return (

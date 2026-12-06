@@ -5,8 +5,8 @@ import { API_URL } from './config';
 import { pointParams } from './deliveryPoint';
 
 /**
- * The long-lived refresh token lives in an HttpOnly cookie the API sets (X-Session-Cookie: web),
- * so a script injected into the page can never read it; only the 15-minute access token is in storage.
+ * Refresh token is in an HttpOnly cookie (X-Session-Cookie: web), not readable
+ * by scripts. Only the 15 min access token is in storage.
  */
 const SESSION_HEADERS = { 'X-Session-Cookie': 'web' };
 export const api = axios.create({ baseURL: API_URL, timeout: 15000, withCredentials: true, headers: SESSION_HEADERS });
@@ -44,7 +44,7 @@ export const tokens = {
   get access() {
     return safeGet(ACCESS_KEY);
   },
-  /** A refresh token left in storage by an older build; sent once, then the cookie takes over. */
+  /** Refresh token left in storage by an older build; sent once, then the cookie takes over. */
   get legacyRefresh() {
     return safeGet(REFRESH_KEY);
   },
@@ -74,12 +74,11 @@ api.interceptors.request.use((config) => {
   if (t) config.headers.Authorization = `Bearer ${t}`;
   // The catalogue is limited to shops that deliver to the customer's pin.
   const url = config.url ?? '';
-  // Catalogue calls that depend on where the customer is: the home feed, product lists
-  // and a single product (its delivery time), the festival tab, and the category menu.
+  // location-dependent catalogue calls: home, product lists, product (ETA), festival, category menu
   const needsPoint =
     url === '/home' || url === '/products' || url === '/products/suggest' || url === '/festival' ||
     /^\/products\/[^/]+$/.test(url) || url === '/categories' || url.startsWith('/categories/');
-  // The cart too (any method): its points rule and warehouse follow the header location, not an old saved address.
+  // cart too: points rule and warehouse follow the header location
   const cartCall = url === '/cart' || url.startsWith('/cart/items');
   if (((config.method ?? 'get') === 'get' && needsPoint) || cartCall) {
     const point = pointParams();
@@ -130,7 +129,7 @@ api.interceptors.response.use(
 
 type Problem = { shop?: string; name?: string; reason?: string };
 
-/** Turns the checkout's machine reasons ("min_order_99") into a sentence a customer can act on. */
+/** Checkout reason codes ("min_order_99") -> readable text. */
 function explainProblem(p: Problem): string {
   const reason = p.reason ?? '';
   const item = p.name ?? 'An item';
@@ -179,7 +178,7 @@ export function getErrorMessage(err: unknown): string {
           return messages.filter(Boolean).map((msg) => (field === '_form' ? msg : `${field}: ${msg}`));
         })
         .join(', ');
-    // The server's own headline is already a readable sentence; the raw field list is the fallback.
+    // server headline is already readable; field list is the fallback
     const message = payload?.message && payload.message !== 'Validation failed' ? payload.message : details || payload?.message;
     return message ?? `Something went wrong (${err.response.status}).`;
   }

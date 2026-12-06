@@ -11,7 +11,7 @@ import { useSlot } from './SlotContext';
 interface CartApi {
   cart: CartView | null;
   loading: boolean;
-  /** True while the basket belongs to a visitor who has not signed in (it lives in this browser). */
+  /** Guest basket, stored in this browser. */
   guest: boolean;
   /** Quantity of one product across every shop group, for card steppers. */
   quantityOf: (productId: string) => number;
@@ -26,9 +26,8 @@ interface CartApi {
 const CartContext = createContext<CartApi | undefined>(undefined);
 
 /*
- * #23: anyone can fill a cart without an account. The visitor's items are kept
- * in localStorage and priced by the server (POST /cart/guest); the moment they
- * sign in, the items move into their real cart and the local copy is emptied.
+ * Guests can fill a cart. Items live in localStorage and are priced via
+ * POST /cart/guest; on sign-in they're merged into the real cart and the local copy cleared.
  */
 type GuestItem = { productId: string; quantity: number };
 const GUEST_KEY = 'bingoor_guest_cart';
@@ -131,7 +130,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const next = await cartApi.fetchCart();
       if (revision === counter.current) commit(next, session);
     } catch {
-      /* a failed read shouldn't blank a cart the user can still see */
+      /* don't blank the cart on a failed read */
     } finally {
       setLoading(false);
     }
@@ -145,8 +144,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     serial.current = refresh();
   }, [refresh]);
 
-  // A visitor's delivery fee depends on where they are, so re-price when the location changes.
-  // A signed-in customer's points rule and warehouse follow the header location too, so re-read the cart for them.
+  // re-price on location change: guest fees depend on it, and for signed-in users
+  // the points rule and warehouse follow the header location
   useEffect(() => {
     const onPoint = () => {
       serial.current = user ? refresh().catch(() => undefined) : serial.current.then(() => priceGuest()).catch(() => undefined);

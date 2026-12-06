@@ -1,11 +1,9 @@
 import { Schema, Types, model } from 'mongoose';
 
 /**
- * A promo slide on the home page carousel, managed from the admin panel.
- *
- * `image` is the uploaded artwork and fills the whole slide. The text fields
- * are optional and only drawn over the image when set, so a fully designed
- * banner can be uploaded as-is. Tapping the slide opens `category`.
+ * Home carousel slide, managed in admin.
+ * `image` fills the slide; text fields are optional overlays, so a fully
+ * designed banner can be uploaded as is. Tap opens `category`.
  */
 export interface IBanner {
   title?: string;

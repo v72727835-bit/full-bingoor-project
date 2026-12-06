@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-/** The delivery-partner tip picked in the cart, carried over to checkout (rupees, 0 = none). */
+/** Rider tip from the cart, carried to checkout (Rs, 0 = none). */
 let tip = 0;
 const listeners = new Set<() => void>();
 

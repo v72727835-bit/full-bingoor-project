@@ -36,8 +36,7 @@ export function Button({
   iconRight,
   loading,
   disabled,
-  // A large button is a page's main action, so it spans the column unless a
-  // layout (a bar with a price beside it) asks otherwise.
+  // large = full width unless the layout says otherwise
   block = size === 'lg',
   style,
 }: ButtonProps) {
@@ -51,7 +50,7 @@ export function Button({
     ghost: { bg: 'transparent', fg: c.brandText, bd: 'transparent', press: c.brandSurface },
     danger: { bg: c.danger, fg: '#FFFFFF', bd: c.danger, press: c.danger },
     onBrand: { bg: c.onBrand, fg: c.brand, bd: c.onBrand, press: 'rgba(255,255,255,0.86)' },
-    // Always sits on the solid brand colour (e.g. the Order placed screen), so its text is white in every theme.
+    // always on solid brand colour, so white text in both themes
     ghostOnBrand: { bg: 'rgba(255,255,255,0.16)', fg: '#FFFFFF', bd: 'rgba(255,255,255,0.34)', press: 'rgba(255,255,255,0.28)' },
   };
   const t = look[variant];

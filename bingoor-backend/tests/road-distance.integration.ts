@@ -17,10 +17,7 @@ import { clearRoadCache } from '../src/services/roadDistance.service';
 import { signAccessToken } from '../src/utils/jwt';
 import { haversineKm } from '../src/utils/helpers';
 
-/*
- * Distances follow the ROAD, not the straight line: the nearest warehouse is the one with the shortest
- * road, the km shown to the customer, the delivery time and fee, and the rider's pay all use road km.
- */
+/* Nearest warehouse, shown km, ETA, fee and rider pay all use road km, not straight line. */
 test('nearest warehouse, delivery time, fee and rider pay all go by road km, not the straight line', { timeout: 900000 }, async () => {
   const db = await MongoMemoryServer.create({ binary: { version: '8.2.6' }, instance: { launchTimeout: 60000 } });
   await mongoose.connect(db.getUri());
@@ -85,8 +82,8 @@ test('nearest warehouse, delivery time, fee and rider pay all go by road km, not
     assert.ok(Array.isArray(cov.nearest.route) && cov.nearest.route.length >= 3, 'road points to draw');
     assert.equal(cov.nearest.route[0].length, 2);
 
-    // 3. Scenario B: both are long by road (S2 16 km): 9 km straight would say "19 minutes", the road says next day.
-    // (a new pin, since the catalogue answers are shared for 30 seconds per pin)
+    // 3. Scenario B: both long by road (S2 16 km). Straight line (9 km) would say "19 minutes", road says next day.
+    // new pin since catalogue responses are cached 30s per pin
     clearRoadCache();
     roads.s1 = 40_000; roads.s2 = 16_000;
     const at2 = `lat=${P.lat + 0.002}&lng=${P.lng}`;

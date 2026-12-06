@@ -7,11 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { getDeliveryPoint, POINT_EVENT } from './deliveryPoint';
 import { Quote, SlotKey } from './types';
 
-/**
- * The delivery bill for the current basket: handling and delivery fees from
- * the admin's distance bands, to the chosen (or default) address. `refreshKey`
- * should change whenever the cart does.
- */
+/** Delivery bill for the current basket to the chosen/default address. Change `refreshKey` with the cart. */
 export function useQuote(slot: SlotKey, refreshKey: unknown, addressId?: string, settle?: () => Promise<void>): Quote | null {
   const [quote, setQuote] = useState<Quote | null>(null);
   const [pointRevision, setPointRevision] = useState(0);
@@ -38,8 +34,7 @@ export function useQuote(slot: SlotKey, refreshKey: unknown, addressId?: string,
         if (!live) return;
         const here = getDeliveryPoint();
         if (addressId) {
-          // The current selected map pin is the delivery destination. A saved
-          // address pin is only used when no active point has been selected.
+          // selected map pin wins; saved address pin only if there's no active point
           const q = await fetchQuote({
             ...(!here ? { addressId } : {}),
             slot,
@@ -50,8 +45,7 @@ export function useQuote(slot: SlotKey, refreshKey: unknown, addressId?: string,
           return;
         }
 
-        // On the cart the header/map pin is the selected destination. Sending
-        // a default addressId would make the server prefer that old saved pin.
+        // don't send addressId here, the server would prefer the old saved pin
         if (here) {
           const q = await fetchQuote({ slot, lat: here.lat, lng: here.lng });
           if (live) setQuote(q);

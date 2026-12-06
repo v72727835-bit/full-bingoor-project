@@ -34,8 +34,7 @@ export default function HomePage() {
   if (loading && !home) return <HomeSkeleton />;
   if (!home) return null;
 
-  // The banner runs edge to edge straight under the header; everything else
-  // sits in the page column below it.
+  // banner is full width right under the header, the rest is in the page column
   const banners = home.sections.filter((x) => x.kind === 'bannerCarousel');
   const rest = home.sections.filter((x) => x.kind !== 'bannerCarousel');
 

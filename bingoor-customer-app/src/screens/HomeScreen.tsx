@@ -32,11 +32,8 @@ const ALL: Category = { _id: 'all', name: 'All', slug: 'all', icon: 'shopping-ba
 /** What the search box suggests, one at a time - the things people type most. */
 
 /**
- * The shopfront.
- *
- * Everything below the search bar comes from the server as typed sections, so
- * the shop can be re-merchandised without a release. The screen owns three
- * things: the header, which tab is selected, and turning taps into navigation.
+ * Home. Everything under the search bar is server-driven sections; this screen
+ * handles the header, the selected tab and navigation.
  */
 export function HomeScreen({ active }: TabScreenProps) {
   const nav = useNavigation<AppNav>();
@@ -49,8 +46,7 @@ export function HomeScreen({ active }: TabScreenProps) {
 
   const [tab, setTab] = useState('all');
 
-  // Tabs mount lazily: start fetching the first time Home is shown, then keep
-  // the cached feed (Redux / RTK Query) so coming back is instant.
+  // tabs mount lazily: fetch on first show, then reuse the RTK Query cache
   const [started, setStarted] = useState(active);
   useEffect(() => {
     if (active) setStarted(true);
@@ -147,8 +143,7 @@ export function HomeScreen({ active }: TabScreenProps) {
 
         <NoticeBell onDark />
 
-        {/* The delivery promise answers "how soon?", so a tap buzzes back and
-            opens the live order. */}
+        {/* tap buzzes and opens the live order */}
         <Pressable
           onPress={() => {
             tapConfirm();
@@ -364,11 +359,7 @@ export function HomeScreen({ active }: TabScreenProps) {
   );
 }
 
-/**
- * `Search "Bajaj Pulsar"` → `Search "Volvo"` → ... real products and aisles
- * from the store. The word slides up and out every couple of seconds, which
- * both hints at the range and makes an idle screen feel alive.
- */
+/** Rotating search placeholder with real product/aisle names. */
 function RotatingHint() {
   const [i, setI] = useState(0);
   const [hints, setHints] = useState<string[]>([]);
@@ -466,8 +457,7 @@ const styles = themed(({ c }) => ({
     alignItems: 'center',
     gap: space.sm,
     marginHorizontal: gutter,
-    // On the dark header a plain card surface disappears; the raised tone and
-    // a hairline keep the box readable as a box.
+    // raised tone + hairline, a plain card surface vanishes on the dark header
     backgroundColor: c.mode === 'dark' ? c.surfaceRaised : c.surface,
     borderWidth: c.mode === 'dark' ? StyleSheet.hairlineWidth : 0,
     borderColor: c.borderStrong,

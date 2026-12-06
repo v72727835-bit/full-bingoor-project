@@ -3,11 +3,7 @@
 import React from 'react';
 import { Alert, Button } from './ui';
 
-/**
- * Keeps one bad section from taking the whole screen down, and — unlike a
- * blank page — tells us what actually broke. Only client render errors land
- * here; network failures are handled where the request is made.
- */
+/** Contain render errors to one section and show what broke. Network errors are handled at the call site. */
 export class ErrorBoundary extends React.Component<
   { children: React.ReactNode; label?: string },
   { message: string | null }

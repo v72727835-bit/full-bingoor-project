@@ -1,4 +1,4 @@
-/** A small CSV reader/writer: quoted cells, "" escapes, commas and line breaks inside quotes, Excel's BOM. */
+/** Small CSV reader/writer: quoted cells, "" escapes, commas/newlines in quotes, Excel BOM. */
 
 export function parseCsv(text: string): string[][] {
   const src = text.replace(/^﻿/, '');

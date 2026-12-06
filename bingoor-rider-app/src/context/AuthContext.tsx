@@ -26,8 +26,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!cancelled && rider.role === 'rider') setUser(rider);
         else { await tokenStore.clear(); setAccessToken(null); }
       } catch (err) {
-        // No network / server down on a weak signal: keep the saved login and offer a retry,
-        // instead of signing the rider out every time the app opens without internet.
+        // offline / server down: keep the saved login and offer a retry instead of signing out
         if (axios.isAxiosError(err) && (!err.response || err.response.status >= 500)) { if (!cancelled) setOffline(true); }
         else { setAccessToken(null); await tokenStore.clear(); }
       }

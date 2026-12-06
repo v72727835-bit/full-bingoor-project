@@ -2,7 +2,7 @@ import { applyReferralCode, coinsSummary, markCoinsSeen } from '../services/coin
 import { asyncHandler } from '../utils/asyncHandler';
 import { ok } from '../utils/response';
 
-/** The customer's coins page: balance, their own referral code, the amounts, the video links and the history. */
+/** Coins page: balance, referral code, amounts, video links, history. */
 export const getCoins = asyncHandler(async (req, res) => {
   ok(res, await coinsSummary(req.user!.id));
 });

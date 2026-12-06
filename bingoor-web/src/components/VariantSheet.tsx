@@ -14,9 +14,8 @@ import { QuantityStepper } from './QuantityStepper';
 import s from './VariantSheet.module.css';
 
 /**
- * Point 22: every size of one item (500 g / 1 kg / 2 kg…), opened from a
- * card's "ADD - 3 options". A sheet from the bottom on phones and a panel on
- * the right on desktop, like Blinkit; each size has its own ADD.
+ * All sizes of one item, opened from "ADD - N options". Bottom sheet on phones,
+ * right panel on desktop, each size with its own ADD.
  */
 export function VariantSheet({ product, onClose }: { product: Product; onClose: () => void }) {
   const { name } = useLanguage();

@@ -45,10 +45,7 @@ export function ProductListView({
   tint?: string;
   /** The category layout: compact cards (the home rows' size) and the phone bar. */
   compact?: boolean;
-  /**
-   * Point 9: a column down the left (the child aisles). The filters go under
-   * it on tablets and desktop, so the products get the full width beside it.
-   */
+  /** Left column with child aisles; filters go under it on tablet/desktop. */
   aside?: React.ReactNode;
 }) {
   const phone = useIsPhone();
@@ -99,7 +96,7 @@ export function ProductListView({
     load(1, true);
   }, [load]);
 
-  // Every product shows without a "Load more" tap: the next page loads by itself as the customer nears the end.
+  // infinite scroll, next page loads near the end
   const sentinel = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const el = sentinel.current;

@@ -5,7 +5,7 @@ import React from 'react';
 import { AuthShell } from '../../components/AuthShell';
 import { useSettings } from '../../context/SettingsContext';
 
-/** Bingoor has no OTP service, so support resets a forgotten password after checking the account. */
+/** No OTP service, so support resets passwords after checking the account. */
 export default function ForgotPasswordPage() {
   const phone = (useSettings()?.supportPhone ?? '').trim();
   return (

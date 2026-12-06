@@ -36,11 +36,9 @@ const DEFAULT_FILTERS = [
 ];
 
 /**
- * The filter panel: one block per filter the admin left on, in the admin's
- * order and under the admin's names - the same panel sits down the left of
- * the page on desktop and in a drawer on phones. The price sort is its own
- * block: a vertical stick, LOW at the top and HIGH at the bottom, with an
- * on/off switch.
+ * Filter panel: one block per enabled filter, in the admin's order and names.
+ * Left column on desktop, drawer on phones. Price sort is its own block: a
+ * vertical slider (LOW top, HIGH bottom) with an on/off switch.
  */
 export function ListFilters({
   category,
@@ -60,8 +58,7 @@ export function ListFilters({
   const filters = settings?.filters?.length ? settings.filters : DEFAULT_FILTERS;
   const sortOn = settings?.priceSortEnabled !== false;
   const [brands, setBrands] = useState<string[]>([]);
-  // The panel is mounted twice (sidebar + phone drawer); each copy needs its own radio
-  // group names, or the browser links them and a tap never changes the selection.
+  // mounted twice (sidebar + drawer), so radio group names must differ per copy
   const uid = useId();
 
   useEffect(() => {

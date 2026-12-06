@@ -1,15 +1,15 @@
 import { getIntegrations } from './integrations.service';
 
 /**
- * A WhatsApp message to the customer the moment an order is placed (from the app or the website), through the
- * Meta WhatsApp Cloud API. The admin saves the access token and phone number id in Login & Payments; until then
- * (or when switched off) this does nothing, so orders work exactly as before.
+ * WhatsApp message to the customer when an order is placed (app or site), via
+ * the Meta Cloud API. Does nothing until the admin saves a token and phone
+ * number id in Login & Payments (or if it's switched off).
  *
- * Meta only lets a business start a conversation with an APPROVED TEMPLATE. When the admin enters a template name
- * it is sent with the customer's name, order number, item count, total and payment as {{1}}..{{5}}; without one a
- * plain text message is sent, which Meta delivers only inside the customer's 24-hour window.
+ * Meta only allows business-initiated chats with an approved template. With a
+ * template name we send name, order no., item count, total and payment as
+ * {{1}}..{{5}}; without one it's plain text, which only arrives inside the 24h window.
  *
- * It never throws and never blocks checkout: a failed message is logged and swallowed.
+ * Never throws or blocks checkout; failures are logged.
  */
 
 const GRAPH_VERSION = 'v21.0';
@@ -32,7 +32,7 @@ export interface OrderAlert {
   paymentMethod?: 'cod' | 'online';
 }
 
-/** The JSON body Meta expects, for a template or for plain text. Exported so it can be tested without the network. */
+/** Request body for Meta (template or text). Exported for tests. */
 export function buildOrderMessage(order: OrderAlert, to: string, template?: { name: string; lang: string }) {
   const pay = order.paymentMethod === 'cod' ? 'Cash on delivery' : 'Paid online';
   if (template?.name) {

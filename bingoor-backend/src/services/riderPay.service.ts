@@ -21,8 +21,8 @@ export function payRules(settings: { riderPay?: Partial<RiderPayRules> }): Rider
   return {
     enabled: p.enabled ?? DEFAULTS.enabled,
     baseFare: p.baseFare ?? DEFAULTS.baseFare,
-    // Bands the admin never set fall back to the defaults, but bands the admin deliberately emptied stay empty:
-    // then every km is paid at the "each km" rate (base fare + km x rate).
+    // unset bands use defaults, but bands the admin emptied on purpose stay empty
+    // (then it's base fare + km x rate)
     slabs: (p.slabs ?? DEFAULTS.slabs).slice().sort((a, b) => a.maxKm - b.maxKm),
     perKmBeyond: p.perKmBeyond ?? DEFAULTS.perKmBeyond,
     minPerOrder: p.minPerOrder ?? DEFAULTS.minPerOrder,
@@ -47,11 +47,7 @@ export function earningFor(km: number, rules: RiderPayRules): number {
   return Math.max(rules.minPerOrder, Math.round(total));
 }
 
-/**
- * Credits a rider for a delivery they just completed: works out the distance
- * from the warehouse to the customer, applies the pay rules, saves the figure
- * on the order and adds an "earning" line to the rider's wallet.
- */
+/** Credit a rider for a finished delivery: distance, pay rules, save on the order, add an earning line. */
 export async function creditDeliveryEarning(orderId: Types.ObjectId | string): Promise<number> {
   const order = await Order.findById(orderId).select('rider shop address riderEarning deliveredAt orderNumber tip').lean();
   if (!order || !order.rider || (order.riderEarning ?? 0) > 0) return 0;
@@ -59,9 +55,9 @@ export async function creditDeliveryEarning(orderId: Types.ObjectId | string): P
   const rules = payRules(settings);
   if (!rules.enabled) return 0;
 
-  // The rider is paid for the road km from the warehouse to the customer (an old straight-line km is corrected first).
+  // paid on road km warehouse -> customer (old straight-line km corrected first)
   const km = (await ensureRoadKm(order._id)) ?? 0;
-  // The customer's tip (#35) goes to the rider in full, on top of the delivery pay.
+  // tip goes to the rider in full, on top of delivery pay
   const tip = order.tip ?? 0;
   const amount = earningFor(km, rules) + tip;
   // Claim the earning on the order first; only the call that wins the claim pays.
@@ -82,10 +78,7 @@ export async function creditDeliveryEarning(orderId: Types.ObjectId | string): P
   return amount;
 }
 
-/**
- * A rider's money at a glance: what they have earned, what is still owed to
- * them (balance), and what is tied up in pending withdrawals.
- */
+/** Earned, balance owed to the rider, and what's held in pending withdrawals. */
 export async function walletSummary(riderId: Types.ObjectId | string) {
   const id = new Types.ObjectId(String(riderId));
   const rows = await WalletTxn.aggregate<{ _id: { kind: string; status: string }; total: number }>([

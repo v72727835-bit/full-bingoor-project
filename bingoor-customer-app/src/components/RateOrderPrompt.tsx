@@ -17,13 +17,13 @@ interface ToRate {
   items: { productId: string; name: string; image?: string }[];
 }
 
-/** Closed without rating: not asked again until the app is opened next time. */
+/** Dismissed without rating: don't ask again until next app launch. */
 const closedThisRun = new Set<string>();
 
 /**
- * Like the website: once an order is delivered, the customer is asked to rate what they bought - each time the
- * app opens (or comes back to the front) until they do. The stars go onto every product in that order; then,
- * if the admin set a Google review link, they are invited to rate Bingoor there too.
+ * After delivery, ask the customer to rate their order every time the app opens
+ * or resumes until they do. Stars apply to every product in the order, then a
+ * Google review link if the admin set one.
  */
 export function RateOrderPrompt() {
   const nav = useNavigation<AppNav>();

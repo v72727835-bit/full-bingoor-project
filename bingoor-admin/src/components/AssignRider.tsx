@@ -3,10 +3,7 @@ import { FreeRider } from '../api/admin';
 import { getErrorMessage } from '../api/client';
 import { Button, ErrorBanner } from './ui';
 
-/**
- * Lists the riders who are free right now (online, not paused, no parcel in
- * hand) in the order's warehouse and lets the store assign the order to one.
- */
+/** Free riders (online, not paused, no parcel) in the order's warehouse, assign to one. */
 export default function AssignRider({
   load,
   assign,
@@ -18,7 +15,7 @@ export default function AssignRider({
   assign: (riderId: string) => Promise<void>;
   /** When given, shows a "Send to Shiprocket" option alongside the rider list. */
   assignShiprocket?: () => Promise<void>;
-  /** Whether Shiprocket is switched on; when false the courier button is disabled with a hint. */
+  /** Shiprocket enabled; otherwise the courier button is disabled with a hint. */
   shiprocketReady?: boolean;
   onAssigned: () => void;
 }) {

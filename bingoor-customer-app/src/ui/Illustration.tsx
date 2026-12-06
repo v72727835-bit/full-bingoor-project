@@ -3,12 +3,8 @@ import { Image, ImageStyle, StyleProp } from 'react-native';
 import { ms } from '../theme';
 
 /**
- * Flat artwork for every aisle in the shop.
- *
- * Metro needs a literal path in every require, so the map is generated rather
- * than built at runtime. Shipping the art with the app (instead of pulling
- * photos off a CDN) means category tiles paint instantly, work offline, and
- * always match the product - which stock photography never does.
+ * Bundled flat artwork per aisle. Metro needs literal require paths, so this
+ * map is generated. Bundled so tiles render instantly and offline.
  */
 const ART: Record<string, number> = {
   'adhesive-bandage': require('../assets/cat/adhesive-bandage.png'),

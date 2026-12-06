@@ -13,10 +13,7 @@ export function formatPrice(value: number): string {
   return `₹${Number.isInteger(value) ? value : value.toFixed(2)}`;
 }
 
-/**
- * Rough password strength, used to drive the meter on the signup form.
- * Deliberately simple: the server is the real gate, this is only guidance.
- */
+/** Rough password strength for the signup meter. The server does the real check. */
 export function passwordStrength(value: string): { score: 0 | 1 | 2 | 3; label: string } {
   if (value.length < 8) return { score: 0, label: 'Too short' };
   let score = 1;

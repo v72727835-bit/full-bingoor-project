@@ -15,9 +15,8 @@ import { clearRoadCache } from '../src/services/roadDistance.service';
 import { signAccessToken } from '../src/utils/jwt';
 
 /*
- * An order placed while distances were still straight lines keeps that old km. Wherever it is used
- * (the rider's pay, the warehouse's assign panel) it is measured by road, and saved so it is not asked again.
- * The customer's live "km away" is the road from the rider's position to the door.
+ * Old orders with straight-line km get re-measured by road wherever used (rider
+ * pay, assign panel) and saved. Live "km away" is rider position -> door by road.
  */
 test('old straight-line orders are corrected to road km, and the customer sees road km to the door', { timeout: 900000 }, async () => {
   const db = await MongoMemoryServer.create({ binary: { version: '8.2.6' }, instance: { launchTimeout: 60000 } });
@@ -51,7 +50,7 @@ test('old straight-line orders are corrected to road km, and the customer sees r
       statusHistory: [], createdAt: new Date(), updatedAt: new Date(), ...extra,
     })).insertedId as Types.ObjectId;
 
-    // 1. Placed with the old straight-line km (14.5): the rider is paid for the road (19.9), and it is saved.
+    // 1. old straight-line km (14.5): rider paid for road (19.9), saved
     const oldId = await mk({ distanceKm: 14.5 });
     await creditDeliveryEarning(oldId);
     const txn = await WalletTxn.findOne({ rider: rider._id, kind: 'earning' }).lean();
@@ -72,7 +71,7 @@ test('old straight-line orders are corrected to road km, and the customer sees r
     assert.equal((await ridersForOrder(String(newId))).distanceKm, 12.3);
     assert.equal(calls, 0);
 
-    // 3b. A km saved by the earlier quickest-road method (road, but not marked as the shortest) is measured again.
+    // 3b. km from the old fastest-road method (not marked shortest) gets re-measured
     mock.restoreAll();
     clearRoadCache();
     mock.method(globalThis, 'fetch', async (url: any, options: any) => {

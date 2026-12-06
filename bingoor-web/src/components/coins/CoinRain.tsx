@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo } from 'react';
 import s from './coins.module.css';
 
-/** Gold coins pour down over the whole page with a message in the middle. Tap anywhere, or wait, to close. */
+/** Full-page coin rain with a message. Tap or wait to close. */
 export function CoinRain({ coins, message, onClose }: { coins: number; message?: string; onClose: () => void }) {
   const pieces = useMemo(
     () => Array.from({ length: 36 }, () => ({ left: Math.random() * 100, size: 20 + Math.random() * 22, delay: Math.random() * 1.2, dur: 1.8 + Math.random() * 1.6 })),

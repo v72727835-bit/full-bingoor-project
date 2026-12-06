@@ -2,12 +2,12 @@ import { Schema, Types, model } from 'mongoose';
 import { uniqueSlug } from '../utils/helpers';
 
 /**
- * One collection holds all three levels; `parent` links them and `level` lets a
- * query jump straight to a depth without walking the tree.
+ * All three levels in one collection: `parent` links them, `level` lets a
+ * query go straight to a depth.
  *
- *   1 group     "Grocery & Kitchen"   - a heading on the Categories page
- *   2 category  "Vegetables & Fruits" - the tile a customer taps
- *   3 child     "Fresh Vegetables"    - the rail down the left of the listing
+ *   1 group     "Grocery & Kitchen"   - heading on the Categories page
+ *   2 category  "Vegetables & Fruits" - tile
+ *   3 child     "Fresh Vegetables"    - left rail on the listing
  */
 export interface ICategory {
   name: string;

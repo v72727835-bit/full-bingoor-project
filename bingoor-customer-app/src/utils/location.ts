@@ -41,11 +41,9 @@ const problemOf = (e: unknown): LocationProblem => {
 };
 
 /**
- * Try a recent precise GPS fix first, then the network/Wi-Fi fallback indoors.
- * The map lets the customer confirm or adjust either result before saving.
- * `accuracy` is the radius of uncertainty in metres (bigger = less precise):
- * the precise fix is a few metres, the indoor network fallback can be hundreds,
- * so callers warn the customer to check the pin when it is large.
+ * Recent precise GPS fix first, then network/wifi indoors. The map lets the
+ * customer adjust either before saving. `accuracy` is the uncertainty radius in
+ * metres; callers warn the customer to check the pin when it's large.
  */
 export async function getPhoneLocation(): Promise<{ lat: number; lng: number; accuracy: number }> {
   if (!(await askLocationPermission())) throw new Error('denied' satisfies LocationProblem);
@@ -71,10 +69,7 @@ export const problemFromError = (e: unknown): LocationProblem => {
   return m === 'denied' || m === 'off' ? m : 'timeout';
 };
 
-/**
- * Takes the customer straight to the phone screen where Location can be switched on
- * (an app cannot turn GPS on by itself - the phone only lets the customer do that).
- */
+/** Open the system Location settings (apps can't turn GPS on themselves). */
 export async function openLocationSettings(problem: LocationProblem): Promise<void> {
   try {
     if (problem === 'off' && Platform.OS === 'android') await Linking.sendIntent('android.settings.LOCATION_SOURCE_SETTINGS');
@@ -97,7 +92,7 @@ export function offerLocationFix(problem: LocationProblem): void {
   );
 }
 
-/* The last reason the phone's location could not be read, shared so Home can show a tappable hint. */
+/* last location error, shared so Home can show a tappable hint */
 let currentProblem: LocationProblem | null = null;
 const problemListeners = new Set<() => void>();
 export function setLocationProblem(next: LocationProblem | null) {

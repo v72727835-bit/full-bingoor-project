@@ -3,7 +3,7 @@ import { Types } from 'mongoose';
 
 export const isObjectId = (value: string): boolean => /^[a-f\d]{24}$/i.test(value);
 
-/** Filter that matches a document by _id or by slug, depending on what the value looks like. */
+/** Match by _id or slug depending on what the value looks like. */
 export const idOrSlugFilter = (value: string): { _id: string } | { slug: string } =>
   isObjectId(value) ? { _id: value } : { slug: value.toLowerCase() };
 

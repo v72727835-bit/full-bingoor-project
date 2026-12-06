@@ -5,7 +5,7 @@ import { videoSource } from '../../lib/video';
 import { Icon } from '../Icon';
 import s from './coins.module.css';
 
-/** The admin's video at the top of Total coins / Work from home (YouTube / Vimeo link or an uploaded file), and the "More videos" link. */
+/** Admin video at the top of Total coins / Work from home (YouTube/Vimeo or upload) plus "More videos". */
 export function CoinVideo({ url, moreUrl }: { url?: string; moreUrl?: string }) {
   const file = url && /\/uploads\//.test(url) ? { kind: 'file' as const, src: url } : null;
   const v = file ?? videoSource(url);

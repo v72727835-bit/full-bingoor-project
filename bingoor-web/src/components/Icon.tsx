@@ -1,8 +1,4 @@
-/**
- * Line icons drawn on a 24px grid with a single 1.75 stroke weight, so the
- * whole interface shares one drawing hand. Emoji were tempting but they render
- * differently on every OS and immediately look unconsidered.
- */
+/** Line icons on a 24px grid, 1.75 stroke. */
 import React from 'react';
 
 export type IconName =

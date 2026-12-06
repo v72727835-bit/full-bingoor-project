@@ -22,9 +22,9 @@ export interface IUser {
   email?: string;
   /** A customer's own GST number, printed under their name on every bill (old ones too). */
   gstin?: string;
-  /** Gold coins earned from referrals and from shopping (the balance; every movement is a CoinTxn). */
+  /** Coin balance (each movement is a CoinTxn). */
   coins?: number;
-  /** The customer's own shareable referral code (made the first time they open Total coins / Work from home). */
+  /** Customer's referral code, created the first time they open Total coins. */
   referralCode?: string;
   /** Who referred this customer: set once, when they enter someone's referral code. */
   referredBy?: Types.ObjectId;
@@ -33,7 +33,7 @@ export interface IUser {
   coinsSeenAt?: Date;
   password: string;
   role: 'customer' | 'rider' | 'shop' | 'admin' | 'seller';
-  /** Riders: the first warehouse (kept for old data). `warehouses` is the full list they deliver for. */
+  /** Riders: first warehouse, kept for old data. `warehouses` is the full list. */
   warehouse?: Types.ObjectId;
   warehouses?: Types.ObjectId[];
   avatar?: string;
@@ -65,9 +65,8 @@ export interface IUser {
   /** Sellers: the warehouses whose orders they see and where their listings are stocked. */
   sellerWarehouses?: Types.ObjectId[];
   /**
-   * Sellers: 'product' is a product seller (#45) who only lists products and
-   * sees just product name, quantity and payment of their own orders - never the
-   * customer. Absent / 'warehouse' is the warehouse panel that packs and dispatches.
+   * Sellers: 'product' = product seller, only lists products and sees name/qty/payment
+   * of their own orders, never the customer. Absent or 'warehouse' = warehouse panel.
    */
   sellerKind?: 'warehouse' | 'product';
   /** Sellers: the one-time registration form. Once `locked`, only the admin can clear it. */
@@ -87,7 +86,7 @@ export interface IUser {
   };
   /** Sellers: orders placed before this moment have been seen (popup closed). */
   sellerAckAt?: Date;
-  /** Warehouses that registered themselves: no login until the admin approves. Absent = admin-created (approved). */
+  /** Self-registered warehouses can't log in until approved. Absent = admin-created. */
   sellerStatus?: 'pending' | 'approved' | 'rejected';
   sellerRejectReason?: string;
   warehouseApplication?: {
@@ -238,8 +237,8 @@ const userSchema = new Schema<IUser, UserModel, IUserMethods>(
   },
 );
 
-// One phone number / email may be used once per kind of account: the same person can be a customer, a rider and a warehouse owner.
-// Faster "riders of this warehouse, who is online" lookups (listMyRiders).
+// phone/email unique per role, the same person can be customer, rider and warehouse owner
+// listMyRiders lookups
 userSchema.index({ role: 1, warehouse: 1, lastSeenAt: -1 });
 userSchema.index({ phone: 1, role: 1 }, { unique: true });
 userSchema.index({ email: 1, role: 1 }, { unique: true, partialFilterExpression: { email: { $type: 'string' } } });
@@ -247,7 +246,7 @@ userSchema.index({ email: 1, role: 1 }, { unique: true, partialFilterExpression:
 userSchema.pre('save', async function (next) {
   if (this.isModified('password')) {
     this.password = await bcrypt.hash(this.password, 10);
-    // A new password (reset by the admin or changed by the user) ends any sign-in lock.
+    // new password (admin reset or user change) clears the login lock
     this.failedLogins = undefined;
     this.lockUntil = undefined;
   }

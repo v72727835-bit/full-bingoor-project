@@ -9,10 +9,7 @@ import { User } from '../src/models/User';
 import { Shop } from '../src/models/Shop';
 import { Settings } from '../src/models/Settings';
 
-/*
- * The header and the pin card show the delivery time the admin typed for the customer's distance row
- * (warehouse -> customer). Rows and their times are the admin's, not fixed km in the code.
- */
+/* Header and pin card show the admin's ETA text for the customer's distance row. Rows come from settings, not code. */
 test('the header and pin card show the delivery time of the admin row for that distance', { timeout: 900000 }, async () => {
   const db = await MongoMemoryServer.create({ binary: { version: '8.2.6' }, instance: { launchTimeout: 60000 } });
   await mongoose.connect(db.getUri());
@@ -54,7 +51,7 @@ test('the header and pin card show the delivery time of the admin row for that d
       assert.equal(p.deliveryText, text, `${km} km pin card`);
       assert.equal(p.minOrder, min, `${km} km minimum`);
     }
-    // Same-day rows show the admin's 1st delivery time box; no location yet: the nearest row's (same day).
+    // same-day rows use the first delivery time box; no location -> nearest row
     assert.equal((await home(null)).deliveryText, 'Delivery go');
 
     // The admin changes that box to "2 hour delivery": the header follows at once.

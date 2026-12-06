@@ -17,11 +17,7 @@ interface EmptyProps {
   style?: ViewStyle;
 }
 
-/**
- * Used for both "nothing here yet" and "that failed". One component keeps the
- * two states visually consistent, which is how the app avoids looking like it
- * was assembled by different people.
- */
+/** Shared empty/error state. */
 export function EmptyState({ icon, title, message, actionLabel, onAction, tone = 'neutral', style }: EmptyProps) {
   const { c } = useTheme();
   const danger = tone === 'danger';

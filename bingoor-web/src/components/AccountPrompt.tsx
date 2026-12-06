@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
 import s from './AccountPrompt.module.css';
 
-/** Fired by anything a visitor can only do with an account (e.g. the wishlist heart). */
+/** Fired by actions that need an account (e.g. wishlist). */
 export const ASK_ACCOUNT_EVENT = 'bingoor:ask-account';
 
 export function askForAccount(text = 'Create a free account to save products to your wishlist.') {
@@ -15,9 +15,8 @@ export function askForAccount(text = 'Create a free account to save products to 
 }
 
 /**
- * Instead of an error, a visitor who taps something that needs an account
- * gets a small sheet with "Create account" / "Sign in" (mobile and desktop).
- * After signing up they come back to the page they were on.
+ * Small "Create account / Sign in" sheet instead of an error for guests.
+ * They come back to the same page after signing up.
  */
 export function AccountPrompt() {
   const [text, setText] = useState<string | null>(null);

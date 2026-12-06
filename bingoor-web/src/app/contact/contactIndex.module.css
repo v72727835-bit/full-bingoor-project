@@ -1,5 +1,4 @@
-/* Styles for the Contact us landing page only. The enquiry forms under
-   /contact/<kind> and the warehouse form keep using contact.module.css. */
+/* Contact us landing page only. /contact/<kind> and the warehouse form use contact.module.css. */
 
 .head {
   margin-bottom: 22px;

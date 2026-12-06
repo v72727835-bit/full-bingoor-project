@@ -3,16 +3,16 @@ import { getIntegrations } from './integrations.service';
 import { haversineKm } from '../utils/helpers';
 
 /**
- * Distance by the SHORTEST ROAD route, the way a map app lists its alternatives, not a straight line and not
- * merely the quickest road. Delivery time, delivery fees, the rider's pay and the route the rider is sent on
- * all go by this one route, so every screen shows the same kilometres.
+ * Distance along the shortest road route (not straight line, not the fastest
+ * route). ETA, fees, rider pay and the rider's route all use this one route so
+ * every screen shows the same km.
  *
- * Roads come ONLY from Google Directions — project rule (AGENTS.md): Google exclusively, no other map provider and
- * no automatic provider fallback. It is exactly the rider's "Navigate to customer" map (Google's routes, the shortest
- * of them, from the warehouse / rider TO the customer), using GOOGLE_DIRECTIONS_API_KEY or else the Google Maps key
- * saved in the admin panel. Google is asked for its alternative routes and the shortest by distance is used. When
- * Google cannot answer (no key, a refused / website-restricted key, or a network error) the straight line plus a road
- * allowance is used, marked `road: false`, so the screen shows it as an estimate and Google is asked again next time.
+ * Google Directions only (see AGENTS.md, no other provider or fallback provider).
+ * Same as the rider's "Navigate to customer": ask for alternatives from
+ * warehouse/rider to customer and take the shortest. Key is GOOGLE_DIRECTIONS_API_KEY
+ * or the admin's Maps key. If Google can't answer (no key, refused or
+ * referrer-restricted key, network error) we use straight line + a road allowance,
+ * marked `road: false` so it shows as an estimate and is retried next time.
  */
 export interface Pt { lat: number; lng: number }
 export interface RoadLeg { km: number; road: boolean }
@@ -30,7 +30,7 @@ const cell = (p: Pt) => `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`; // ~11 m
 const key = (a: Pt, b: Pt) => `${cell(a)}>${cell(b)}`;
 
 export interface RoadRoute extends RoadLeg {
-  /** The road to draw, as [lat, lng] points; null when the real road is not known (never a straight line). */
+  /** Route polyline as [lat, lng]; null if the real road isn't known. */
   points: [number, number][] | null;
 }
 
@@ -41,7 +41,7 @@ let googleStatus: { at: Date; status: string; message?: string } | null = null;
 export const roadProviderStatus = () => googleStatus;
 export const clearRoadCache = () => { routeCache.clear(); googleDownUntil = 0; };
 
-/** The Google key: a server key if one is set, else the Maps key the admin saved (the same one the maps use). */
+/** Server key if set, else the admin's Maps key. */
 async function googleKey(): Promise<string | undefined> {
   if (process.env.GOOGLE_DIRECTIONS_API_KEY) return process.env.GOOGLE_DIRECTIONS_API_KEY;
   if (mongoose.connection.readyState !== 1) return undefined;
@@ -53,7 +53,7 @@ function remember(k: string, value: RoadRoute, ttl: number) {
   routeCache.set(k, { value, until: Date.now() + ttl });
 }
 
-/** Tests that only care about the rest of the shop set ROAD_DISTANCE_MODE=straight so they never reach the network. */
+/** Tests set ROAD_DISTANCE_MODE=straight to stay off the network. */
 const straightMode = () => process.env.ROAD_DISTANCE_MODE === 'straight';
 const straight = (a: Pt, b: Pt): RoadLeg => ({ km: round2(haversineKm(a.lat, a.lng, b.lat, b.lng)), road: true });
 const estimate = (a: Pt, b: Pt): RoadLeg => ({ km: round2(haversineKm(a.lat, a.lng, b.lat, b.lng) * ROAD_FACTOR), road: false });
@@ -74,7 +74,7 @@ export function decodePolyline(encoded: string): [number, number][] {
   return out;
 }
 
-/** A few points along a road (not its ends), so a map app that is given them as stops follows this same road. */
+/** A few points along the route (not the ends), passed as stops so map apps follow the same road. */
 export function waypointsAlong(points: [number, number][], count: number): Pt[] {
   if (points.length < 3 || count < 1) return [];
   const out: Pt[] = [];
@@ -85,7 +85,7 @@ export function waypointsAlong(points: [number, number][], count: number): Pt[] 
   return out;
 }
 
-/** Google Directions with alternatives: the shortest by distance. Null when it cannot answer. */
+/** Directions with alternatives, shortest by distance. Null if it can't answer. */
 async function googleShortest(from: Pt, to: Pt): Promise<{ km: number; points: [number, number][] } | null> {
   if (Date.now() < googleDownUntil) return null;
   const apiKey = await googleKey();
@@ -114,7 +114,7 @@ export async function roadRoute(from: Pt, to: Pt): Promise<RoadRoute> {
   const k = key(from, to);
   const hit = routeCache.get(k);
   if (hit && hit.until > Date.now()) return hit.value;
-  // Google only (project rule: Google exclusively, no provider fallback), so the km shown everywhere matches the rider's "Navigate to customer" route.
+  // Google only, so km everywhere matches the rider's navigation route
   const found = await googleShortest(from, to);
   if (found) {
     const value: RoadRoute = { km: found.km, road: true, points: found.points.length > 1 ? found.points : null };
@@ -122,18 +122,18 @@ export async function roadRoute(from: Pt, to: Pt): Promise<RoadRoute> {
     return value;
   }
   const value: RoadRoute = { ...estimate(from, to), points: null };
-  // Only when the service answered "no road there" is the estimate remembered; a service that is down is retried.
+  // cache the estimate only for a real "no route"; outages get retried
   if (found === null) remember(k, value, NO_ROAD_TTL_MS);
   return value;
 }
 
-/** Shortest-road km from each place in `froms` TO one place (e.g. every warehouse to the customer). Never throws. */
+/** Shortest road km from each of `froms` to one place (e.g. every warehouse -> customer). Never throws. */
 export async function roadLegsTo(froms: Pt[], to: Pt): Promise<RoadLeg[]> {
   if (straightMode()) return froms.map((f) => straight(f, to));
   return Promise.all(froms.map(async (f) => { const r = await roadRoute(f, to); return { km: r.km, road: r.road }; }));
 }
 
-/** Admin "Road distance" check: asks Google now (ignoring any pause) and says whether Google answered, and if not, why. */
+/** Admin "Road distance" check: call Google now (ignores any pause) and report whether it answered, or why not. */
 export async function testRoadDistance(from: Pt, to: Pt) {
   googleDownUntil = 0;
   routeCache.delete(key(from, to));

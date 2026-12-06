@@ -10,9 +10,8 @@ import { Txt } from '../ui/Text';
 import { tapAdd } from '../utils/haptics';
 
 /**
- * Point 22: the size picker a card opens when its item has more than one size
- * ("ADD - 3 options"). Each size is its own product, so the cart holds them
- * independently; the row shows a stepper once a size is in the cart.
+ * Size picker for items with several sizes ("ADD - N options"). Each size is its
+ * own product in the cart; rows show a stepper once added.
  */
 export function VariantPickerSheet({
   visible,

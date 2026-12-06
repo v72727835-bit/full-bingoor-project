@@ -6,10 +6,7 @@ import { MediaItem } from '../lib/types';
 import { Icon } from './Icon';
 import s from '../app/media.module.css';
 
-/**
- * Full-screen viewer for a gallery photo or a video. Arrow keys move between
- * items, Escape closes, and scrolling the page behind it is locked.
- */
+/** Full-screen photo/video viewer. Arrows navigate, Esc closes, page scroll locked. */
 export function MediaViewer({
   items,
   index,
@@ -22,7 +19,7 @@ export function MediaViewer({
   onClose: () => void;
 }) {
   const item = items[index];
-  // The page content animates in with a transform, which would trap a fixed overlay inside it; draw on <body> instead.
+  // page content has a transform that would trap a fixed overlay, so portal to <body>
   const [host, setHost] = useState<HTMLElement | null>(null);
   useEffect(() => setHost(document.body), []);
 

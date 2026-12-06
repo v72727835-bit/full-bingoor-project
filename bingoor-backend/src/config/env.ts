@@ -12,15 +12,14 @@ const schema = z.object({
   JWT_ACCESS_EXPIRES: z.string().default('15m'),
   JWT_REFRESH_EXPIRES: z.string().default('30d'),
   /**
-   * Comma-separated front-end origins allowed to call the API from a browser.
-   * Unset: development allows any origin; production allows only the Bingoor
-   * domains below. "*" allows every origin (not recommended in production).
+   * Comma-separated browser origins allowed to call the API.
+   * Unset: any origin in dev, only the Bingoor domains in production.
+   * "*" allows everything (avoid in production).
    */
   CORS_ORIGINS: z.string().optional(),
   /**
-   * Optional: dedicated key for encrypting admin-saved integration secrets.
-   * When set, rotating JWT_REFRESH_SECRET no longer breaks stored payment/login
-   * keys. Falls back to the JWT refresh secret when unset (see utils/secretBox).
+   * Optional key for encrypting admin-saved secrets, so rotating
+   * JWT_REFRESH_SECRET doesn't break them. Falls back to the refresh secret.
    */
   ENCRYPTION_SECRET: z.string().min(16, 'ENCRYPTION_SECRET must be at least 16 chars').optional(),
   /** Optional: WhatsApp order alerts (Meta Cloud API). Both switch the feature on. */
@@ -40,12 +39,9 @@ const schema = z.object({
   RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
   /** Optional: Google Maps JS API key fallback (admin panel value takes precedence). */
   GOOGLE_MAPS_API_KEY: z.string().optional(),
-  /**
-   * Road distances (km a rider really drives) come from an OSRM routing server over OpenStreetMap roads.
-   * The free public demo server is the default; set this to your own OSRM server for heavy traffic.
-   */
+  /** OSRM server for road distances. Defaults to the public demo server; use your own for real traffic. */
   OSRM_URL: z.string().url().default('https://router.project-osrm.org'),
-  /** Optional: a Google SERVER key with the Directions API on; when set, roads (shortest of Google's alternatives) come from Google first. */
+  /** Optional Google server key (Directions API). If set, Google is tried first for road distance. */
   GOOGLE_DIRECTIONS_API_KEY: z.string().optional(),
   FREE_DELIVERY_ABOVE: z.coerce.number().min(0).default(499),
 });

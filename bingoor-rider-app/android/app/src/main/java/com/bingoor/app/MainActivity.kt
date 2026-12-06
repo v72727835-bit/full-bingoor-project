@@ -19,10 +19,9 @@ class MainActivity : ReactActivity() {
    * which allows you to enable New Architecture with a single boolean flags [fabricEnabled]
    */
   /**
-   * Start fresh instead of restoring the previous screens. When Android recreates the
-   * activity (app brought back after the system killed it, a settings change, returning
-   * from the OTP / payment browser), react-native-screens cannot restore its fragments
-   * and throws "Screen fragments should never be restored", which closed the app.
+   * Don't restore old screens. When Android recreates the activity (process
+   * killed, config change, back from OTP/payment browser) react-native-screens
+   * throws "Screen fragments should never be restored" and the app closes.
    */
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(null)

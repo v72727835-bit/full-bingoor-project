@@ -2,9 +2,8 @@ import React, { useEffect, useRef } from 'react';
 import { isRichText, sanitizeRichText } from '../lib/richText';
 
 /**
- * Description box that keeps formatting. Text pasted from Word or a website keeps
- * its headings, bold and font sizes; the toolbar adds them by hand. The value is
- * cleaned HTML (see lib/richText.ts), which the website and app show as-is.
+ * Rich description box. Pasted Word/web formatting is kept; toolbar for the
+ * rest. Value is sanitized HTML (lib/richText.ts) shown as is by site and app.
  */
 export default function RichTextField({ value, onChange, minHeight = 160 }: { value: string; onChange: (html: string) => void; minHeight?: number }) {
   const box = useRef<HTMLDivElement>(null);
@@ -48,9 +47,8 @@ export default function RichTextField({ value, onChange, minHeight = 160 }: { va
   );
 
   return (
-    // The panel's own colours: a white box here (the old --surface/--line names do not
-    // exist in this theme) left the light text invisible, so a saved description
-    // looked empty when a product was opened for editing.
+    // use the panel's colours; --surface/--line don't exist in this theme and the
+    // white box hid the light text, so saved descriptions looked empty
     <div style={{ border: '1px solid var(--border-strong, #E2E8F0)', borderRadius: 10, background: 'var(--card, #fff)', color: 'var(--ink, #0f172a)' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 2, padding: 4, borderBottom: '1px solid var(--border-strong, #E2E8F0)' }}>
         {btn(<b>B</b>, 'Bold', () => cmd('bold'))}

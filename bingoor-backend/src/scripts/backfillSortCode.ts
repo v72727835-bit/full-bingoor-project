@@ -1,9 +1,8 @@
 /**
- * One-off migration: give legacy products a default sortCode so the default
- * browse sort ({ sortCode, name }) behaves. Previously this ran on every server
- * boot (ISSUE-09), scanning the whole collection and delaying health checks.
+ * One-off: give old products a default sortCode so the { sortCode, name } sort works.
+ * Used to run on every boot and slowed down health checks.
  *
- * Run with: npm run migrate:sort-code
+ * npm run migrate:sort-code
  */
 import { connectDB, disconnectDB } from '../config/db';
 import { Product } from '../models/Product';

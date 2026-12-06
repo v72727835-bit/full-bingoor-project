@@ -103,8 +103,7 @@ function BannerCarousel({ items: all, onPress }: { items: Banner[]; onPress: (b:
   const [index, setIndex] = useState(0);
   const touching = useRef(false);
 
-  // Drifts to the next offer on its own, but never while a finger is down -
-  // a carousel that moves under your thumb is the fastest way to annoy people.
+  // auto-advance, but not while a finger is down
   useEffect(() => {
     if (items.length < 2) return;
     const t = setInterval(() => {
@@ -155,9 +154,8 @@ const FALLBACK_FROM = '#0E8A3E';
 const FALLBACK_TO = '#0A4D29';
 
 /**
- * One slide. A banner uploaded from the admin panel is a picture that fills
- * the whole card, with its text drawn on top only when the admin gave some;
- * the built-in offers keep their gradient-and-artwork look.
+ * One slide. Admin banners are a full-card image with optional text on top;
+ * built-in offers keep the gradient + art look.
  */
 const BannerSlide = React.memo(function BannerSlide({
   item,
@@ -237,13 +235,7 @@ const BannerSlide = React.memo(function BannerSlide({
 
 /* --------------------------------------------------------------- section -- */
 
-/**
- * Renders one strip of the home feed.
- *
- * Every strip is described by the server, so re-merchandising the shop - a new
- * rail, a different order, a seasonal grid - is a data change rather than a
- * release. This component only knows how each `type` should look.
- */
+/** One home feed strip. Strips come from the server; this only knows how each `type` looks. */
 export function HomeSectionView({
   section,
   handlers,
@@ -383,10 +375,7 @@ export function HomeSectionView({
   }
 }
 
-/**
- * The sign-off at the bottom of the feed. Every good shopfront has one - it
- * tells you that you have reached the end, and who you are buying from.
- */
+/** Footer at the end of the feed. */
 export function FeedFooter() {
   return (
     <View style={styles.footer}>
@@ -452,8 +441,7 @@ const styles = themed(({ c }) => ({
     gap: space.sm,
     overflow: 'hidden',
   },
-  /* Uploaded artwork: fixed 26:9 frame (same as the website and the admin
-     preview), no padding, so the picture runs edge to edge. */
+  /* uploaded art: fixed 26:9 like the website and admin preview, no padding */
   bannerPhoto: { minHeight: 0, padding: 0, paddingHorizontal: space.lg, backgroundColor: c.surfaceSunken },
   bannerScrim: {
     position: 'absolute',

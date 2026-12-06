@@ -1,4 +1,4 @@
-/** Code 128 (set B) barcode and QR code as inline SVG, so a bill needs no image files or network. */
+/** Code 128 (set B) and QR as inline SVG, so bills don't need image files. */
 import qrcode from 'qrcode-generator';
 
 // Bar/space widths for symbol values 0-105, then the stop pattern.

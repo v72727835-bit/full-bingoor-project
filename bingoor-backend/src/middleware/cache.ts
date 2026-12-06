@@ -2,16 +2,14 @@ import { RequestHandler, Response } from 'express';
 import { clearSettingsCache } from '../services/settings.service';
 
 /**
- * Short-lived cache for the public catalogue.
+ * Short in-memory cache for the public catalogue.
  *
- * Every customer opening the app asks for the same home feed, category
- * tree and product lists. Rebuilding them from MongoDB on every request is
- * the main cost under load, so successful responses are kept in memory for
- * a few seconds and browsers/CDNs are told they may reuse them too.
+ * Home feed, category tree and product lists are the same for everyone and
+ * rebuilding them is the main cost under load, so OK responses are kept for a
+ * few seconds (and browsers/CDNs may reuse them).
  *
- * Stock is still checked atomically when an order is placed, so a product
- * card that is a few seconds stale can never oversell. Any admin write
- * clears the cache so catalogue edits show up immediately.
+ * Stock is still checked atomically at order time, so slightly stale cards
+ * can't oversell. Admin writes clear the cache.
  */
 const TTL_MS = 30_000;
 const MAX_ENTRIES = 1_000;
@@ -19,10 +17,8 @@ const MAX_BYTES = 32 * 1024 * 1024;
 let bytes = 0;
 let generation = 0;
 
-// ISSUE-11: only these query params affect a catalogue response. Keying the
-// cache on the raw URL let an attacker (or a buggy client) fill the 1,000-entry
-// cache with "?x=1", "?x=2"… and evict real entries. We build the key from the
-// path plus the whitelisted params, sorted, so junk params collapse to one key.
+// Only these params affect the response. Keying on the raw URL let junk params
+// ("?x=1", "?x=2"...) flood the 1000-entry cache, so the key is path + sorted whitelisted params.
 const CACHE_PARAMS = new Set([
   'q', 'category', 'shop', 'brand', 'minPrice', 'maxPrice', 'inStock', 'minRating',
   'minDiscount', 'foodType', 'lat', 'lng', 'radiusKm', 'isOpen', 'page', 'limit',
@@ -66,8 +62,7 @@ export const catalogCache: RequestHandler = (req, res, next) => {
   }
   if (hit) { bytes -= hit.bytes; store.delete(key); }
 
-  // Requests for the same cold key share one database read instead of
-  // exhausting the connection pool during bursts or Passenger restarts.
+  // concurrent misses on the same key share one db read
   const waiting = pending.get(key);
   if (waiting) {
     if (waiting.size >= 64) {

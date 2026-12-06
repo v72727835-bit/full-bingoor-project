@@ -26,9 +26,9 @@ interface Hit {
 }
 
 /**
- * The first thing a visitor sees: where should we deliver? Products are only shown from
- * warehouses that deliver to the answer, so the visitor either shares their current
- * location, picks one of their saved addresses, or searches a PIN code / area.
+ * "Where should we deliver?" Products only come from warehouses that deliver
+ * there, so the visitor shares their location, picks a saved address, or
+ * searches a PIN / area.
  */
 export function LocationGate() {
   const pathname = usePathname();
@@ -73,7 +73,7 @@ export function LocationGate() {
     fetchAddresses(false).then(setAddresses).catch(() => setAddresses([]));
   }, [open, user]);
 
-  /** Checks a warehouse delivers here, then remembers the place; otherwise says so and stays open. */
+  /** Save the place if a warehouse delivers there, otherwise say so and stay open. */
   const choose = useCallback(async (lat: number, lng: number, label?: string, here?: { place: PlaceParts; accuracy: number }, addressId?: string) => {
     // Anything the customer picks by hand wins over a GPS reading still on its way.
     if (!here) gpsTurn.current++;
@@ -86,7 +86,7 @@ export function LocationGate() {
         return;
       }
       if (addressId) await setDefaultAddress(addressId);
-      // A GPS fix keeps the full address it found, so the address form can fill itself (Blinkit-style).
+      // keep the full address from the GPS fix so the address form can prefill
       setDeliveryPoint(here ? { lat, lng, label, address: here.place, accuracy: Math.round(here.accuracy), at: Date.now() } : { lat, lng, label, at: Date.now() });
       setForced(false);
       setHits([]);
@@ -98,8 +98,7 @@ export function LocationGate() {
     }
   }, []);
 
-  // Bumped whenever a new search for "where am I" starts or the customer picks
-  // something else, so a late GPS answer never overrides their choice.
+  // bumped on each new lookup or manual pick so a late GPS result can't override it
   const gpsTurn = useRef(0);
   const [found, setFound] = useState('');
   const [rough, setRough] = useState<{ lat: number; lng: number; accuracy: number; place: PlaceParts } | null>(null);
@@ -113,9 +112,8 @@ export function LocationGate() {
     }
     const turn = ++gpsTurn.current;
     setBusy('geo');
-    // Hard stop: whatever happens (a permission prompt left untouched, a reverse-geocode that
-    // stalls), the spinner must never run forever and must never keep the rest of the panel
-    // (the "Use this delivery pin" button, search) locked. After this it gives up and invites typing.
+    // hard timeout (ignored permission prompt, stuck reverse geocode): stop the spinner,
+    // unlock the panel and let them type instead
     const guard = setTimeout(() => {
       if (turn !== gpsTurn.current) return;
       gpsTurn.current++; // a late GPS answer after this is ignored
@@ -128,9 +126,8 @@ export function LocationGate() {
         if (turn !== gpsTurn.current) return;
         setBusy('');
         setFound(place.line || shortPlace(place));
-        // A computer without GPS only knows roughly where it is (Wi-Fi / internet
-        // provider), often a few km off. Then the customer confirms it or types
-        // their PIN code instead of us quietly using a wrong spot.
+        // desktops without GPS are often a few km off (wifi/ISP location), so ask
+        // the customer to confirm or type their PIN
         if (accuracy > 1000) {
           setRough({ lat, lng, accuracy, place });
           setMsg({
@@ -156,9 +153,8 @@ export function LocationGate() {
     );
   };
 
-  // Point 16: the moment this opens - on a first visit or from the header's
-  // location button - the current location is looked up straight away (the
-  // customer only has to tap "Allow"); saved addresses and search stay below.
+  // look up the current location as soon as this opens (first visit or header
+  // button); saved addresses and search stay below
   useEffect(() => {
     if (!open) {
       gpsTurn.current++;

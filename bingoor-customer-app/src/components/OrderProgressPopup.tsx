@@ -17,9 +17,8 @@ const CHECK_EVERY_MS = 60_000;
 const snoozed = new Map<string, number>();
 
 /**
- * "Order arriving soon" - a standing reminder while an order is on its
- * way, with the tap that opens the tracking screen. Closing it buys five
- * minutes of quiet; delivery or cancellation stops it for good.
+ * "Order arriving soon" reminder while an order is on its way; tap opens
+ * tracking. Closing hides it for 5 min; gone once delivered or cancelled.
  */
 export function OrderProgressPopup({ hidden }: { hidden?: boolean }) {
   const nav = useNavigation<AppNav>();
@@ -96,8 +95,7 @@ export function OrderProgressPopup({ hidden }: { hidden?: boolean }) {
 }
 
 const styles = themed(({ c }) => ({
-  /* A slim strip that sits in flow on top of the tab bar, so it never covers
-     the cart bar and never reads as a second floating card. */
+  /* slim strip in flow above the tab bar, doesn't cover the cart bar */
   strip: {
     flexDirection: 'row',
     alignItems: 'center',

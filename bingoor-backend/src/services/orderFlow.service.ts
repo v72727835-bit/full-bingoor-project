@@ -10,9 +10,9 @@ import { creditSellerEarnings } from './sellerPay.service';
 import { awardOrderCoins, revokeCheckoutCoins } from './coins.service';
 
 /**
- * Where the store side (admin or seller) may move an order next. A rider
- * either accepts a ready order in the app or the store assigns one; either
- * puts it out for delivery. Closed orders never reopen.
+ * Allowed next statuses for the store side (admin/seller). Riders accept a ready
+ * order in the app or the store assigns one; both go out for delivery.
+ * Closed orders never reopen.
  */
 export const STORE_TRANSITIONS: Record<string, IOrder['status'][]> = {
   placed: ['accepted', 'rejected', 'cancelled'],
@@ -46,7 +46,7 @@ export async function moveOrderStatus(orderId: string, status: IOrder['status'],
     await Promise.all(updated.items.map((i) => Product.updateOne({ _id: i.product }, { $inc: { stock: i.quantity, soldCount: -i.quantity } })));
     await revokeCheckoutCoins(updated._id).catch(() => undefined);
   }
-  // A store-side delivery (e.g. a Shiprocket order marked delivered) still earns the sellers their share.
+  // store-side delivery (e.g. Shiprocket) still credits the sellers
   if (status === 'delivered') {
     await creditSellerEarnings(updated._id).catch(() => undefined);
     await awardOrderCoins(updated._id).catch(() => undefined);
@@ -79,11 +79,7 @@ export async function freeRidersForOrder(orderId: string) {
     .lean();
 }
 
-/**
- * Every rider of the order's warehouse with their state right now, so the panel can show who is free
- * (assignable) and why the others are not. Riders belong to the warehouse the order is served from,
- * so these are the riders working within that warehouse's delivery radius.
- */
+/** Riders of the order's warehouse with current state, so the panel can show who's assignable and why not. */
 export async function ridersForOrder(orderId: string) {
   const order = await Order.findById(orderId).select('shop pickupShop longDistance distanceKm').populate('shop', 'name deliveryRadiusKm').populate('pickupShop', 'name deliveryRadiusKm').lean();
   if (!order) throw new ApiError(404, 'Order not found');
@@ -122,11 +118,7 @@ export async function assignRiderToOrder(orderId: string, riderId: string, by: s
   return updated;
 }
 
-/**
- * Hand an accepted order to the Shiprocket courier network instead of a rider.
- * We create the order in Shiprocket first, and only then mark it out for
- * delivery, so a Shiprocket failure never leaves our order in a wrong state.
- */
+/** Send an accepted order via Shiprocket. Created there first, then marked out for delivery, so a failure leaves our order untouched. */
 export async function assignToShiprocket(orderId: string, by: string) {
   const order = await Order.findById(orderId);
   if (!order) throw new ApiError(404, 'Order not found');
@@ -149,8 +141,8 @@ export async function assignToShiprocket(orderId: string, by: string) {
 const WAITING_FOR_RIDER = ['accepted', 'preparing', 'ready_for_pickup'];
 
 /**
- * For each order still waiting for a rider: how many riders can see it in their app right now.
- * Uses the same warehouse and long-distance rules as the rider app, so "0" explains a missing order.
+ * For each order waiting on a rider: how many riders can see it right now.
+ * Same warehouse/long-distance rules as the rider app, so "0" explains a missing order.
  */
 export async function withRiderPool<T extends { shop?: unknown; pickupShop?: unknown; rider?: unknown; status: string; fulfillment?: string; longDistance?: boolean }>(orders: T[]) {
   const waiting = orders.filter((o) => !o.rider && o.fulfillment !== 'shiprocket' && WAITING_FOR_RIDER.includes(o.status));

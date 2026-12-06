@@ -22,16 +22,9 @@ import type {
 } from '../types';
 
 /**
- * Catalogue data, cached in the Redux store with RTK Query.
- *
- * Every screen used to fetch on mount and throw the result away on unmount,
- * so going back to Home or re-opening an aisle meant a spinner and a fresh
- * round trip each time. Here each response is kept for a few minutes and
- * shared: a second screen asking for the same thing gets it instantly, two
- * screens asking at once share one request, and pull-to-refresh refetches.
- *
- * Requests still go through the existing axios client, so auth headers and
- * token refresh behave exactly as before.
+ * Catalogue data via RTK Query. Responses are cached for a few minutes and
+ * shared, concurrent identical requests are deduped, pull-to-refresh refetches.
+ * Still goes through the axios client, so auth and token refresh are unchanged.
  */
 async function run<T>(
   load: () => Promise<T>,
@@ -48,11 +41,9 @@ export const catalogApi = createApi({
   baseQuery: fakeBaseQuery<string>(),
   keepUnusedDataFor: 300,
   endpoints: build => ({
-    // The argument is the delivery-point key: it does not change the request
-    // (the client adds the pin) but gives each area its own cache entry.
+    // arg = delivery-point key; the client adds the pin, this just splits the cache per area
     home: build.query<HomeData, string>({ queryFn: () => run(fetchHome) }),
-    // Like home: the area key only gives each delivery area its own cache entry (the client adds the pin),
-    // because a customer far from every warehouse sees a shorter list of categories.
+    // same as home: per-area cache, far customers get fewer categories
     categoryTree: build.query<Category[], string>({
       queryFn: () => run(fetchCategoryTree),
     }),
@@ -67,8 +58,7 @@ export const catalogApi = createApi({
       // Stock and price move; a product page should not be minutes old.
       keepUnusedDataFor: 60,
     }),
-    // The festival switch decides whether a whole tab exists, so it is read
-    // once at start-up and shared by the tab bar and the screen.
+    // festival switch decides whether the tab exists; read once and shared
     publicSettings: build.query<PublicSettings, void>({
       queryFn: () => run(fetchPublicSettings),
     }),

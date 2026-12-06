@@ -4,9 +4,8 @@ import { ApiError } from '../utils/ApiError';
 import { getIntegrations } from './integrations.service';
 
 /**
- * Shiprocket courier network. The super admin saves an API user's email and
- * password in the admin panel; we log in once, cache the bearer token, and use
- * it to push an accepted order to Shiprocket for pickup and delivery.
+ * Shiprocket courier. Admin saves an API user's email/password; we log in once,
+ * cache the token and push accepted orders for pickup.
  */
 const BASE = 'https://apiv2.shiprocket.in/v1/external';
 
@@ -27,7 +26,7 @@ export async function shiprocketCreds(): Promise<ShiprocketCreds | null> {
 
 export const shiprocketEnabled = async (): Promise<boolean> => !!(await shiprocketCreds());
 
-// Shiprocket tokens last ten days; refresh a day early so a sync never fails on an expired one.
+// tokens last 10 days, refresh a day early
 const TOKEN_TTL_MS = 9 * 24 * 60 * 60 * 1000;
 let tokenCache: { at: number; token: string; email: string } | null = null;
 
@@ -64,7 +63,7 @@ async function call<T>(method: 'GET' | 'POST', path: string, body: unknown, cred
   return j as T;
 }
 
-/** Admin's "Test" button: logs in and lists the pickup locations so a typo in the name is caught early. */
+/** Admin "Test": log in and list pickup locations. */
 export async function testShiprocket() {
   const creds = await shiprocketCreds();
   if (!creds) throw new ApiError(400, 'Save the Shiprocket API email and password first, and switch Shiprocket on.');
@@ -81,10 +80,10 @@ export interface ShiprocketResult {
   status: string;
 }
 
-/** Create an ad-hoc order in Shiprocket from one of our orders, ready for a courier to pick up. */
+/** Create an ad-hoc Shiprocket order from one of ours. */
 /**
- * The parcel's weight in kg for the courier: the products' own weights (as typed in the admin) times quantity.
- * If some products have no weight, 0.5 kg is added once for them (the old flat weight); never under 0.05 kg.
+ * Parcel weight (kg): product weights x qty. Products without a weight add 0.5 kg
+ * once (the old flat value). Min 0.05 kg.
  */
 export async function parcelWeightKg(items: { product: unknown; quantity: number }[]): Promise<number> {
   const ids = items.map((i) => String(i.product));

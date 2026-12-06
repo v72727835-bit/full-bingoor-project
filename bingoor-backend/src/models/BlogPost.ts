@@ -1,7 +1,7 @@
 import { Schema, model } from 'mongoose';
 import { uniqueSlug } from '../utils/helpers';
 
-/** #38: a blog post written in the admin panel and shown at bingoor.com/blog. */
+/** Blog post written in the admin panel and shown at bingoor.com/blog. */
 export interface IBlogPost {
   title: string;
   slug: string;

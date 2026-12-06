@@ -11,7 +11,7 @@ import s from './CategoryTile.module.css';
 const tile = (tint?: string) =>
   tint ? `color-mix(in srgb, ${tint} var(--tint-mix), var(--surface))` : 'var(--brand-tint)';
 
-/** Square tile used in the category grids — art on a pastel panel. */
+/** Square category tile, art on a pastel panel. */
 export function CategoryTile({ category }: { category: Category }) {
   const { name } = useLanguage();
   return (

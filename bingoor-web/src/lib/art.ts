@@ -1,4 +1,4 @@
-// Generated from public/cat — the illustration set shipped with the Bingoor apps.
+// Generated from public/cat (the illustration set shipped with the apps).
 export const ART_KEYS = new Set<string>([
   'adhesive-bandage',
   'avocado',
@@ -117,9 +117,8 @@ export const ART_KEYS = new Set<string>([
 export const ART_FALLBACK = 'shopping-cart';
 
 /**
- * Class for an <Image> inside a frame: uploaded photos fill the whole frame
- * edge to edge (`photo-fill` in globals.css); the flat artwork keeps its own
- * centred, padded look because it is drawn with transparent margins.
+ * Image class inside a frame: uploaded photos fill it (`photo-fill`), flat
+ * artwork keeps its padded look since it has transparent margins.
  */
 export const fitClass = (src: string | undefined, base: string): string =>
   src && !src.startsWith('/cat/') ? `${base} photo-fill` : base;

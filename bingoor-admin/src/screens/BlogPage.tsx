@@ -4,11 +4,7 @@ import { getErrorMessage } from '../api/client';
 import RichTextField from '../components/RichTextField';
 import { Badge, Button, CenterSpinner, ErrorBanner, Field, Modal, Pagination, formatDate } from '../components/ui';
 
-/**
- * #38: blog posts shown at bingoor.com/blog. Any admin (or Team & access
- * account) writes them here; a post shows on the website only once Published
- * is ticked.
- */
+/** Blog posts for bingoor.com/blog. Only shown on the site once Published is ticked. */
 export default function BlogPage() {
   const [rows, setRows] = useState<BlogPost[]>([]);
   const [page, setPage] = useState(1);

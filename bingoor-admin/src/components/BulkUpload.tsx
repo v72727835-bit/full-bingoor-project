@@ -26,9 +26,8 @@ const COLUMNS_SELLER = COLUMNS_ADMIN.filter((c) => c !== 'points' && c !== 'sort
 const REQUIRED = ['name', 'category', 'price'];
 
 /**
- * Add many products at once from a spreadsheet saved as CSV. Each row is
- * checked on its own on the server, so a few bad rows never stop the rest, and
- * the rows that failed can be downloaded, fixed and uploaded again.
+ * Bulk add products from a CSV. Rows are validated one by one on the server,
+ * failed rows can be downloaded, fixed and re-uploaded.
  */
 export default function BulkUpload({
   mode,
@@ -105,7 +104,7 @@ export default function BulkUpload({
       for (let i = 0; i < rows.length; i += CHUNK) {
         setProgress(`${Math.min(i + CHUNK, rows.length)} of ${rows.length} rows`);
         const res = await send(rows.slice(i, i + CHUNK), dryRun);
-        // The server numbers rows from the top of each request; shift them to the sheet's own row numbers.
+        // server numbers rows per request; map back to sheet row numbers
         res.results.forEach((r) => all.push({ ...r, row: r.row + i }));
       }
       const created = all.filter((r) => r.ok).length;

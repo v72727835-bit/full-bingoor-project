@@ -48,9 +48,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const lowStock = stats?.products.lowStock ?? 0;
   const riders = stats?.usersByRole?.rider?.active ?? 0;
 
-  /* New-order alert on every page: poll the count of orders waiting to be
-     accepted; when it goes up, chime, raise a desktop notification and put
-     the count in the tab title. Live Orders has its own chime, so skip there. */
+  /* New-order alert on every page: poll pending orders, and when the count goes
+     up chime, show a desktop notification and update the tab title.
+     Live Orders has its own chime, so skip it there. */
   const waiting = useRef<number | null>(null);
   const [pending, setPending] = useState(0);
   useEffect(() => {
@@ -80,8 +80,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     document.title = pending > 0 ? `(${pending}) New orders · Bingoor Admin` : 'Bingoor Admin';
   }, [pending]);
 
-  /* Unanswered customer-care chats, and the dashboard bell's own alerts
-     (a rider paused for unsubmitted cash). Both poll on the same timer. */
+  /* unanswered support chats + dashboard bell alerts, same poll timer */
   const [careUnread, setCareUnread] = useState(0);
   const [paused, setPaused] = useState<AdminAlert[]>([]);
   const [whPending, setWhPending] = useState(0);

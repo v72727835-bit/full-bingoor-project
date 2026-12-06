@@ -12,10 +12,7 @@ export function LogoMark({ size = 40, onDark = false, style }: { size?: number; 
   return <Image source={onDark ? MARK_WHITE : MARK} style={[{ width: px, height: px }, style]} resizeMode="contain" accessibilityIgnoresInvertColors />;
 }
 
-/**
- * Mark plus wordmark. The wordmark is live text rather than a baked image so it
- * stays crisp at every density and respects the user's font settings.
- */
+/** Mark + wordmark. Wordmark is live text so it stays crisp and follows font settings. */
 export function Logo({
   size = 38,
   onDark = false,

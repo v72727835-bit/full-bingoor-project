@@ -2,12 +2,9 @@ import { useSyncExternalStore } from 'react';
 import type { Address } from '../types';
 
 /**
- * Where the customer wants things delivered: the pin on their default address.
- *
- * The catalogue only shows products from shops that deliver to this point, so
- * the API client adds it to every home / product-list / search request. The
- * rounded "lat,lng" key is also part of each cached query's arguments, so
- * moving the pin refetches instead of showing another area's products.
+ * Delivery point (default address pin). The API client adds it to home,
+ * product list and search requests. The rounded "lat,lng" key is part of the
+ * cache args so moving the pin refetches.
  */
 type Point = { lat: number; lng: number };
 

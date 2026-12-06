@@ -11,11 +11,7 @@ import { getErrorMessage } from '../../lib/client';
 import { Ticket } from '../../lib/types';
 import s from './support.module.css';
 
-/**
- * "Chat with customer care". A customer describes the problem once; every
- * reply from the team lands in the same thread, so the page is a list of
- * conversations rather than one-shot tickets.
- */
+/** Customer care chat. Each conversation is one thread with all replies. */
 export default function SupportPage() {
   return (
     <RequireAuth>

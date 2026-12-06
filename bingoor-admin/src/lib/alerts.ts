@@ -1,4 +1,4 @@
-/** Two short beeps via the Web Audio API — no asset file needed, works the moment the tab has focus. */
+/** Two short beeps with Web Audio, no asset needed. */
 export function playChime() {
   try {
     const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -16,14 +16,11 @@ export function playChime() {
       osc.stop(ctx.currentTime + delay + 0.34);
     });
   } catch {
-    // best-effort — some browsers block audio before any user click, which is fine to skip
+    // some browsers block audio before a click, fine to skip
   }
 }
 
-/**
- * Raises a desktop notification for a new order. Asked for once, the first
- * time the panel opens; if the admin declines, the chime still plays.
- */
+/** Desktop notification for a new order. Permission asked once; the chime plays either way. */
 export function notifyNewOrders(count: number, onClick: () => void) {
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
   try {

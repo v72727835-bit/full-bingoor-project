@@ -8,16 +8,13 @@ import { Icon } from './Icon';
 import s from './BannerCarousel.module.css';
 
 /**
- * Promo rail. It scrolls by hand and advances on its own every six seconds,
- * pausing while the pointer is over it. With `bleed` it runs edge to edge
- * under the header, with the dots laid over the slide instead of below it.
+ * Promo rail. Manual scroll plus auto-advance every 6s, paused on hover.
+ * `bleed` = full width under the header with the dots over the slide.
  *
- * The scroll handling is deliberately defensive. A programmatic smooth scroll
- * on a scroll-snapping container emits a long burst of scroll events, and
- * setting React state on each one can keep the main thread busy indefinitely.
- * So: the dot index is computed at most once per frame, state is only touched
- * when the index actually changes, and events are ignored while our own
- * animation is still running.
+ * Smooth scrolling a snap container fires lots of scroll events and setting
+ * state on each can hog the main thread. So the index is computed at most once
+ * per frame, state only changes when the index does, and events are ignored
+ * while our own animation runs.
  */
 export function BannerCarousel({ items: all, bleed = false }: { items: Banner[]; bleed?: boolean }) {
   // An uploaded banner whose image fails to load is dropped, not shown as an empty box.

@@ -9,10 +9,7 @@ import { clearRoadCache } from '../src/services/roadDistance.service';
 import { signAccessToken } from '../src/utils/jwt';
 import { haversineKm } from '../src/utils/helpers';
 
-/*
- * The rider's "km to the customer" is what a map app would drive from where the rider is now
- * (e.g. 20 km on the road), never the straight line (14.8 km).
- */
+/* Rider's km to customer is road distance from where they are (20 km), not straight line (14.8). */
 test('the rider gets the road km from their position to the customer, not the straight line', { timeout: 900000 }, async () => {
   const db = await MongoMemoryServer.create({ binary: { version: '8.2.6' }, instance: { launchTimeout: 60000 } });
   await mongoose.connect(db.getUri());
@@ -47,7 +44,7 @@ test('the rider gets the road km from their position to the customer, not the st
     assert.equal(ok.body.data.km, 20, 'the road km, as the map app shows');
     assert.equal(ok.body.data.road, true);
 
-    // The route the rider is sent on: the shortest road with a few points along it (for a map app to follow).
+    // route: shortest road plus a few waypoints for the map app
     const rt = await originalFetch(`${base}/rider/route?${q}`, { headers: { Authorization: `Bearer ${signAccessToken(String(rider._id), rider.role)}` } });
     const route = ((await rt.json()) as any).data;
     assert.equal(route.km, 20);

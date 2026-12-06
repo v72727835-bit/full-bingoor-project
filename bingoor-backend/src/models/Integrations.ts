@@ -1,19 +1,16 @@
 import { Schema, model } from 'mongoose';
 
-/**
- * Sign-in and payment keys the super admin types into the admin panel. Secrets
- * are kept encrypted (`...Enc`) and are never sent back to a browser.
- */
+/** Login/payment keys set in the admin panel. Secrets are stored encrypted (`...Enc`) and never sent to browsers. */
 export interface IIntegrations {
   key: 'global';
   google?: { clientId?: string };
   facebook?: { appId?: string; appSecretEnc?: string };
-  /** "Continue with Instagram": the Instagram app id / secret from the Meta developer app (Instagram > API setup with Instagram login). */
+  /** Instagram login app id/secret (Meta dev app > Instagram API setup with Instagram login). */
   instagram?: { appId?: string; appSecretEnc?: string };
   razorpay?: { keyId?: string; keySecretEnc?: string; webhookSecretEnc?: string; enabled?: boolean };
-  /** Google Maps JS API key. Client-side (restricted by referrer), so it is NOT a hidden secret. */
+  /** Google Maps JS key. Browser key restricted by referrer, not a secret. */
   maps?: { googleApiKey?: string };
-  /** WhatsApp order alerts (Meta WhatsApp Cloud API): sent to the customer the moment an order is placed. */
+  /** WhatsApp Cloud API order alerts, sent when an order is placed. */
   whatsapp?: { phoneNumberId?: string; tokenEnc?: string; templateName?: string; templateLang?: string; enabled?: boolean };
   /** Shiprocket courier: API user email + password, and the pickup location to ship from. */
   shiprocket?: { email?: string; passwordEnc?: string; pickupLocation?: string; channelId?: string; enabled?: boolean };

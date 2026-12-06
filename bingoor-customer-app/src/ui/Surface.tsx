@@ -96,9 +96,8 @@ export function SectionGap({ height = space.sm }: { height?: number }) {
 }
 
 /**
- * Section heading, set centred between two short rules - the way a printed
- * menu or a shop window names its shelves. The action sits under the title as
- * a quiet link so the title stays optically centred whatever its length.
+ * Section heading centred between two short rules. Action goes under the
+ * title as a link so the title stays centred.
  */
 export function SectionHeader({
   title,
@@ -117,8 +116,7 @@ export function SectionHeader({
   onAction?: () => void;
   /** Light ink for headings that sit on the brand band. */
   onDark?: boolean;
-  /** Pure white ink for a dark band whose colour does not follow the theme
-   *  header (the deals strip is navy in light mode too). */
+  /** White text for dark bands that don't follow the theme (deals strip is navy in light mode too). */
   ink?: 'white';
   /** Extra element under the subtitle, e.g. a countdown. */
   right?: React.ReactNode;

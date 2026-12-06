@@ -23,7 +23,7 @@ function loadScript(): Promise<void> {
   });
 }
 
-/** Resolves with the signed payment details, or rejects if the customer closes the window or the payment fails. */
+/** Resolves with the signed payment, rejects if closed or failed. */
 export async function payWithRazorpay(opts: {
   keyId: string;
   orderId: string;
@@ -31,7 +31,7 @@ export async function payWithRazorpay(opts: {
   name: string;
   phone?: string;
   email?: string;
-  /** #36: the way to pay the customer picked; the window shows only that, since its charge is in the amount. */
+  /** Picked payment method; the window only shows that one since its charge is in the amount. */
   method?: string;
 }): Promise<RazorpayResponse> {
   await loadScript();

@@ -4,11 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import s from './Rail.module.css';
 
-/**
- * A horizontal row with arrows to slide it. The row itself still scrolls by
- * touch and trackpad as before; the arrows are for everyone else, and they
- * hide themselves at each end so they never point nowhere.
- */
+/** Horizontal row with slide arrows (hidden at the ends). Still touch/trackpad scrollable. */
 export function Rail({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   const track = useRef<HTMLDivElement>(null);
   const [atStart, setAtStart] = useState(true);

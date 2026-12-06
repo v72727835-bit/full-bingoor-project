@@ -14,8 +14,7 @@ async function recomputeProductRating(productId: Types.ObjectId | string) {
   ]);
   await Product.updateOne(
     { _id: productId },
-    // Point 23: keep the admin's shown rating/ratingCount untouched; store the
-    // real figures separately so a single genuine review never replaces them.
+    // don't touch the admin's rating/ratingCount, real figures are stored separately
     { $set: { realRating: agg ? round2(agg.avg) : 0, realRatingCount: agg?.count ?? 0 } },
   );
 }
@@ -45,7 +44,7 @@ export const listReviews = asyncHandler(async (req, res) => {
   ok(res, { reviews, breakdown: stars }, pageMeta(page, limit, total));
 });
 
-/** Create or update the logged-in customer's review. Only allowed after receiving the product. */
+/** Create/update the customer's review. Only after the product was delivered. */
 export const upsertReview = asyncHandler(async (req, res) => {
   const { id: productId } = req.params;
   const userId = req.user!.id;
@@ -70,8 +69,8 @@ export const deleteReview = asyncHandler(async (req, res) => {
 });
 
 /**
- * The app's "How was your order?" prompt: the customer's latest delivered order (last 30 days) that still has
- * products they have not rated. Null when there is nothing left to rate, so the prompt stops by itself.
+ * "How was your order?" prompt: latest delivered order (last 30 days) with
+ * unrated products. Null when nothing is left, so the prompt goes away.
  */
 export const orderToRate = asyncHandler(async (req, res) => {
   const userId = req.user!.id;

@@ -8,9 +8,8 @@ import { Badge, CenterSpinner, ErrorBanner, Pagination, StatCard, formatDate, mo
 import { SellerStats } from '../types';
 
 /*
- * #45: what a product seller sees. Only their own sales - product name,
- * quantity and payment. The customer's name, phone and address never reach
- * this panel (the server leaves them out).
+ * Product seller view: own sales only (name, qty, payment). Customer details
+ * are stripped by the server.
  */
 
 export type SellerOrderRow = {

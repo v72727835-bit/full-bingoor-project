@@ -80,7 +80,7 @@ const EMPTY_FORM: FormState = {
   isActive: true,
 };
 
-/** The aisle a child category sits under, so "Mangoes" under two aisles can be told apart in a sheet. */
+/** Parent aisle of a child category, to tell same-named children apart. */
 const leafParentName = (c: Category, all: Category[]): string | undefined => {
   const parent = typeof c.parent === 'string' ? c.parent : (c.parent as { _id?: string } | null)?._id;
   return all.find((x) => x._id === parent)?.name;
@@ -99,8 +99,7 @@ export default function ProductsPage() {
   const [error, setError] = useState('');
   const [editing, setEditing] = useState<Product | null>(null);
   const [opening, setOpening] = useState('');
-  // The form needs the whole product (description, video, top-up tick, standard
-  // categories); a list row may be older or slimmer than that, so read it fresh.
+  // list rows may be partial, fetch the full product for the form
   const openEdit = async (p: Product) => {
     setOpening(p._id);
     try {
@@ -420,8 +419,7 @@ function ProductForm({
           name: product.name,
           brand: product.brand ?? '',
           description: product.description ?? '',
-          // Admin rows that represent copies in multiple warehouses carry all
-          // their source ids. Keep that state visible when the form is opened.
+          // multi-warehouse rows carry all source ids; keep that when opening the form
           shop: (product.productIds?.length ?? 0) > 1
             ? 'all'
             : typeof product.shop === 'string' ? product.shop : product.shop._id,
@@ -532,8 +530,7 @@ function ProductForm({
           .filter(Boolean),
         images,
         video: form.video.trim(),
-        // Point 23: these are editable and removable - a blank box clears the
-        // shown value (sets it to 0 / empty) instead of leaving the old one.
+        // editable and clearable: blank sets 0 / empty instead of keeping the old value
         ratingLabel: form.ratingLabel.trim(),
         rating: form.rating.trim() === '' ? 0 : Math.min(5, Math.max(0, Number(form.rating) || 0)),
         ratingCount: form.ratingCount.trim() === '' ? 0 : Math.max(0, Math.round(Number(form.ratingCount) || 0)),
@@ -886,10 +883,9 @@ function ProductForm({
   );
 }
 /**
- * Point 22: every size of one item (500 g / 1 kg / 2 kg). Each size is its own
- * product (own price, MRP and stock) sharing the "Size group"; this panel lists
- * them and adds a new size in one step, copying everything else from this one.
- * On the website the item then shows "ADD - 3 options" and all sizes.
+ * Sizes of one item (500 g / 1 kg / 2 kg). Each size is its own product sharing
+ * the "Size group"; this lists them and adds a size in one go, copying the rest
+ * from this product. The site then shows "ADD - N options".
  */
 interface DraftSize {
   label: string;
@@ -898,7 +894,7 @@ interface DraftSize {
   stock: string;
 }
 
-/** Point: other sizes (variants) can be added while creating the product, not only after saving it. */
+/** Variants can be added while creating the product, not only after saving. */
 function DraftSizesPanel({ unit, sizes, onChange }: { unit: string; sizes: DraftSize[]; onChange: (s: DraftSize[]) => void }) {
   const update = (i: number, patch: Partial<DraftSize>) => onChange(sizes.map((s, j) => (j === i ? { ...s, ...patch } : s)));
   return (

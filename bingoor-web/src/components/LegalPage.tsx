@@ -14,10 +14,7 @@ export interface LegalSection {
   items: LegalItem[];
 }
 
-/**
- * Renders a policy document. The content is data, not markup, so the wording
- * stays exactly as it was supplied and only the presentation lives here.
- */
+/** Renders a policy document from data, wording untouched. */
 export function LegalPage({
   title,
   updated,

@@ -10,7 +10,7 @@ const TABS = [
   ['rejected', 'Rejected'],
 ] as const;
 
-/** Warehouses that registered themselves on the website. Approving creates the warehouse and opens its panel login. */
+/** Self-registered warehouses. Approving creates the warehouse and enables its login. */
 export default function WarehouseRequestsPage() {
   const [status, setStatus] = useState<'pending' | 'approved' | 'rejected'>('pending');
   const [rows, setRows] = useState<WarehouseApplication[]>([]);

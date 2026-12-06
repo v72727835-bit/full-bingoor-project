@@ -1,6 +1,6 @@
 import { InvoiceLinks } from '../api/admin';
 
-/** Opens a bill in a new tab. The tab is opened first so the browser's pop-up blocker lets it through. */
+/** Open a bill in a new tab. Tab opens first so the popup blocker allows it. */
 export async function openBill(getLinks: () => Promise<InvoiceLinks>, format: 'a4' | 'pos'): Promise<void> {
   const tab = window.open('', '_blank');
   try {

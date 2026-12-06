@@ -13,9 +13,9 @@ import { Settings } from '../src/models/Settings';
 import { signAccessToken } from '../src/utils/jwt';
 
 /*
- * PDF1: a cart line asking for more than the warehouse has left (9 bottles, 5 in stock) dropped out of the
- * bill - checkout showed To pay Rs 41 and "add Rs 299 more". The line is brought down to the stock instead,
- * both when the cart moves to a smaller warehouse and for a cart already saved that way.
+ * Cart line asking for more than is left (9 wanted, 5 in stock) used to drop out
+ * of the bill (to pay Rs 41, "add Rs 299 more"). It's clamped to stock, both when
+ * the cart moves to a smaller warehouse and for carts already saved like that.
  */
 test('a cart line above the stock is priced at the stock, never dropped from the bill', { timeout: 900000 }, async () => {
   const db = await MongoMemoryServer.create({ binary: { version: '8.2.6' }, instance: { launchTimeout: 60000 } });
@@ -34,7 +34,7 @@ test('a cart line above the stock is priced at the stock, never dropped from the
     const auth = { authorization: `Bearer ${signAccessToken(String(user._id), 'customer')}` };
     const quote = async () => ((await (await fetch(`${base}/cart/quote?slot=instant&lat=26.88&lng=75.75`, { headers: auth })).json()) as { data: { subtotal: number } }).data;
 
-    // Saved that way by the old code: already at the small warehouse, 9 asked.
+    // old data: already at the small warehouse, 9 requested
     await Cart.create({ user: user._id, items: [{ product: pb._id, quantity: 9 }] });
     assert.equal((await quote()).subtotal, 175, '5 in stock x Rs 35, not Rs 0');
     assert.equal((await Cart.findOne({ user: user._id }).lean())!.items[0].quantity, 5, 'the saved cart is repaired');

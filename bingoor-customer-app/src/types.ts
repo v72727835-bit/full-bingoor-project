@@ -1,5 +1,4 @@
-/* Shapes returned by the Bingoor API. Kept in one file so a backend change
- * shows up as a compile error rather than a blank screen. */
+/* API response shapes, in one file so backend changes surface as type errors. */
 
 export interface PageMeta {
   page: number;
@@ -107,7 +106,7 @@ export interface ProductSummary {
   stock: number;
   rating: number;
   ratingCount: number;
-  /** The admin's own badge beside the stars, e.g. "5L+". */
+  /** Admin badge beside the stars, e.g. "5L+". */
   ratingLabel?: string;
   /** Delivery promise in days for slow aisles; null means same-day. */
   deliveryDays?: number | null;
@@ -121,7 +120,7 @@ export interface ProductSummary {
   inStock: boolean;
   shop?: { _id: string; name: string; slug: string; isOpen: boolean };
   category?: string | { _id: string; name: string; slug: string };
-  /** Every size of this item at the same shop (>= 2), so the card can offer "ADD - N options". */
+  /** All sizes of this item at the same shop (>= 2) for "ADD - N options". */
   variants?: CardVariant[];
 }
 
@@ -194,8 +193,7 @@ export interface ShopDetail extends ShopSummary {
   categories: Category[];
 }
 
-/* The home feed is a list of typed sections, so the shop can re-merchandise
- * itself from the server without anyone shipping a new build. */
+/* home feed = list of typed sections, server-driven */
 export interface SectionBase {
   id: string;
   title?: string;
@@ -259,9 +257,9 @@ export type HomeSection =
 
 export interface HomeData {
   deliveryMins: number;
-  /** Delivery days for the customer's distance: 0 = same day / minutes, 1 = next day, 3 = long distance. */
+  /** Delivery days for the distance: 0 = same day, 1 = next day, 3 = long distance. */
   deliveryDays?: number;
-  /** The home delivery promise as the admin typed it: "19 minutes", "2 hours", "Next day delivery". */
+  /** Admin's home delivery promise: "19 minutes", "2 hours", "Next day delivery". */
   deliveryText?: string;
   /** False when no shop delivers to the customer's pinned address yet. */
   serviceable?: boolean;
@@ -349,7 +347,7 @@ export interface CartView {
   freeDeliveryAbove: number;
   /** Set when the server trimmed a quantity, e.g. only 3 left in stock. */
   notice?: string;
-  /** Hidden cart-points rule: checkout opens once `met`; the rows offer products that close the gap. */
+  /** Cart points rule: checkout opens when `met`; rows offer products to close the gap. */
   points?: {
     enabled: boolean;
     met: boolean;
@@ -422,7 +420,7 @@ export interface Order {
   note?: string;
   /** Promised days where the aisle is on the slower schedule. */
   deliveryDays?: number | null;
-  /** The delivery time the customer was shown when ordering (the admin's text for that distance). */
+  /** ETA text shown at order time. */
   deliveryText?: string;
   deliveryOtp?: string;
   cancelledBy?: 'customer' | 'shop' | 'admin';
@@ -432,7 +430,7 @@ export interface Order {
   updatedAt: string;
 }
 
-/** Starting an online payment: the order is only made after the payment is paid and verified. */
+/** Online payment start; the order is created after the payment is verified. */
 export interface PaymentRequired {
   requiresPayment: true;
   razorpayOrderId: string;
@@ -446,7 +444,7 @@ export interface PlaceOrderResult {
   grandTotal: number;
 }
 
-/** Why the server refused a checkout - shown to the user line by line. */
+/** Checkout refusal reasons, shown line by line. */
 export interface CheckoutProblem {
   shop?: string;
   productId?: string;
@@ -488,7 +486,7 @@ export interface PayOptionDef {
 export interface PublicSettings {
   festival: { enabled: boolean; name: string; banner?: string | null };
   appLinks: { android?: string; ios?: string };
-  /** Social pages the admin filled in (full https links only), plus any extra ones with a name. */
+  /** Social links from admin (https only), plus named extras. */
   socialLinks?: Partial<Record<'facebook' | 'instagram' | 'youtube' | 'whatsapp' | 'x' | 'telegram' | 'linkedin', string>>;
   socialOther?: { label: string; url: string }[];
   sixDayDays: number;

@@ -2,8 +2,7 @@
   margin-bottom: 32px;
 }
 
-/* Proximity, not mandatory: mandatory snapping fights a programmatic smooth
-   scroll and can keep the compositor re-snapping. */
+/* proximity, not mandatory: mandatory fights programmatic smooth scroll */
 .track {
   scroll-snap-type: x proximity;
   /* The rail bleeds to the screen edge, so snapping must stop at the page gutter. */
@@ -36,8 +35,7 @@
   pointer-events: none;
 }
 
-/* Uploaded artwork: the image is the slide, edge to edge, in a fixed 26:9
-   frame (the admin preview uses the same) so every slide lines up. */
+/* uploaded artwork fills the slide, fixed 26:9 (same as admin preview) */
 .banner[data-photo] {
   min-height: 0;
   aspect-ratio: 26 / 9;
@@ -167,8 +165,7 @@
 
 /* ------------------------------ edge to edge ------------------------------ */
 
-/* The home hero: no gap above, below or at the sides, so the artwork meets
-   the header and the screen edges. */
+/* home hero: no gaps, touches header and screen edges */
 .bleed {
   position: relative;
   margin: 0;

@@ -8,9 +8,8 @@ const isFile = (url: string) => /\.(mp4|webm)(\?.*)?$/i.test(url) || /\/uploads\
 const isYoutube = (url: string) => /(youtube\.com|youtu\.be)\//i.test(url);
 
 /**
- * A product's optional video: upload an .mp4 / .webm file, or paste a YouTube /
- * Vimeo link. The same field is used by the super admin and the warehouse panel;
- * they differ only in the upload call and the size limit.
+ * Optional product video: upload .mp4/.webm or paste a YouTube/Vimeo link.
+ * Shared by super admin and warehouse panel (different upload call and size limit).
  */
 export default function ProductVideoField({
   value,

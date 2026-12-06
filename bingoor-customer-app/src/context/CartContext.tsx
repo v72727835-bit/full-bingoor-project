@@ -36,9 +36,8 @@ interface CartApi {
 const CartContext = createContext<CartApi | undefined>(undefined);
 
 /**
- * Per-product quantities as a tiny external store. A product card reads only its
- * own quantity from here, so adding one item re-renders that card (and the cart
- * badge) instead of every card on a long list.
+ * Per-product quantities as a small external store, so adding an item only
+ * re-renders that card (and the badge), not the whole list.
  */
 function createQtyStore() {
   let qty = new Map<string, number>();
@@ -61,7 +60,7 @@ function createQtyStore() {
 }
 type QtyStore = ReturnType<typeof createQtyStore>;
 
-/** The cart badge numbers (count + total) as a tiny store: the tab bar and the account page re-render only when THESE change. */
+/** Badge numbers (count + total) store; tab bar and account only re-render when these change. */
 function createSummaryStore() {
   let summary = { itemCount: 0, total: 0 };
   const listeners = new Set<() => void>();
@@ -80,7 +79,7 @@ function createSummaryStore() {
 }
 type SummaryStore = ReturnType<typeof createSummaryStore>;
 
-/** The cart actions never change identity, so a component that only adds items never re-renders for cart changes. */
+/** Stable cart actions, so add-only components don't re-render on cart changes. */
 interface CartActions {
   add: CartApi['add'];
   setQuantity: CartApi['setQuantity'];
@@ -92,13 +91,7 @@ interface CartActions {
 }
 const CartActionsContext = createContext<CartActions | undefined>(undefined);
 
-/**
- * Single owner of cart state.
- *
- * Every screen reads quantities from here rather than keeping its own copy,
- * so the tab badge, the product card stepper and the cart page can never
- * disagree about what is in the basket.
- */
+/** Single source of cart state, so badge, steppers and cart page always agree. */
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const toast = useToast();
@@ -145,7 +138,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         if (!same) setCart(next);
       }
     } catch {
-      // A failed refresh should not wipe a cart the user can still see
+      // don't wipe the cart on a failed refresh
     } finally {
       if (mounted.current && !opts?.silent) setLoading(false);
     }
@@ -161,7 +154,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     if (user) void refresh();
   }, [user?._id, refresh]);
 
-  // The points rule and warehouse follow the chosen location, so re-read the cart when it changes.
+  // points rule and warehouse follow the location, re-read on change
   const area = useDeliveryPointKey();
   const firstArea = useRef(true);
   useEffect(() => {
@@ -240,7 +233,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** For product cards: this product's quantity plus the actions, re-rendering only when THIS quantity changes. */
+/** Product cards: this product's qty + actions; re-renders only when this qty changes. */
 export function useCartItem(productId: string) {
   const ctx = useContext(CartActionsContext);
   if (!ctx) throw new Error('useCartItem must be used inside <CartProvider>');
@@ -248,14 +241,14 @@ export function useCartItem(productId: string) {
   return { quantity, add: ctx.add, setQuantity: ctx.setQuantity, remove: ctx.remove };
 }
 
-/** Just the badge numbers (item count, total): re-renders only when they change, never on every cart detail. */
+/** Badge numbers only (count, total). */
 export function useCartSummary() {
   const ctx = useContext(CartActionsContext);
   if (!ctx) throw new Error('useCartSummary must be used inside <CartProvider>');
   return useSyncExternalStore(ctx.summaryStore.subscribe, ctx.summaryStore.get, ctx.summaryStore.get);
 }
 
-/** The cart actions only (add, set quantity, apply a server cart): never re-renders for cart changes. */
+/** Actions only (add, set qty, apply server cart); never re-renders on cart changes. */
 export function useCartActions() {
   const ctx = useContext(CartActionsContext);
   if (!ctx) throw new Error('useCartActions must be used inside <CartProvider>');

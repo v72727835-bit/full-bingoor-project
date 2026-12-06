@@ -182,24 +182,21 @@ async function myWarehouses(userId: string): Promise<Types.ObjectId[]> {
   return me?.sellerWarehouses ?? [];
 }
 
-/** Which products this seller may see and edit: a warehouse sees its whole shelf, a product seller only their own listings. */
+/** Warehouses see their whole shelf, product sellers only their own listings. */
 async function myProductScope(userId: string): Promise<Record<string, unknown>> {
   const me = await User.findById(userId).select('sellerWarehouses sellerKind').lean();
   const shop = { $in: me?.sellerWarehouses ?? [] };
   return me?.sellerKind === 'product' ? { shop, seller: new Types.ObjectId(userId) } : { shop };
 }
 
-/** Product sellers (#45) do not pack, dispatch or see customers - these routes are for warehouses only. */
+/** Warehouse-only routes. Product sellers don't pack, dispatch or see customers. */
 export const warehouseOnly = asyncHandler(async (req, _res, next) => {
   const me = await User.findById(req.user!.id).select('sellerKind').lean();
   if (me?.sellerKind === 'product') throw new ApiError(403, 'This is only for warehouse logins.');
   next();
 });
 
-/**
- * A product seller's orders: only the lines they listed, with product name,
- * quantity and payment. No customer name, phone, address or rider.
- */
+/** Product seller's orders: only their lines (name, qty, payment). No customer or rider details. */
 async function listProductSellerOrders(userId: string, page: number, limit: number, status?: string, q?: string) {
   const id = new Types.ObjectId(userId);
   const filter: Record<string, unknown> = { sellerIds: id };
@@ -278,7 +275,7 @@ export const assignShiprocketMyOrder = asyncHandler(async (req, res) => {
 
 /* ============ Seller earnings wallet ============ */
 
-/** Top of the earnings screen: gross sales, commission, net balance and the saved payout account. */
+/** Earnings header: gross sales, commission, net balance, payout account. */
 export const getMyWallet = asyncHandler(async (req, res) => {
   const id = req.user!.id;
   // Refresh any in-flight payout so the balance is current.
@@ -302,7 +299,7 @@ export const listMyWalletTxns = asyncHandler(async (req, res) => {
   ok(res, rows, pageMeta(page, limit, total));
 });
 
-/** Save or update where the seller gets paid (shared with the user's payout fields). */
+/** Save the seller's payout account (same fields as the user's). */
 export const saveMyAccount = asyncHandler(async (req, res) => {
   const { upi, bankHolder, bankNumber, bankIfsc } = req.body as { upi?: string; bankHolder?: string; bankNumber?: string; bankIfsc?: string };
   if (!upi && !(bankHolder && bankNumber && bankIfsc)) throw new ApiError(400, 'Add a UPI id, or the full bank account (holder name, number and IFSC).');

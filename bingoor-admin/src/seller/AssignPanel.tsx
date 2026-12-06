@@ -16,10 +16,7 @@ const STATE: Record<string, { label: string; tone: Tone }> = {
   not_long_distance: { label: 'Not a long-distance rider', tone: 'muted' },
 };
 
-/**
- * The riders of the warehouse that serves this order, with who is free. Free riders can be
- * assigned in one tap; the others show why they cannot take the order right now.
- */
+/** Riders of the serving warehouse; free ones are one tap to assign, others show why not. */
 export default function AssignPanel({ orderId, onAssigned }: { orderId: string; onAssigned: () => void }) {
   const [data, setData] = useState<OrderRiders | null>(null);
   const [busy, setBusy] = useState('');

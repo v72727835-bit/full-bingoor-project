@@ -1,13 +1,11 @@
 import type { NextConfig } from 'next';
 
-// The cPanel host caps processes and has no native SWC, so its deploy script
-// sets BINGOOR_LOW_RESOURCE=1: one build worker, no forked webpack worker, and
-// type checks left to CI (they take minutes under the WASM compiler there).
+// cPanel host: process cap and no native SWC. Its deploy script sets
+// BINGOOR_LOW_RESOURCE=1 -> one build worker, no webpack worker, typecheck left to CI.
 const lowResource = process.env.BINGOOR_LOW_RESOURCE === '1';
 
-// Sent with every page: the site may not be framed by other sites (clickjacking),
-// the browser must not guess file types, links to other sites carry only the
-// origin, and the camera and microphone are off (location stays on for delivery).
+// security headers: no framing by other sites, nosniff, origin-only referrer,
+// camera/mic off (geolocation stays on for delivery)
 const securityHeaders = [
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -23,7 +21,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: '/((?!mobile-map\\.html).*)', headers: securityHeaders },
-      // The map page is framed by the shop itself and by the admin panel (order map, warehouse picker).
+      // map page gets framed by the shop and the admin panel (order map, warehouse picker)
       {
         source: '/mobile-map.html',
         headers: [
@@ -33,7 +31,7 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  // A new value on every build: the app download links carry it, so a phone never reuses an old answer for them.
+  // changes every build; app download links carry it so phones don't reuse a cached response
   env: { NEXT_PUBLIC_BUILD_ID: String(Date.now()) },
   images: {
     remotePatterns: [

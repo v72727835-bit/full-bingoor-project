@@ -17,9 +17,8 @@ export function sellerMinWithdraw(settings: { sellerPay?: { minWithdraw?: number
 }
 
 /**
- * Credit each seller in a delivered order with their net earning (item sales
- * minus the super admin's commission). Idempotent: a unique index stops a
- * second credit for the same seller+order, so calling it again is safe.
+ * Credit each seller of a delivered order (sales minus commission).
+ * Idempotent via a unique index on seller+order.
  */
 export async function creditSellerEarnings(orderId: Types.ObjectId | string): Promise<void> {
   const order = await Order.findById(orderId).select('items orderNumber status').lean();
@@ -57,7 +56,7 @@ export async function creditSellerEarnings(orderId: Types.ObjectId | string): Pr
   }
 }
 
-/** A seller's money at a glance: gross sales, commission taken, net earned, balance and payouts. */
+/** Seller summary: gross, commission, net, balance, payouts. */
 export async function sellerWalletSummary(sellerId: Types.ObjectId | string) {
   const rows = await SellerTxn.aggregate<{ _id: { kind: string; status: string }; total: number; gross: number; commission: number }>([
     { $match: { seller: new Types.ObjectId(String(sellerId)) } },

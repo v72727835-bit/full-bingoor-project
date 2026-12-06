@@ -47,10 +47,7 @@ export function RatingChip({ value, count, style }: { value: number; count?: num
   );
 }
 
-/**
- * Inline stars with the review count beside them - the form used on product
- * cards, where a coloured chip would fight with the price for attention.
- */
+/** Inline stars + count, used on product cards. */
 export function StarLine({ value, count, size = 11 }: { value: number; count?: number; size?: number }) {
   const { c } = useTheme();
   const s = useStyles(() => ({ row: { flexDirection: 'row', alignItems: 'center', gap: ms(2) } }));

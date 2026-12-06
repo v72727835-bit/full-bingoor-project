@@ -201,8 +201,7 @@
   font-weight: 750;
 }
 
-/* The delivery promise, centred and large — the first thing a customer
-   checks before paying. */
+/* delivery promise, centred and big */
 .eta {
   display: flex;
   align-items: center;
@@ -337,7 +336,7 @@
   color: var(--ink-2);
 }
 
-/* #35 cart rows: Blinkit-size cards that slide sideways, then "See all". */
+/* cart rows: Blinkit-size cards that slide sideways, then "See all". */
 .topup {
   margin-top: 0;
   padding: 14px 14px 10px;
@@ -526,7 +525,7 @@
   color: #d9620e;
 }
 
-/* PDF8: the message with the timer after the added points product was taken out. Calm colours, never red. */
+/* message + timer after the auto-added points product was removed. calm colours, not red */
 .autoMsg {
   margin: 0 0 12px;
   padding: 12px 14px;

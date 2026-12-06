@@ -5,12 +5,7 @@ import { fetchPublicSettings } from '../api/catalog';
 import { setGeoMaps } from '../lib/geo';
 import { PublicSettings } from '../lib/types';
 
-/**
- * Shop-wide switches the admin controls: whether the festival tab is live and
- * what it is called, the app store links in the footer, and the cash-on-
- * delivery note. Fetched once and shared, because the header, the bottom nav
- * and the footer all read from it.
- */
+/** Shop-wide settings (festival tab, app links, COD note), fetched once for header, nav and footer. */
 const SettingsContext = createContext<PublicSettings | null>(null);
 
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
@@ -19,11 +14,11 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     fetchPublicSettings()
       .then((next) => {
-        // Address lookups use Google when the admin saved a Maps key (point 16).
+        // Address lookups use Google when the admin saved a Maps key.
         setGeoMaps(next?.maps);
         setSettings(next);
       })
-      .catch(() => setGeoMaps(null)); // The storefront works fine without them; address lookups stop waiting.
+      .catch(() => setGeoMaps(null)); // works without them; just stop address lookups from waiting
   }, []);
 
   return <SettingsContext.Provider value={settings}>{children}</SettingsContext.Provider>;

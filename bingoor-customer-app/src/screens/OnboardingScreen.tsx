@@ -24,9 +24,8 @@ export function OnboardingScreen() {
 
       <SafeAreaView edges={['top']} style={styles.hero}>
         <View style={styles.heroInner}>
-          {/* Just the tile (it already reads "bingoor"): the row logo put a navy
-              wordmark on this navy hero, which was invisible but still pushed the
-              tile off-centre. The tile alone sits dead-centre. */}
+          {/* tile only; the navy wordmark was invisible on the navy hero and
+              pushed the tile off-centre */}
           <LogoMark size={64} onDark />
           <Txt variant="display" tone="onBrand" center style={styles.heroTitle}>
             Your neighbourhood,{'\n'}delivered

@@ -107,14 +107,13 @@ export const removeFromWishlist = asyncHandler(async (req, res) => {
   ok(res, { productId, wishlisted: false });
 });
 
-/* ---------------- delete my account (Play Store requirement) ---------------- */
+/* ---- delete account (required by Play Store) ---- */
 const OPEN_ORDER: string[] = ['placed', 'accepted', 'preparing', 'ready_for_pickup', 'out_for_delivery'];
 
 /**
- * The customer deletes their own account after confirming the password. Their
- * name, phone, email, addresses and sign-in are removed for good; past orders
- * stay (without personal details beyond what the bill needs) for the shop's
- * accounts. Not while an order is still on its way.
+ * Self-delete after password check. Personal data and sign-in are removed;
+ * past orders stay for the books, stripped to what the bill needs.
+ * Blocked while an order is on its way.
  */
 export const deleteMe = asyncHandler(async (req, res) => {
   const { password } = req.body as { password: string };

@@ -5,9 +5,8 @@ import { Badge, Button, CenterSpinner, ErrorBanner, Field, Modal } from '../comp
 import { StandardCategory } from '../types';
 
 /**
- * Standard categories are named rows of products ("Morning Breakfast") pinned to
- * the very top or the very bottom of the customer home screen. The aisles stay in
- * between. A product joins a row by picking the row's name in its listing.
+ * Named product rows ("Morning Breakfast") pinned to the top or bottom of the
+ * customer home screen, aisles in between. Products join by picking the row name.
  */
 export default function StandardCategoriesPage() {
   const [rows, setRows] = useState<StandardCategory[]>([]);

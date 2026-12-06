@@ -260,7 +260,7 @@ export function money(n: number): string {
   return `₹${Math.round(n).toLocaleString('en-IN')}`;
 }
 
-/** 12,80,000 → ₹12.8L — keeps big KPI numbers from wrapping. */
+/** 12,80,000 -> ₹12.8L so big KPI numbers don't wrap. */
 export function moneyShort(n: number): string {
   if (n >= 1e7) return `₹${(n / 1e7).toFixed(2)}Cr`;
   if (n >= 1e5) return `₹${(n / 1e5).toFixed(2)}L`;

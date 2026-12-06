@@ -5,9 +5,9 @@ type ItemLike = { product?: Types.ObjectId | string | null; quantity: number; we
 type OrderLike = { items?: ItemLike[]; totalWeightGrams?: number | null };
 
 /**
- * For the admin / warehouse screens only: an order placed before its products had a weight shows "—".
- * Fill each missing line from the product's weight as it is now, and the order total from the lines.
- * Nothing is saved; customers never get these fields.
+ * Admin/warehouse only: orders placed before products had a weight show "-".
+ * Fill missing lines from the current product weight and total them. Not saved,
+ * never sent to customers.
  */
 export async function withOrderWeights<T extends OrderLike>(orders: T[]): Promise<T[]> {
   const missing = new Set<string>();

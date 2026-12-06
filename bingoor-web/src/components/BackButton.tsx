@@ -6,10 +6,8 @@ import { Icon } from './Icon';
 import s from './BackButton.module.css';
 
 /**
- * Going back one step. A deep aisle is usually three taps from the home feed,
- * and on a phone the browser chrome is hidden, so the page carries its own
- * back control. Opened from a shared link there is no history to pop, so it
- * falls back to the fallback route rather than doing nothing.
+ * Back one step. Phones hide the browser chrome so the page has its own back
+ * button. With no history (opened from a link) go to the fallback route.
  */
 export function BackButton({ fallback = '/', label = 'Back' }: { fallback?: string; label?: string }) {
   const router = useRouter();

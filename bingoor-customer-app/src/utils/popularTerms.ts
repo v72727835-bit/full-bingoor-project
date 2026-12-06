@@ -1,13 +1,9 @@
 import { fetchCategoryTree, fetchProducts } from '../api/catalog';
 
-/** A short, tappable term from a product name ("Bajaj Pulsar 150 Disc Brake" -> "Bajaj Pulsar 150"). */
+/** Short search term from a product name ("Bajaj Pulsar 150 Disc Brake" -> "Bajaj Pulsar 150"). */
 const shortName = (name: string) => name.trim().split(/\s+/).slice(0, 3).join(' ');
 
-/**
- * Search hints from what is really in the store: the best-selling in-stock
- * products and the top-level categories, interleaved. Loaded once per session
- * and shared by the home search bar and the search screen.
- */
+/** Search hints: top-selling in-stock products and top-level categories, interleaved. Loaded once per session. */
 let cache: Promise<string[]> | null = null;
 export function loadPopularTerms(): Promise<string[]> {
   cache ??= Promise.all([

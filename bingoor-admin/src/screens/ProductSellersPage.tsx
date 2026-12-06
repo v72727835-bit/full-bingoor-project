@@ -5,11 +5,9 @@ import { Badge, Button, CenterSpinner, ErrorBanner, Field, Modal, Pagination, fo
 import { SellerRow, Shop } from '../types';
 
 /**
- * #45: product sellers. The admin makes each seller a login (phone or email +
- * password, every one unique) and sends it to them. A product seller lists
- * products into the chosen warehouses and sees only their own sales: product
- * name, quantity and payment - never the customer's name, phone or address.
- * They log in at the same panel as warehouses.
+ * Product sellers. Admin creates a login per seller (unique phone/email +
+ * password). They list products into chosen warehouses and only see their own
+ * sales (name, qty, payment), never customer details. Same login page as warehouses.
  */
 export default function ProductSellersPage() {
   const [rows, setRows] = useState<SellerRow[]>([]);

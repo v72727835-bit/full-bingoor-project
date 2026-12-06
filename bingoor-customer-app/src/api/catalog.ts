@@ -89,7 +89,7 @@ export async function submitReview(productId: string, rating: number, comment?: 
   await api.put(`/products/${productId}/reviews`, comment ? { rating, comment } : { rating });
 }
 
-/** #35 "See all products": every top-up (50-point) product, for the cart sheet. */
+/** "See all products": every top-up (50-point) product, for the cart sheet. */
 export async function fetchPointsProducts(): Promise<ProductSummary[]> {
   const { data } = await api.get<ApiEnvelope<ProductSummary[]>>('/cart/points-products');
   return data.data;
@@ -107,7 +107,7 @@ export interface NearestWarehouse {
   distanceKm: number;
   /** False when the road service could not answer and this is an estimate. */
   road?: boolean;
-  /** The road to draw on the map, as [lat, lng] points (only when asked for). */
+  /** Route polyline as [lat, lng], only when requested. */
   route?: [number, number][] | null;
   lat?: number;
   lng?: number;

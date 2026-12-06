@@ -1,4 +1,4 @@
-/* Some Windows machines have no rupee sign in their fonts and drew an empty box. This adds just the rupee sign (U+20B9). */
+/* some Windows fonts have no rupee sign, add just U+20B9 */
 @font-face {
   font-family: 'Rupee Sign';
   src: url('/fonts/rupee.woff2') format('woff2');
@@ -9,8 +9,7 @@
 }
 
 /* =========================================================
-   Bingoor Admin — dark control-room theme
-   Brand pink replaces the usual dashboard lime/amber accent.
+   Admin: dark theme, brand pink accent
    ========================================================= */
 
 :root {
@@ -918,8 +917,8 @@ select option {
   gap: 9px;
   font-size: 13.5px;
 }
-/* A tick row inside a form field: keep the box and its text side by side and
-   readable (".field label" would otherwise turn it into a small grey block). */
+/* checkbox row in a form field, keep box and label side by side
+   (".field label" would turn it into a small grey block) */
 .field label.checkbox-row {
   display: flex;
   margin-bottom: 0;
@@ -1282,7 +1281,7 @@ select option {
   padding: 12px;
 }
 .login-brand-word { font-size: 34px; font-weight: 800; letter-spacing: -0.6px; }
-/* Point: logo on one side, the login form on the other (Instagram-style). */
+/* Logo on one side, the login form on the other (Instagram-style). */
 .login-wrap { gap: 64px; }
 .login-brand { min-width: 280px; }
 .login-brand-logo { width: 120px; height: 120px; border-radius: 28px; }
@@ -1339,8 +1338,7 @@ select option {
   color: var(--ink-soft);
 }
 
-/* The results sit between the search box and the map, so picking one is a
-   straight line down the dialog. */
+/* results between the search box and the map */
 .map-results {
   max-height: 190px;
   overflow-y: auto;
@@ -1416,10 +1414,8 @@ select option {
   top: 5px;
   left: 5px;
 }
-/* Our own zoom, because the embed's buttons sit inside an iframe with
-   pointer-events switched off and so cannot be clicked. Placed over them,
-   opaque and a little larger, so only one set of controls is ever visible -
-   two would leave the dead pair there to be clicked first. */
+/* Own zoom buttons: the embed's are inside an iframe with pointer-events off.
+   Placed over them, opaque and a bit larger, so only one set is visible. */
 .map-zoom {
   position: absolute;
   top: 10px;
@@ -1686,8 +1682,7 @@ select option {
   padding: 10px 12px;
 }
 
-/* Always visible, unlike the tree's hover-reveal actions: a banner card is
-   not a row you hover down a list, and on a touchpad there is no hover. */
+/* always visible, no hover on touchpads */
 .banner-actions {
   display: flex;
   align-items: center;

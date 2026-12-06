@@ -2,15 +2,13 @@ import { RequestHandler } from 'express';
 import { env } from '../config/env';
 
 /**
- * Browser clients opt in with `X-Session-Cookie` (`1` = admin / warehouse panel, `web` = the shop).
- * For them the long-lived refresh token never reaches JavaScript: it is moved out
- * of every API answer into an HttpOnly cookie, and read back from that cookie when
- * the panel refreshes or logs out. A script injected into the page (XSS) can then
- * no longer steal a session that lasts 30 days. The phone apps, which do not send
- * the header, keep working exactly as before.
+ * Browser clients send `X-Session-Cookie` (`1` = admin/warehouse panel, `web` = shop).
+ * For them the refresh token is moved out of API responses into an HttpOnly
+ * cookie and read back from it on refresh/logout, so XSS can't grab a 30-day
+ * session. Mobile apps don't send the header and are unaffected.
  */
 export const REFRESH_COOKIE = 'bingoor_rt';
-/** Each browser client keeps its own cookie, so signing in on the shop never replaces an admin's session in the same browser. */
+/** Separate cookie per client so a shop login doesn't replace an admin session in the same browser. */
 const COOKIE_BY_CLIENT = new Map<string, string>([['1', REFRESH_COOKIE], ['web', 'bingoor_rt_web']]);
 const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 

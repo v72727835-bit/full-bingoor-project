@@ -35,52 +35,51 @@ export function CartScreen({ active }: TabScreenProps) {
   const navigation = useNavigation<AppNav>();
   const goToTab = useGoToTab();
   const { cart, loading, refresh, setQuantity, remove, clear, add, pending, settle } = useCart();
-  // A quantity change still on its way to the server: the bill waits for it, so it is never priced on the old basket.
+  // qty change still in flight; the bill waits for it
   const cartBusy = pending.size > 0;
   // Checkout stays grey until the cart-points rule is met.
   const pointsShort = !!cart.points?.enabled && !cart.points.met;
   const area = useDeliveryPointKey();
   const { data: home } = useHomeQuery(area);
 
-  // 6-day aisles: the basket only takes the slow promise when EVERY item is from
-  // one. Mixed with anything else, the customer's location decides the time.
+  // 6-day promise only if every item is from a 6-day aisle; otherwise location decides
   const cartItems = cart.groups.flatMap((g) => g.items);
   const allSlow = cartItems.length > 0 && cartItems.every((i) => (i.deliveryDays ?? 0) > 1);
   const slowDays = allSlow ? cartItems.reduce((max, i) => Math.max(max, i.deliveryDays ?? 0), 0) : 0;
 
-  // The shopping minimum for this customer's distance (e.g. Rs 199 nearby, Rs 1199 far), the same
-  // rule the website shows first. Without a priced quote the shops' own minimums stand in.
+  // shopping minimum for this distance (Rs 199 near, Rs 1199 far), same as the website.
+  // shop minimums stand in until the quote arrives
   const [rawQuote, setMinQuote] = useState<CartQuote | null>(null);
   const tip = useTip();
   useEffect(() => {
     if (!active || cart.itemCount === 0 || cartBusy) return;
     let live = true;
     setMinQuote(null);
-    // Price the basket only after every + / - has reached the server (else the old quantity is priced).
+    // only price once every +/- has reached the server
     settle()
       .then(() => fetchCartQuote(deliveryPointParams()))
       .then((q) => { if (live) setMinQuote(q); })
       .catch(() => { if (live) setMinQuote(null); });
     return () => { live = false; };
   }, [active, area, cart.subtotal, cart.itemCount, cartBusy, settle]);
-  // A quote for a different basket than the one on screen is never shown (e.g. priced before the last +).
+  // ignore a quote for a stale basket
   const minQuote = rawQuote && Math.abs(rawQuote.subtotal - cart.subtotal) < 0.5 ? rawQuote : null;
-  // The nearest distance row lets a smaller basket go with the delivery fee, so the server decides.
-  // The amount comes first: the points products appear only once the customer's own shopping reaches the
-  // minimum for their distance. Paying the delivery fee in the nearest row does not count as reaching it.
+  // nearest row allows a smaller basket with the delivery fee, so the server decides.
+  // Points products only show once the customer's own shopping reaches the distance
+  // minimum; paying the fee in the nearest row doesn't count.
   const amountMet = minQuote ? minQuote.subtotal >= minQuote.minOrder : cart.groups.every((g) => g.meetsMinOrder);
-  // Ordering itself only needs the server's rule (the nearest row may go under the minimum with the fee).
+  // ordering only needs the server rule (nearest row may go under with the fee)
   const minMet = minQuote ? minQuote.meetsMinOrder : amountMet;
-  // Points short is not a block: Proceed adds the points product first (in the quantity that completes them).
+  // short on points doesn't block; Proceed adds the points product first
   const [topping, setTopping] = useState(false);
-  // The points product as a card product, so it shows in the basket at once (not after the server answers).
+  // points product as a card product so it shows in the basket immediately
   const asProduct = useCallback((id: string) => {
     const sg = cart.points?.suggestions.find((x) => x.productId === id);
     return sg ? suggestionAsProduct(sg, cart) : undefined;
   }, [cart]);
   const proceed = async () => {
     const pts = cart.points;
-    // Only once the shopping amount for this distance is reached (Rs 199...): under it nothing is added.
+    // only once the amount for this distance is reached
     if (pts?.enabled && !pts.met && amountMet) {
       const id = pts.autoAddId ?? pts.suggestions[0]?.productId;
       if (!id) return;
@@ -97,13 +96,13 @@ export function CartScreen({ active }: TabScreenProps) {
     navigation.navigate('Checkout');
   };
   /*
-   * PDF8, the points flow in the cart:
-   * 1. The moment the shopping minimum is reached with the points still short, the points product is added
-   *    and the cart scrolls down to the points products - no message, no timer yet.
-   * 2. If the customer takes it out (or lowers it) the cart scrolls down again, now with a message (English
-   *    and Hindi) and a 20-second timer over the same products.
-   * 3. Picking a product in time is fine; otherwise it is added again. While "See all products" is open the
-   *    timer waits for the sheet to close, so the sheet keeps working after the 20 seconds.
+   * Points flow:
+   * 1. Minimum reached with points short: add the points product and scroll to the
+   *    points products. No message or timer yet.
+   * 2. If they remove/lower it, scroll down again with a message (EN + HI) and a
+   *    20s timer over the same products.
+   * 3. Picking one in time is fine, otherwise it's re-added. The timer waits while
+   *    the "See all products" sheet is open.
    */
   const short = pointsShort && amountMet;
   const [autoPhase, setAutoPhase] = useState<'none' | 'added' | 'countdown'>(() => (autoAddedId() ? 'added' : 'none'));
@@ -176,12 +175,11 @@ export function CartScreen({ active }: TabScreenProps) {
   const changeQty = (productId: string, q: number) => void setQuantity(productId, q);
   const removeLine = (productId: string) => void remove(productId);
   const minShort = minQuote ? Math.max(0, Math.ceil(minQuote.minOrder - minQuote.subtotal)) : 0;
-  // The delivery time at the top of the cart follows the customer's distance: the
-  // server's quote carries the days for their band (0 = same day / minutes, 1 =
-  // next day, 3 = long distance). A whole basket of 6-day aisles can only be slower.
+  // ETA follows the distance band from the quote (0 = same day, 1 = next day,
+  // 3 = long distance). An all-6-day basket can only be slower.
   const etaDays = Math.max(slowDays, minQuote?.days ?? 0);
 
-  // Prices and stock move while the user is elsewhere, so re-check on entry.
+  // prices/stock may have changed, re-check on focus
   useEffect(() => {
     if (active) void refresh({ silent: true });
   }, [active, refresh]);
@@ -207,8 +205,8 @@ export function CartScreen({ active }: TabScreenProps) {
     );
   }
 
-  // How far from free delivery: the admin's "free delivery above" for the customer's distance row (from the quote).
-  // The old fixed server amount is only a stand-in until the quote arrives.
+  // free delivery threshold for this distance row (from the quote);
+  // the old fixed amount is a placeholder until the quote arrives
   const awayFromFree = minQuote ? (minQuote.deliveryFee > 0 ? Math.ceil(minQuote.addForFree) : 0) : cart.freeDeliveryAbove - cart.subtotal;
   const savings = cart.groups.reduce(
     (sum, g) => sum + g.items.reduce((s, i) => s + Math.max(0, i.mrp - i.price) * i.quantity, 0),
@@ -230,10 +228,8 @@ export function CartScreen({ active }: TabScreenProps) {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void refresh()} colors={[colors.brand]} />}
       >
-        {/* The delivery promise is what a customer checks before paying, so it
-            leads the page, centred and large rather than tucked in a subtitle.
-            It follows the customer's distance, the same as the website and
-            checkout: near = minutes, 15-30 km = next day, beyond = a few days. */}
+        {/* delivery promise leads the page, follows distance like the website:
+            near = minutes, 15-30 km = next day, beyond = a few days */}
         <View style={styles.eta}>
           <Ionicons name={etaDays > 0 ? 'calendar-outline' : 'flash'} size={ms(17)} color={colors.brand} />
           <Txt variant="h3" tone="brand" numberOfLines={1}>
@@ -280,7 +276,7 @@ export function CartScreen({ active }: TabScreenProps) {
             style={styles.topBanner}
           />
         ) : !minQuote ? null : minQuote.deliveryFee > 0 && minQuote.addForFree <= 0 ? (
-          // Long distance (past the last row): the per-product delivery charge always applies - never "free".
+          // past the last row the per-product charge always applies, never "free"
           <Banner tone="info" message={`इस दूरी पर डिलीवरी चार्ज ${currency(minQuote.deliveryFee)} लगेगा।\nDelivery charge for this distance: ${currency(minQuote.deliveryFee)}.`} style={styles.topBanner} />
         ) : awayFromFree > 0 ? (
           <Banner tone="info" message={`फ्री डिलीवरी के लिए ${currency(awayFromFree)} का सामान और जोड़ें।\nAdd ${currency(awayFromFree)} more to get free delivery.`} style={styles.topBanner} />
@@ -288,8 +284,7 @@ export function CartScreen({ active }: TabScreenProps) {
           <Banner tone="success" message={'आपके ऑर्डर पर डिलीवरी फ्री है।\nYour order gets free delivery.'} style={styles.topBanner} />
         )}
 
-        {/* One basket: whichever warehouse fills an item stays behind the scenes, and the
-            minimum order above is for the whole cart. */}
+        {/* one list, warehouses stay hidden; the minimum is for the whole cart */}
         <CartItems
           groups={cart.groups}
           onOpenProduct={(item) => navigation.navigate('ProductDetail', { id: item.productId, name: item.name })}
@@ -383,8 +378,7 @@ export function CartScreen({ active }: TabScreenProps) {
       </ScrollView>
 
       {/* ------------------------------------------------ checkout bar -- */}
-      {/* A plain View: the tab bar below already keeps clear of the phone's bottom edge, so a
-          safe-area inset here only left an empty strip under the button. */}
+      {/* plain View: the tab bar already handles the bottom inset */}
       <View style={styles.bar}>
         <View style={styles.barInner}>
           <View style={styles.barPrice}>
@@ -605,7 +599,7 @@ const styles = themed(({ c, elevation }) => ({
     borderTopColor: c.border,
   },
 
-  // PDF8: the timer message over the points products - calm brand colours, never red.
+  // timer message over the points products, calm colours, not red
   autoMsg: { marginBottom: space.sm, padding: space.sm, borderRadius: radius.sm, borderWidth: 1, borderColor: c.brandBorder, backgroundColor: c.brandSurface },
   autoTimer: { flexDirection: 'row', alignItems: 'center', gap: ms(6), marginBottom: space.xs },
   billWarn: { flexDirection: 'row', alignItems: 'center', gap: ms(6), marginTop: space.sm, padding: space.sm, borderRadius: radius.sm, borderWidth: 1, borderColor: c.danger, backgroundColor: c.dangerSurface },

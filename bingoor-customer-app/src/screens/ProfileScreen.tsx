@@ -201,7 +201,7 @@ export function ProfileScreen({ active }: TabScreenProps) {
   );
 }
 
-/** Social pages the super admin set up. Only the ones that were filled in show; each opens in the phone's browser or the app. */
+/** Social links set by the admin; only filled ones show. */
 const SOCIAL_ICONS: Record<string, { label: string; icon: string }> = {
   facebook: { label: 'Facebook', icon: 'logo-facebook' },
   instagram: { label: 'Instagram', icon: 'logo-instagram' },
@@ -247,11 +247,7 @@ function FollowUs() {
   );
 }
 
-/**
- * Light, dark, or whatever the phone is set to. It lives here, in Account,
- * because that is where people look for it - not as a moon icon on the
- * shopfront competing with the search bar.
- */
+/** Theme picker: light, dark or system. */
 function AppearancePicker() {
   const { preference, setPreference } = useTheme();
   const options: { key: ThemePreference; label: string; icon: string }[] = [

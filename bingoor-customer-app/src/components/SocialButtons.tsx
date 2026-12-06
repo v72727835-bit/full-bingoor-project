@@ -11,9 +11,8 @@ import { googleAccessToken } from '../utils/social';
 type Provider = 'google' | 'facebook' | 'instagram';
 
 /**
- * "Continue with Google / Facebook / Instagram" - one place for the sign-in and
- * the create-account screens. A provider the admin has not set up yet says so
- * instead of failing silently.
+ * Google/Facebook/Instagram buttons for sign-in and sign-up. Providers not set
+ * up by the admin say so instead of failing silently.
  */
 export function SocialButtons({ onError, onBusy }: { onError: (message: string | null) => void; onBusy?: (busy: boolean) => void }) {
   const { signInSocial, signInCode } = useAuth();

@@ -8,14 +8,8 @@ import { Txt } from '../ui/Text';
 import { TextField } from '../ui/TextField';
 import { CoinRain } from './CoinRain';
 
-/**
- * Account: a small "Referral Code" box with a Save button. Saving a friend's code pays the welcome coins and
- * gold coins rain over the whole account screen with "Congratulation you generated 50 coins".
- */
-/**
- * Also the coin rain for everything earned while the customer was elsewhere (a friend used their code, they
- * shopped...): each time Account opens (`active`), new coins rain down once, then are marked seen.
- */
+/** Account page referral code box. Saving a friend's code pays the welcome coins and triggers the coin rain. */
+/** Also rains coins earned since the last visit, once each time Account opens (`active`), then marks them seen. */
 export function ReferralBox({ active = true }: { active?: boolean }) {
   const [code, setCode] = useState('');
   const [used, setUsed] = useState(false);

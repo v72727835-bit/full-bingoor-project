@@ -6,10 +6,7 @@ import { colors, ms, radius, space, themed } from '../theme';
 import { Button } from '../ui/Button';
 import { Txt } from '../ui/Text';
 
-/**
- * Shown once, right after sign-up: the mobile number and password the customer
- * just made, with a Copy button, so they are not lost the moment the form closes.
- */
+/** Shown once after sign-up: mobile number and password with a Copy button. */
 export function WelcomeCredentials() {
   const { welcome, dismissWelcome } = useAuth();
   const [copied, setCopied] = useState(false);

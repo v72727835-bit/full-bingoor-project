@@ -7,8 +7,7 @@ interface TabsApi {
 }
 
 const TabsContext = createContext<TabsApi | undefined>(undefined);
-// goToTab never changes, so screens that only switch tabs read it from its own
-// context and do not re-render on every tab switch (Home is the heaviest screen).
+// goToTab is stable; separate context so tab-switch-only screens don't re-render
 const GoToTabContext = createContext<((name: TabName) => void) | undefined>(undefined);
 
 export interface TabScreenProps {
@@ -17,12 +16,9 @@ export interface TabScreenProps {
 }
 
 /**
- * Owns which tab is showing.
- *
- * It sits ABOVE the stack navigator, not inside the tab host, because pushed
- * screens like Checkout and Order placed also need to send the user to a tab
- * ("Continue shopping" -> Home). Keeping it inside MainTabs would make
- * useTabs() throw on every screen pushed on top of it.
+ * Current tab. Lives above the stack navigator because pushed screens
+ * (Checkout, Order placed) also switch tabs ("Continue shopping" -> Home);
+ * inside MainTabs useTabs() would throw there.
  */
 export function TabsProvider({ children }: { children: React.ReactNode }) {
   const [active, setActive] = useState<TabName>('home');

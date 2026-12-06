@@ -25,9 +25,8 @@ const TABS: { key: Tab; label: string; icon: React.ComponentProps<typeof Ionicon
 ];
 
 /**
- * The rider's home: a brand bar that clears the status bar, the active screen,
- * and a bottom tab bar. Orders / Earnings / Wallet / Profile each run on their
- * own so moving between them never loses what the rider was doing.
+ * Rider home: brand bar, active screen, bottom tabs. Each tab keeps its own
+ * state across switches.
  */
 export default function RiderHome() {
   const insets = useSafeAreaInsets();
@@ -49,7 +48,7 @@ export default function RiderHome() {
 
   return (
     <View style={styles.root}>
-      {/* Brand bar — padded below the status bar so nothing is cut off. */}
+      {/* brand bar, padded below the status bar */}
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <View style={styles.brandRow}>
           <Image source={LOGO} style={styles.logo} />

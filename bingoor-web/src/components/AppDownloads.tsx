@@ -8,12 +8,12 @@ import s from './AppDownloads.module.css';
 
 /** Where the server publishes the latest APKs (deploy/docker-deploy.sh). */
 const DOWNLOADS = `${API_URL.replace(/\/api\/v\d+\/?$/, '')}/downloads`;
-/** Changes with every website build, so a phone that once got an error for a link asks again. */
+/** Changes every build so phones re-request links that errored before. */
 const V = process.env.NEXT_PUBLIC_BUILD_ID ? `?v=${process.env.NEXT_PUBLIC_BUILD_ID}` : '';
 
 /**
- * The two Bingoor Android apps (shopping and rider), just above the footer. The warehouse app is not offered here. Each link is the
- * latest APK on our server; a link the admin saved under app links wins.
+ * Shopping + rider Android apps, above the footer (no warehouse app).
+ * Links go to the latest APK on our server unless the admin saved one.
  */
 export function AppDownloads() {
   const saved = useSettings()?.appLinks ?? {};

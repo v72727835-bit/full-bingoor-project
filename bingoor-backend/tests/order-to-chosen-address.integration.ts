@@ -14,10 +14,8 @@ import { Settings } from '../src/models/Settings';
 import { signAccessToken } from '../src/utils/jwt';
 
 /*
- * Ordering for another location: the customer has a home address (default) and a
- * second address they set in the header. The order must go to the address they
- * chose, carrying that address's pin - which is what the rider navigates to -
- * not the default home.
+ * Customer has a default home address and picks a second one in the header.
+ * The order must use the chosen address and its pin (what the rider navigates to).
  */
 test('an order goes to the chosen address, not the default, and carries its pin for the rider', { timeout: 900000 }, async () => {
   const db = await MongoMemoryServer.create({ binary: { version: '8.2.6' }, instance: { launchTimeout: 60000 } });

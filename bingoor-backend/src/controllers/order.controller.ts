@@ -21,7 +21,7 @@ import { created, ok, pageMeta } from '../utils/response';
 
 const ACTIVE_STATUSES = ['placed', 'accepted', 'preparing', 'ready_for_pickup', 'out_for_delivery'];
 
-/** True when an error means the MongoDB deployment does not support transactions (standalone). */
+/** Standalone MongoDB, no transaction support. */
 function transactionsUnsupported(err: unknown): boolean {
   const e = err as { code?: number; codeName?: string; message?: string };
   const msg = e?.message ?? '';
@@ -35,11 +35,11 @@ function transactionsUnsupported(err: unknown): boolean {
 function newOrderNumber(): string {
   const d = new Date();
   const ymd = `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-  // Order number = invoice number: starts with BIN (client's request), no '#' anywhere it is shown.
+  // order no. doubles as invoice no.: BIN prefix, never a '#'
   return `BIN${ymd}${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 }
 
-/** What the customer sees. The delivery OTP is shown only while the order is still on its way. */
+/** Customer view. OTP only while the order is still on its way. */
 function presentOrder<T extends { status: string; deliveryOtp?: string }>(order: T) {
   // The weight is for the admin / warehouse only: never sent to the customer.
   const { deliveryOtp, totalWeightGrams: _w, ...rest } = order as T & { totalWeightGrams?: number };
@@ -57,7 +57,7 @@ async function restoreStock(items: { product: Types.ObjectId | string; quantity:
   );
 }
 
-/** Road km (as a rider drives it) from the warehouse to the delivery pin, or null when either is unknown. */
+/** Road km warehouse -> delivery pin, null if either is unknown. */
 async function distanceTo(
   shop: { location?: { coordinates?: number[] } },
   to?: { lat: number; lng: number },
@@ -72,9 +72,8 @@ async function distanceTo(
 type PlaceBody = { addressId: string; paymentMethod: 'cod' | 'online'; payOption?: 'upi' | 'debit' | 'netbanking' | 'credit' | 'rupay'; tip?: number; note?: string; slot?: Slot };
 
 /**
- * Validates the cart and, unless this is only a quote, reserves stock and creates
- * the orders. `quote` stops after validation and returns what the customer owes,
- * so an online payment can be started for the right amount.
+ * Validate the cart and, unless quoting, reserve stock and create the orders.
+ * Quote mode returns the amount owed so online payment can start.
  */
 async function runPlaceOrder(
   userId: string,
@@ -87,21 +86,20 @@ async function runPlaceOrder(
   const user = await User.findById(userId).select('addresses');
   const address = user?.addresses.id(addressId);
   if (!address) throw new ApiError(404, 'Delivery address not found');
-  // A map pin is optional: a typed address with a PIN is enough to order. When
-  // the pin is missing the distance is unknown and the base delivery band applies.
+  // pin is optional; without it distance is unknown and the base band applies
   if (paymentMethod === 'online' && !(await razorpayEnabled())) {
     throw new ApiError(400, 'Online payment is not switched on yet. Please choose Cash on Delivery for now.');
   }
 
-  // The order goes to the warehouse the customer was shown (their nearest serving one) - and so to its rider.
+  // order goes to the warehouse the customer was shown, and so to its rider
   if (!opts.paid) await keepCartOnServingWarehouse(userId, address.location);
   const groups = await resolveCart(userId);
   if (groups.length === 0) throw new ApiError(400, 'Your cart is empty');
-  // The customer's nearest warehouse: the rider is always sent there, whichever warehouse the stock came from.
+  // rider always comes from the nearest warehouse, wherever the stock is
   const loc = address.location as { lat?: number; lng?: number } | undefined;
   const nearestShop = typeof loc?.lat === 'number' && typeof loc?.lng === 'number' ? (await servingShopIds(loc.lat, loc.lng))?.[0] : undefined;
   const { settings } = await loadSettings();
-  // Point 8: cash on delivery is switched off after the admin's daily cut-off (e.g. 7 PM IST).
+  // COD off after the daily cut-off (e.g. 7 PM IST)
   if (paymentMethod === 'cod') {
     const codCut = codTimeBlocked(settings);
     if (codCut.blocked) throw new ApiError(400, codCut.message);
@@ -131,25 +129,20 @@ async function runPlaceOrder(
     }
     legs.push({ subtotal, distanceKm: (await distanceTo(g.shop, address.location))?.km ?? null, farCharge: farChargeOf(g) });
   }
-  // One basket, one set of rules (the same quoteCart as /cart/quote): the minimum
-  // order and the fees go by the whole cart, not by each warehouse filling it.
+  // same quoteCart as /cart/quote: min order and fees go by the whole cart
   const cartQuote = quoteCart(settings, { groups: legs, slot });
-  // Hidden cart-points rule, in the client's order: the shopping amount comes first. Only once the basket has
-  // reached the minimum for this distance (Rs 199, 999...) must it also reach the points for it. A nearest-row
-  // order that stays under the minimum and pays the delivery fee is not asked for points.
+  // Cart points: amount first. Only once the basket reaches this distance's
+  // minimum does it also need the points. Under the minimum (paying delivery) = no points needed.
   const needPoints = pointsTarget(settings, await basketKm(groups, address.location));
   if (cartQuote.subtotal >= cartQuote.minOrder && needPoints > 0 && cartPointsTotal(groups) < needPoints) {
     throw new ApiError(409, 'Please add 1 product from the list below your cart to continue.', [{ reason: 'points_short' }]);
   }
   if (!cartQuote.meetsMinOrder) problems.push({ reason: `min_order_${cartQuote.minOrder}` });
-  // Beyond the last distance band COD is refused (too far to send a rider out
-  // with cash). The /cart/quote already reports this; enforce it at checkout
-  // too so a client can't place a COD order the quote said was unavailable.
-  // `cod_long_distance` is the reason the web and the customer app already
-  // translate into "far from your address - choose Pay online".
+  // No COD past the last distance band. The quote already says so, but enforce
+  // it here too. Clients translate `cod_long_distance` into "choose Pay online".
   if (paymentMethod === 'cod' && !cartQuote.codAllowed) problems.push({ reason: 'cod_long_distance' });
   const owed = cartQuote.total;
-  // #36: the chosen way to pay can carry a charge (a percent of the whole bill).
+  // payment method surcharge, % of the whole bill
   const payOpt = paymentOptions(settings).find((o) => o.key === payOption);
   if (payOpt && !payOpt.enabled) problems.push({ reason: `pay_option_off_${payOption}` });
   const feePct = paymentFeePct(payOpt, owed);
@@ -162,7 +155,7 @@ async function runPlaceOrder(
   const reservations = groups.flatMap((g) =>
     g.lines.map((l) => ({ product: l.product._id, quantity: l.quantity, name: l.product.name })),
   );
-  // Road km from each warehouse to the delivery pin (already measured above, so this is remembered).
+  // road km per warehouse (measured above, cached)
   const roadKmByGroup = await Promise.all(groups.map((g) => distanceTo(g.shop, address.location)));
   const orderDocs = groups.map((g, idx) => {
     const items = g.lines.map((l) => ({
@@ -192,9 +185,7 @@ async function runPlaceOrder(
     const payFee = round2(((subtotal + deliveryFee + quote.handlingFee) * feePct) / 100);
     // The tip rides on the first order of the checkout only.
     const orderTip = idx === 0 ? tip : 0;
-    // 6-day aisles: the whole order takes the slow promise only when EVERY item
-    // in it is from a 6-day aisle. Mixed with other aisles, the customer's
-    // location decides the time (quote.days).
+    // 6-day promise only when every item is from a 6-day aisle; otherwise quote.days
     const days = orderDeliveryDays(quote.days, g.lines.map((l) => productRules(l.product.category).deliveryDays ?? 0));
     return {
       orderNumber: newOrderNumber(),
@@ -203,7 +194,7 @@ async function runPlaceOrder(
       shop: g.shop._id,
       pickupShop: nearestShop ?? g.shop._id,
       ...(days ? { deliveryDays: days } : {}),
-      // The delivery time the customer was shown for this distance, kept on the order for every later screen.
+      // ETA text the customer saw, kept for later screens
       deliveryText: days === cartQuote.days ? cartQuote.deliveryText : deliveryTextFor(settings, days),
       slot,
       handlingFee: quote.handlingFee,
@@ -243,12 +234,9 @@ async function runPlaceOrder(
   });
 
   /**
-   * ISSUE-06: reserve stock, create the orders and clear the cart as one unit.
-   * On a replica set (e.g. Atlas) this runs inside a real ACID transaction, so a
-   * crash or error mid-way leaves nothing half-done. On a standalone MongoDB
-   * (which does not support transactions) we fall back to the previous approach:
-   * atomic per-product decrements with an explicit compensation that restores
-   * stock and deletes any created orders if a later step fails.
+   * Reserve stock, create orders, clear the cart as one unit.
+   * Replica set: real transaction. Standalone mongo: per-product atomic
+   * decrements and manual rollback (restore stock, delete orders) on failure.
    */
   const place = async (session?: ClientSession) => {
     const reserved: { product: Types.ObjectId; quantity: number }[] = [];
@@ -271,8 +259,7 @@ async function runPlaceOrder(
       await Cart.updateOne({ user: userId }, { $set: { items: [] } }, session ? { session } : {});
       return created;
     } catch (err) {
-      // Inside a transaction the abort rolls everything back, so only the
-      // standalone (no-session) path needs manual compensation.
+      // abort rolls back the transaction; only the standalone path needs compensation
       if (!session) {
         if (created.length) await Order.deleteMany({ _id: { $in: created.map((o) => o._id) } });
         if (reserved.length) await restoreStock(reserved);
@@ -295,11 +282,10 @@ async function runPlaceOrder(
     await session.endSession();
   }
   const placed = orders!;
-  // Shopping coins: 50 the moment the order is placed (one award per checkout; taken back if it is all cancelled).
+  // 50 shopping coins per checkout, taken back if everything gets cancelled
   if (placed.length) await awardOrderCoins(placed[0]._id).catch(() => undefined);
 
-  // Point 31: confirm the order on WhatsApp (no-op until the server has the
-  // WhatsApp credentials). Never blocks or fails checkout.
+  // WhatsApp confirmation (no-op without credentials). Never blocks checkout.
   if (placed.length) {
     const first = placed[0];
     const itemCount = placed.reduce((n, o) => n + (o.items?.length ?? 0), 0);
@@ -334,7 +320,7 @@ export const placeOrder = asyncHandler(async (req, res) => {
       amount: grandTotal,
       payload: { addressId: body.addressId, note: body.note, slot: body.slot ?? 'instant', payOption: body.payOption ?? 'upi', tip: body.tip ?? 0 },
     });
-    // The client opens Razorpay showing only the method the customer picked (its charge is already in the amount).
+    // client opens Razorpay with just the picked method; its charge is already in the amount
     return created(res, { requiresPayment: true, razorpayOrderId: rzp.id, amount: rzp.amount, currency: rzp.currency, keyId: (await razorpayKeys())!.keyId, payOption: body.payOption ?? 'upi' });
   }
 
@@ -372,26 +358,21 @@ export const confirmOnlinePayment = asyncHandler(async (req, res) => {
 });
 
 /**
- * Server-to-server fallback for online payments (ISSUE-02).
+ * Razorpay webhook, fallback for online payments.
  *
- * The client-driven flow (`/orders/online/confirm`) only completes if the app
- * is alive after payment. If the phone dies, the app crashes or the network
- * drops right after the customer pays, Razorpay still charged them but no order
- * would ever be created. Razorpay also calls this webhook, so the order is
- * placed (or the payment refunded) regardless of the client.
+ * /orders/online/confirm only works if the app is still alive after paying.
+ * If the phone dies or the network drops, the customer is charged with no
+ * order, so this places the order (or refunds) regardless of the client.
  *
- * Verification uses HMAC-SHA256 over the RAW request body (captured in app.ts)
- * compared with crypto.timingSafeEqual. Claiming the PaymentIntent atomically
- * (status: 'created' -> 'paid') makes this idempotent and safe against a race
- * with `/orders/online/confirm`: whichever arrives first creates the order, the
- * other is a no-op.
+ * HMAC-SHA256 over the raw body (see app.ts), compared with timingSafeEqual.
+ * The PaymentIntent is claimed atomically ('created' -> 'paid'), so whichever
+ * of this and /confirm arrives first wins and the other is a no-op.
  */
 export const razorpayWebhook = asyncHandler(async (req, res) => {
   const secret = await razorpayWebhookSecret();
   const signature = req.headers['x-razorpay-signature'];
   const raw = (req as typeof req & { rawBody?: Buffer }).rawBody;
-  // Nothing to verify against (webhook secret not configured) or no raw body:
-  // acknowledge so Razorpay stops retrying, but do not act on an unverified call.
+  // no secret configured or no raw body: ack so Razorpay stops retrying, but don't act on it
   if (!secret || typeof signature !== 'string' || !raw) return res.status(200).json({ received: true });
 
   const expected = crypto.createHmac('sha256', secret).update(raw).digest('hex');
@@ -410,8 +391,7 @@ export const razorpayWebhook = asyncHandler(async (req, res) => {
   const paymentId = payment?.id;
 
   if ((body.event === 'payment.captured' || body.event === 'order.paid') && razorpayOrderId) {
-    // Claim once: if the client's confirm already placed the order, status is no
-    // longer 'created' and this returns null (no duplicate order).
+    // null if /confirm already placed the order
     const intent = await PaymentIntent.findOneAndUpdate(
       { razorpayOrderId, status: 'created' },
       { $set: { status: 'paid', ...(paymentId ? { paymentId } : {}) } },
@@ -425,7 +405,7 @@ export const razorpayWebhook = asyncHandler(async (req, res) => {
           { paid: { ref: paymentId ?? intent.razorpayOrderId } },
         );
       } catch {
-        // Paid but the order could not be created (e.g. stock changed): refund.
+        // paid but couldn't create the order (stock changed etc.), refund
         if (paymentId) await refundRazorpayPayment(paymentId, intent.amount).catch(() => undefined);
         await PaymentIntent.updateOne({ _id: intent._id }, { $set: { status: 'refunded' } });
       }
@@ -478,7 +458,7 @@ export const getOrder = asyncHandler(async (req, res) => {
   ok(res, presentOrder(riderVisible ? { ...order, riderLocation: tracking } : { ...order, rider: undefined, riderLocation: undefined }));
 });
 
-/** The customer's live km to the door: the road from where the rider is now. Null until the rider shares a position. */
+/** Live road km from the rider to the door. Null until the rider shares a position. */
 export const riderDistance = asyncHandler(async (req, res) => {
   const order = await Order.findOne({ _id: req.params.id, user: req.user!.id, status: 'out_for_delivery' }).select('riderLocation address').lean();
   if (!order) throw new ApiError(404, 'Order not found');
@@ -518,9 +498,8 @@ export const cancelOrder = asyncHandler(async (req, res) => {
   // A fully cancelled checkout gives its shopping coins back.
   await revokeCheckoutCoins(order._id).catch(() => undefined);
 
-  // ISSUE-01: a paid online order must get its money back, not just be flagged
-  // refund_pending. Try the refund now; if it fails, leave it refund_pending so
-  // an admin can retry via POST /admin/orders/:id/refund.
+  // Paid online orders get refunded right away. If that fails it stays
+  // refund_pending and an admin can retry via POST /admin/orders/:id/refund.
   if (existing.paymentStatus === 'paid' && order.paymentMethod === 'online' && order.paymentRef) {
     try {
       await refundRazorpayPayment(order.paymentRef, order.total);

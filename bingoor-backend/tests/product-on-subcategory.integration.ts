@@ -10,10 +10,7 @@ import { Category } from '../src/models/Category';
 import { Product } from '../src/models/Product';
 import { signAccessToken } from '../src/utils/jwt';
 
-/*
- * A sub category can have no child (e.g. Grocery & Kitchen > Dry Fruits with nothing
- * under it). A product must still be addable there - on the sub category itself.
- */
+/* Sub category with no children (e.g. Dry Fruits) must still accept products directly. */
 test('a product can be added on a sub category that has no child', { timeout: 900000 }, async () => {
   const db = await MongoMemoryServer.create({ binary: { version: '8.2.6' }, instance: { launchTimeout: 60000 } });
   await mongoose.connect(db.getUri());

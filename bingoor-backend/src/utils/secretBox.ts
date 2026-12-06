@@ -2,16 +2,12 @@ import crypto from 'crypto';
 import { env } from '../config/env';
 
 /**
- * Keys saved from the admin panel are stored encrypted, so a database copy alone
- * does not reveal them.
+ * Encrypt admin-saved keys so a db dump alone doesn't leak them.
  *
- * The encryption key is derived from a dedicated `ENCRYPTION_SECRET` so that
- * rotating the JWT refresh secret never makes stored payment/login keys
- * undecryptable. When `ENCRYPTION_SECRET` is not set, we fall back to the legacy
- * key (derived from `JWT_REFRESH_SECRET`) so existing deployments keep working
- * with no config change. `open()` tries the current key first and then the
- * legacy key, so secrets sealed before this change still decrypt even after
- * `ENCRYPTION_SECRET` is introduced — no separate migration step is required.
+ * Key comes from ENCRYPTION_SECRET so rotating the JWT refresh secret doesn't
+ * lock us out. Without it we use the legacy key (from JWT_REFRESH_SECRET).
+ * open() tries the current key then the legacy one, so old secrets still
+ * decrypt after ENCRYPTION_SECRET is added. No migration needed.
  */
 const legacyKey = () => crypto.createHash('sha256').update(`integrations:${env.JWT_REFRESH_SECRET}`).digest();
 const currentKey = () =>
@@ -28,8 +24,7 @@ export function seal(plain: string): string {
 
 export function open(sealed: string): string {
   const [iv, tag, data] = sealed.split('.').map((p) => Buffer.from(p, 'base64'));
-  // Build the full list of keys to try: the current key, plus the legacy key
-  // when it differs (so secrets sealed with the old derivation still open).
+  // current key, plus the legacy one if different
   const keys = [currentKey()];
   if (env.ENCRYPTION_SECRET) keys.push(legacyKey());
   let lastErr: unknown;

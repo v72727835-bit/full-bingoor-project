@@ -15,13 +15,7 @@ import { SectionHeader } from '../ui/Surface';
 import { Txt } from '../ui/Text';
 import { useGrid } from '../utils/layout';
 
-/**
- * The festival tab - Rakhi, Diwali, whatever the admin has running.
- *
- * Everything on it comes from Store Settings: the name on the tab, the cover
- * art, and which aisles make up the rows. A new festival is a few minutes in
- * the admin panel rather than a release.
- */
+/** Festival tab (Rakhi, Diwali...). Name, cover art and rows come from Store Settings. */
 export function FestivalScreen({ active }: TabScreenProps) {
   const nav = useNavigation<AppNav>();
   const { c } = useTheme();
@@ -30,8 +24,7 @@ export function FestivalScreen({ active }: TabScreenProps) {
   // Three cards across, the same size as on Home.
   const railWidth = Math.floor((width - gutter * 2 - space.sm * 2) / 3);
   const area = useDeliveryPointKey();
-  // Load on the first visit, then keep the data: skipping while hidden threw it away, so
-  // every return to the tab showed the loading skeleton again.
+  // load on first visit and keep it; skipping while hidden dropped the data
   const [started, setStarted] = useState(active);
   useEffect(() => {
     if (active) setStarted(true);

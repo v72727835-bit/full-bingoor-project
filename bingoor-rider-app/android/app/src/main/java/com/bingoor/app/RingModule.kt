@@ -19,12 +19,11 @@ import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
 
 /**
- * The loud booking / order bell.
+ * Loud order bell.
  *
- * - [ensureChannel] creates the "ring" notification channel: our long bell sound
- *   on the ALARM stream, so it plays loud even when the phone is on silent, the
- *   screen is off or the app is closed. The server sends every ring push on it.
- * - start()/stop() loop the same bell while the app is open and a ring is showing.
+ * - [ensureChannel] creates the "ring" channel: long bell on the ALARM stream so it's
+ *   loud on silent, screen off or app closed. Ring pushes from the server use it.
+ * - start()/stop() loop the bell while the app is open and a ring is showing.
  */
 class RingModule(private val ctx: ReactApplicationContext) : ReactContextBaseJavaModule(ctx) {
 
@@ -56,7 +55,7 @@ class RingModule(private val ctx: ReactApplicationContext) : ReactContextBaseJav
     synchronized(lock) { stopLocked(ctx.applicationContext) }
   }
 
-  /** Ask once to be left out of battery saving, so rings still arrive when the app has been closed for a while. */
+  /** Ask once for a battery optimisation exemption so rings arrive after the app's been closed a while. */
   @SuppressLint("BatteryLife")
   @ReactMethod
   fun allowBackgroundRinging() {
@@ -68,8 +67,8 @@ class RingModule(private val ctx: ReactApplicationContext) : ReactContextBaseJav
     if (prefs.getBoolean("asked_battery", false)) return
     prefs.edit().putBoolean("asked_battery", true).apply()
     try {
-      // The battery-saving list (no special permission: a sideloaded APK asking for that one is blocked
-      // as "harmful" by Redmi / MIUI and Play Protect on many phones). The rider picks Bingoor Rider there.
+      // open the battery optimisation list; the direct-request permission gets sideloaded APKs
+      // flagged as harmful by MIUI / Play Protect. Rider picks Bingoor Rider there.
       val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
       intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
       app.startActivity(intent)
@@ -84,7 +83,7 @@ class RingModule(private val ctx: ReactApplicationContext) : ReactContextBaseJav
   }
 
   companion object {
-    /** Bump the id if the sound or importance changes: Android never updates an existing channel. */
+    /** Bump the id when sound/importance changes; Android never updates an existing channel. */
     const val CHANNEL_ID = "bingoor_ring_v1"
     private val lock = Any()
     private var player: MediaPlayer? = null

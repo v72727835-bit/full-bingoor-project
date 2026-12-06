@@ -1,11 +1,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { localStore } from '../storage/tokens';
 
-/**
- * English or Hindi names for groups, categories and products, like the
- * website's language menu. The admin types both names; a missing Hindi name
- * falls back to English.
- */
+/** English or Hindi names for groups/categories/products. Missing Hindi falls back to English. */
 export type Lang = 'en' | 'hi';
 
 let lang: Lang = 'en';

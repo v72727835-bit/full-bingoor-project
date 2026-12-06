@@ -11,7 +11,7 @@ import { useCart } from '../../../context/CartContext';
 import { getErrorMessage } from '../../../lib/client';
 import { Product } from '../../../lib/types';
 
-/** #35: "See all products" from the cart - every product picked for the cart rows, mixed, in sort-code order. */
+/** "See all products" from the cart: every cart-row product, mixed, by sort code. */
 export default function CartMorePage() {
   const [items, setItems] = useState<Product[] | null>(null);
   const [error, setError] = useState('');

@@ -34,7 +34,7 @@ export function videoSource(url?: string): VideoSource | null {
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
-/** One small HTML page plays both uploaded files and YouTube/Vimeo links inside the WebView. */
+/** Small HTML page that plays uploads and YouTube/Vimeo inside the WebView. */
 function playerHtml(v: VideoSource) {
   const media =
     v.kind === 'file'

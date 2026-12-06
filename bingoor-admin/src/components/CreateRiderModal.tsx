@@ -5,7 +5,7 @@ import { RiderRow, Shop } from '../types';
 import { Button, ErrorBanner, Field, Modal } from './ui';
 import WarehouseChecks from './WarehouseChecks';
 
-/** Creates a rider login: the rider signs in to the rider app with this phone number and password. */
+/** Create a rider login (phone + password for the rider app). */
 export default function CreateRiderModal({ rider, onClose, onDone }: { rider?: RiderRow; onClose: () => void; onDone: () => void }) {
   const [shops, setShops] = useState<Shop[]>([]);
   const [f, setF] = useState({ name: rider?.name ?? '', phone: rider?.phone ?? '', email: rider?.email ?? '', password: '', isActive: rider?.isActive ?? true, warehouses: rider?.warehouses?.length ? rider.warehouses.map((w) => w._id) : rider?.warehouse ? [typeof rider.warehouse === 'string' ? rider.warehouse : rider.warehouse._id] : [] as string[] });

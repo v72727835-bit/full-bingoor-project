@@ -1,10 +1,6 @@
 import { Schema, model } from 'mongoose';
 
-/**
- * One entry of the public Gallery (photos) or Videos page, managed by the
- * super admin. A photo is an uploaded image; a video is a YouTube / Vimeo link
- * or a direct .mp4 / .webm file link.
- */
+/** Gallery photo or Videos page entry. Video = YouTube/Vimeo link or a direct .mp4/.webm. */
 export interface IMediaItem {
   kind: 'photo' | 'video';
   title: string;

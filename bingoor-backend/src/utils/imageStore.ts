@@ -1,11 +1,8 @@
 import mongoose from 'mongoose';
 
 /**
- * Uploaded images live in MongoDB (GridFS), not on the server's disk.
- *
- * The host's disk is wiped on every deploy and restart, so files written
- * there vanished and left broken images across the app. The database
- * survives deploys, so images stored in it do too.
+ * Uploads are stored in MongoDB (GridFS). The host wipes its disk on every
+ * deploy/restart, which left broken images.
  */
 const bucket = () => {
   const db = mongoose.connection.db;

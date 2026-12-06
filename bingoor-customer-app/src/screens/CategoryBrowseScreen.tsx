@@ -20,12 +20,8 @@ import { productGridPerf, useGrid } from '../utils/layout';
 import { shareLink } from '../utils/share';
 
 /**
- * A category tile's page: child aisles down the left, products on the right.
- *
- * The rail is a list rather than a row of tabs because a category can have a
- * dozen children - tabs would either scroll out of sight or shrink their
- * labels to nothing. A vertical rail shows every option at a readable size and
- * keeps the customer's place while the grid on the right reloads.
+ * Category page: child aisles in a left rail, products on the right.
+ * A vertical rail because a category can have a dozen children.
  */
 const SORTS: { key: ProductSort; label: string }[] = [
   { key: 'popular', label: 'Popular' },
@@ -49,30 +45,29 @@ export function CategoryBrowseScreen() {
   const [brand, setBrand] = useState<string | undefined>();
   const listRef = useRef<FlatList<ProductSummary>>(null);
 
-  /* Two columns of products fit beside the rail even on a small phone. The
-     grid's own padding comes out first so the last column never runs off. */
+  /* two product columns beside the rail even on small phones; subtract the grid
+     padding so the last column doesn't overflow */
   const railWidth = ms(84);
   const gridPad = space.md;
   const columns = Math.max(2, Math.min(3, grid.columns - 1));
   const gridInner = width - railWidth - gridPad * 2;
   const cardWidth = Math.floor((gridInner - space.sm * (columns - 1)) / columns);
 
-  // Both the aisle and its products come from the Redux cache, so switching
-  // back to a child you already opened is instant.
+  // both come from the Redux cache, so going back to a child is instant
   const { data: page, isLoading: loadingPage, isError: pageFailed } = useCategoryQuery({ slug: params.slug, at: useDeliveryPointKey() });
   useEffect(() => {
     if (page) setChildSlug((prev) => prev ?? page.children[0]?.slug);
   }, [page]);
 
-  // Wait for the page so the first request is the first child, not the parent
-  // (fall back to the parent if it has no children or the page failed).
+  // wait so the first request is the first child, not the parent
+  // (falls back to the parent if no children or the page failed)
   const activeSlug = childSlug ?? ((page && !page.children.length) || pageFailed ? params.slug : undefined);
   const area = useDeliveryPointKey();
   // A brand picked in one aisle may not exist in the next one.
   useEffect(() => setBrand(undefined), [activeSlug]);
   const query = { category: activeSlug, limit: 40, sort, inStock: inStockOnly || undefined, brand };
   const products = useProductsQuery({ ...query, at: area }, { skip: !activeSlug });
-  // Every product shows, not only the first 40: the next pages load by themselves as the list nears its end.
+  // infinite scroll, not just the first 40
   const queryKey = JSON.stringify([query, area]);
   const [extra, setExtra] = useState<{ key: string; items: ProductSummary[]; page: number; done: boolean; busy: boolean }>({ key: '', items: [], page: 1, done: false, busy: false });
   const firstPage = products.currentData;
@@ -125,8 +120,7 @@ export function CategoryBrowseScreen() {
             </Txt>
           ) : null}
         </View>
-        {/* Sharing an aisle is how one shopper sends another straight to the
-            shelf they meant. */}
+        {/* share the aisle */}
         <Pressable
           onPress={() =>
             void shareLink(activeChild?.name ?? title, `/categories/${activeChild?.slug ?? params.slug}`)
@@ -194,7 +188,7 @@ export function CategoryBrowseScreen() {
 
           {/* ------------------------------------------------------- grid -- */}
           <View style={styles.gridWrap}>
-            {/* Point: sort and filter inside a child aisle. */}
+            {/* sort and filter inside a child aisle */}
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterBar} contentContainerStyle={styles.filterRow}>
               <Pressable
                 onPress={() => setInStockOnly((v) => !v)}
@@ -305,8 +299,7 @@ const styles = themed(({ c, elevation }) => ({
 
   body: { flex: 1, flexDirection: 'row' },
 
-  /* ScrollView grows by default; in this row that let the rail take half the
-     screen and pushed the second product column off the edge. */
+  /* ScrollView grows by default and the rail took half the screen */
   rail: { flexGrow: 0, flexShrink: 0, backgroundColor: c.surfaceSunken, borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: c.border },
   railItem: { alignItems: 'center', paddingVertical: space.md, paddingHorizontal: ms(4), gap: ms(4) },
   railItemOn: { backgroundColor: c.surface },

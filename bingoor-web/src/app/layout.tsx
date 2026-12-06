@@ -22,12 +22,7 @@ import { INSTALL_BOOT } from '../lib/install';
 import { RateOrderPrompt } from '../components/RateOrderPrompt';
 import { PopupPages } from '../components/PopupPages';
 
-/**
- * Plus Jakarta Sans, served from our own origin rather than Google's. It
- * removes a third-party round trip on first paint, keeps the build working
- * without network access to fonts.googleapis.com, and means no visitor data
- * leaves to a font CDN.
- */
+/** Plus Jakarta Sans, self-hosted (no third-party request, builds offline). */
 const sans = localFont({
   src: './fonts/PlusJakartaSans-Variable.woff2',
   weight: '200 800',
@@ -62,16 +57,11 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 };
 
+/** Apply the saved theme before first paint to avoid a light flash. */
 /**
- * Applies the saved theme before first paint. Without this the page renders
- * light and then flips, which is the most obvious tell of a bolted-on theme.
- */
-/**
- * The site used to save its settings (sign-in, location, theme, language...)
- * under the old brand's key prefix. This copies each one to its "bingoor_"
- * key once, before anything reads them, so nobody is signed out or loses
- * their delivery location after the rename. The old prefix is spelled in
- * two parts so the old name does not appear in the code.
+ * Settings used to be stored under the old brand's key prefix. Copy each to
+ * its "bingoor_" key once before anything reads them, so nobody gets signed
+ * out or loses their location. Old prefix is split so the old name isn't in the code.
  */
 const STORAGE_BOOT = `(function(){try{var o='auto'+'zo_',n='bingoor_';for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(k&&k.indexOf(o)===0){var nk=n+k.slice(o.length);if(localStorage.getItem(nk)===null)localStorage.setItem(nk,localStorage.getItem(k));localStorage.removeItem(k)}}}catch(e){}})()`;
 
@@ -83,7 +73,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: STORAGE_BOOT }} />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
-        {/* Point 6: catch the browser's install offer before the app starts, so every "Add to Home Screen" button can use it. */}
+        {/* grab beforeinstallprompt early so any "Add to Home Screen" button can use it */}
         <script dangerouslySetInnerHTML={{ __html: INSTALL_BOOT }} />
       </head>
       <body>

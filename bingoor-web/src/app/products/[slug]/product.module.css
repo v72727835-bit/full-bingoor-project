@@ -510,7 +510,7 @@
   gap: 2px;
 }
 
-/* #22: the per-variant ADD / stepper sits under the price on each chip. */
+/* the per-variant ADD / stepper sits under the price on each chip. */
 .variantAdd {
   margin-top: 8px;
 }
@@ -543,7 +543,7 @@
 }
 
 
-/* Weight on its own line. Mobile: a compact pill under the rating. Desktop: a labelled line. */
+/* weight line: pill under the rating on mobile, labelled line on desktop */
 .weightRow {
   display: inline-flex;
   align-items: center;
