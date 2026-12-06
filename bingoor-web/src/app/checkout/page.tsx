@@ -83,6 +83,17 @@ function CheckoutInner() {
   // Why the last attempt to place the order failed; shown right above the button, where the customer is looking.
   const [placeError, setPlaceError] = useState('');
   const errorBox = useRef<HTMLDivElement>(null);
+  // Phone screens: the details (address, billing, instructions) and the payment are two pages, like the
+  // client had it - "Continue to payment" opens the payment page, the phone's Back returns to the details.
+  // Desktop keeps one page. The step lives in the URL hash so Back / Forward work.
+  const [step, setStep] = useState<'details' | 'pay'>('details');
+  useEffect(() => {
+    const sync = () => setStep(window.location.hash === '#payment' ? 'pay' : 'details');
+    sync();
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  }, []);
+  useEffect(() => { window.scrollTo({ top: 0 }); }, [step]);
   const [landmark, setLandmark] = useState('');
   const [email, setEmail] = useState('');
   const quote = useQuote(slot, cart?.total, picked || undefined);
@@ -284,6 +295,7 @@ function CheckoutInner() {
         : `Each delivery needs at least ₹${quote.minOrder}. Go back to the cart and add more to the smaller delivery, or remove it.`,
     );
   }
+  const generalCount = blockers.length;
   if (pay === 'cod' && codTooFar) blockers.push(farCodMessage);
   if (pay === 'cod' && codTimeBlocked) blockers.push(codTimeMessage);
   if (incompatiblePayments) blockers.push('This cart contains both COD-only and online-only items. Place separate orders for these items.');
@@ -301,9 +313,14 @@ function CheckoutInner() {
 
       {error ? <Alert tone="bad">{error}</Alert> : null}
 
-      <div className="side-grid">
+      <div className="side-grid" data-step={step}>
         <div className="stack" style={{ gap: 22 }}>
-          <section id="delivery-address" className="card card-pad">
+          {step === 'pay' ? (
+            <button type="button" className={`${s.mOnly} ${s.backStep}`} onClick={() => window.history.back()}>
+              <Icon name="chevron-left" size={16} /> Back to address &amp; details
+            </button>
+          ) : null}
+          <section id="delivery-address" className={`card card-pad ${s.mDetails}`}>
             <div className={s.secHead}>
               <span className={s.step}>1</span>
               <h2 className="h3">Delivery address</h2>
@@ -389,7 +406,7 @@ function CheckoutInner() {
           </section>
 
           {!showForm ? (
-            <section className="card card-pad">
+            <section className={`card card-pad ${s.mDetails}`}>
               <div className={s.secHead}>
                 <span className={s.step}>2</span>
                 <h2 className="h3">Billing details</h2>
@@ -415,7 +432,7 @@ function CheckoutInner() {
             </section>
           ) : null}
 
-          <section className="card card-pad">
+          <section id="payment" className={`card card-pad ${s.mPay}`}>
             <div className={s.secHead}>
               <span className={s.step}>3</span>
               <h2 className="h3">Payment</h2>
@@ -497,7 +514,7 @@ function CheckoutInner() {
 
           </section>
 
-          <section className="card card-pad">
+          <section className={`card card-pad ${s.mDetails}`}>
             <div className={s.secHead}>
               <span className={s.step}>4</span>
               <h2 className="h3">Delivery instructions</h2>
@@ -557,23 +574,33 @@ function CheckoutInner() {
           ) : null}
 
           <div style={{ marginTop: 18 }}>
-            <Button
-              full
-              size="lg"
-              loading={placing}
-              disabled={!picked || blockers.length > 0}
-              onClick={place}
-            >
-              {t('placeOrder')} · ₹{toPay}
-            </Button>
+            {step === 'details' ? (
+              <span className={s.mOnlyBlock}>
+                <Button full size="lg" disabled={!picked || showForm || generalCount > 0} onClick={() => { window.location.hash = 'payment'; }}>
+                  Continue to payment · ₹{toPay}
+                </Button>
+              </span>
+            ) : null}
+            <span className={step === 'details' ? s.deskOnlyBlock : undefined}>
+              <Button
+                full
+                size="lg"
+                loading={placing}
+                disabled={!picked || blockers.length > 0}
+                onClick={place}
+              >
+                {t('placeOrder')} · ₹{toPay}
+              </Button>
+            </span>
           </div>
 
           {blockers.length > 0 ? (
-            <div className={s.blockers} role="alert">
+            // On the phone's details page only what that page can fix; the payment reasons show on the payment page.
+            <div className={`${s.blockers} ${generalCount === 0 && step === 'details' ? s.deskOnlyBlock : ''}`} role="alert">
               <b>Your order cannot be placed yet:</b>
               <ul>
-                {blockers.map((b) => (
-                  <li key={b}>{b}</li>
+                {blockers.map((b, i) => (
+                  <li key={b} className={i >= generalCount && step === 'details' ? s.deskOnlyBlock : undefined}>{b}</li>
                 ))}
               </ul>
             </div>

@@ -37,6 +37,23 @@ export async function resolveCart(userId: string): Promise<ResolvedGroup[]> {
   if (missing.length) {
     await Cart.updateOne({ user: userId }, { $pull: { items: { product: { $in: missing } } } });
   }
+  // A line asking for more than the warehouse has left (9 bottles, 5 in stock) dropped out of the bill as
+  // "insufficient stock": the checkout showed Item total Rs 315 but To pay Rs 41 and "add Rs 299 more".
+  // Carts already saved that way stayed broken. Bring such lines down to what is in stock, and save it.
+  const fixes: { product: Types.ObjectId; quantity: number }[] = [];
+  for (const g of groups) {
+    for (const l of g.lines) {
+      if (l.product.stock > 0 && l.quantity > l.product.stock) {
+        l.quantity = Math.min(l.product.stock, MAX_QTY_PER_ITEM);
+        fixes.push({ product: l.product._id as Types.ObjectId, quantity: l.quantity });
+      }
+    }
+  }
+  if (fixes.length) {
+    await Cart.bulkWrite(fixes.map((f) => ({
+      updateOne: { filter: { user: userId }, update: { $set: { 'items.$[el].quantity': f.quantity } }, arrayFilters: [{ 'el.product': f.product }] },
+    })) as never);
+  }
   return groups;
 }
 

@@ -276,3 +276,26 @@
   font-weight: 800;
   cursor: pointer;
 }
+
+/* Phone: details and payment are two pages (see the step in page.tsx). Desktop shows everything at once. */
+.mOnly, .mOnlyBlock { display: none; }
+.deskOnlyBlock { display: block; }
+@media (max-width: 919px) {
+  .mOnly { display: inline-flex; }
+  .mOnlyBlock { display: block; }
+  .deskOnlyBlock { display: none !important; }
+  [data-step='details'] .mPay { display: none; }
+  [data-step='pay'] .mDetails { display: none; }
+}
+.backStep {
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  border: 0;
+  background: none;
+  padding: 4px 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--brand, #0c831f);
+  cursor: pointer;
+}
