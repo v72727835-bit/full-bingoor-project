@@ -1,10 +1,8 @@
 /**
- * One place that turns backend documents into the shapes the UI uses.
+ * Backend docs -> UI shapes.
  *
- * The API returns Mongo documents (`_id`) and names its product artwork by
- * key ("glass-of-milk") rather than by URL, so every list and detail response
- * is funnelled through here. Components then only ever see `id` and a ready
- * `art` path, which keeps React keys and cart lookups from silently breaking.
+ * API gives Mongo docs (`_id`) and art keys ("glass-of-milk") instead of URLs.
+ * Everything goes through here so components only see `id` and a ready `art` path.
  */
 
 import { artSrc } from './art';
@@ -38,10 +36,7 @@ import {
 
 const idOf = (doc: { _id?: string; id?: string } | null | undefined): string => doc?._id ?? doc?.id ?? '';
 
-/**
- * The catalogue can list the same product twice inside one section, which
- * would hand React two children with the same key. Drop the repeats.
- */
+/** A section can list the same product twice (duplicate React keys), drop repeats. */
 function unique<T extends { id: string }>(items: T[]): T[] {
   const seen = new Set<string>();
   return items.filter((item) => {
@@ -52,9 +47,8 @@ function unique<T extends { id: string }>(items: T[]): T[] {
 }
 
 /**
- * A shop's address is a document ({line1, city, state, pincode}), never a
- * string. Flatten it here — handing that object to JSX renders nothing and
- * throws "Objects are not valid as a React child", taking the page with it.
+ * Shop address is an object ({line1, city, state, pincode}); flatten it here,
+ * rendering the object in JSX throws.
  */
 function addressLine(value: string | RawAddress | undefined): string | undefined {
   if (!value) return undefined;
@@ -139,11 +133,7 @@ export function product(raw: RawProduct): Product {
   };
 }
 
-/**
- * Short labels are cut from longer names ("Dairy, Bread & Eggs" -> "Dairy,"),
- * so a dangling comma or ampersand often comes along. Trim it rather than
- * print it in a nav chip.
- */
+/** Short labels cut from longer names can end in "," or "&" ("Dairy,"), trim it. */
 const tidyShort = (value?: string): string | undefined => {
   const trimmed = value?.trim().replace(/[,&\-–—]+$/, '').trim();
   return trimmed || undefined;
@@ -211,7 +201,7 @@ export function banner(raw: RawBanner): Banner {
   };
 }
 
-/** "4.5" or "4.5★" in the admin's rating label, read as a star rating; anything else is just a label. */
+/** "4.5" / "4.5★" label is read as a star rating; anything else is just text. */
 function labelStars(label?: string): number | undefined {
   const m = /^\s*([0-5](?:\.\d)?)\s*★?\s*$/.exec(label ?? '');
   const n = m ? Number(m[1]) : 0;

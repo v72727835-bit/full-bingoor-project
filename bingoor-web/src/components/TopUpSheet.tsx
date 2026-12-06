@@ -10,11 +10,7 @@ import { ProductCard, ProductCardSkeleton } from './ProductCard';
 import { Alert } from './ui';
 import s from './TopUpSheet.module.css';
 
-/**
- * #35 "See all products": a Blinkit-style half-page sheet that slides up over
- * the cart and lists every top-up (50-point) product in a scrollable grid, so
- * the customer can pick one without leaving the cart.
- */
+/** "See all products": half-page sheet over the cart with every top-up (50-point) product. */
 export function TopUpSheet({ open, onClose, onlyIds }: { open: boolean; onClose: () => void; /** The cart's own suggestions (same warehouse, not in the basket yet). */ onlyIds?: Set<string> }) {
   const [items, setItems] = useState<Product[] | null>(null);
   const [error, setError] = useState('');

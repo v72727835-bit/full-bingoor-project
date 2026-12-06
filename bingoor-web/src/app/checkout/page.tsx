@@ -30,9 +30,8 @@ import { Alert, Badge, Button, EmptyState, Field, Input, PageLoader, Textarea } 
 import s from './checkout.module.css';
 
 /*
- * #36: six ways to pay. Each shows what it costs once it is picked, and the (?)
- * next to it gives the charge as a percent. The charge is added to the bill.
- * The names, notes and percents come from the admin panel.
+ * Payment options. Each shows its cost once picked; the (?) shows the % charge,
+ * which is added to the bill. Names, notes and % come from admin.
  */
 const PAY_ICON: Record<PayKey, IconName> = { upi: 'bolt', cod: 'wallet', debit: 'shield', netbanking: 'store', credit: 'shield', rupay: 'shield' };
 const FALLBACK_OPTIONS: PaymentOption[] = [
@@ -72,7 +71,7 @@ function CheckoutInner() {
   }, [editing]);
   const [opt, setOpt] = useState<PayKey>('cod');
   const [tipFor, setTipFor] = useState<PayKey | null>(null);
-  // #35: the tip picked on the cart page.
+  // the tip picked on the cart page.
   const [tip, setTipAmount] = useState(0);
   useEffect(() => setTipAmount(getTip()), []);
   const pay: 'cod' | 'online' = opt === 'cod' ? 'cod' : 'online';
@@ -80,12 +79,11 @@ function CheckoutInner() {
   const [note, setNote] = useState('');
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState('');
-  // Why the last attempt to place the order failed; shown right above the button, where the customer is looking.
+  // last place-order error, shown right above the button
   const [placeError, setPlaceError] = useState('');
   const errorBox = useRef<HTMLDivElement>(null);
-  // Phone screens: the details (address, billing, instructions) and the payment are two pages, like the
-  // client had it - "Continue to payment" opens the payment page, the phone's Back returns to the details.
-  // Desktop keeps one page. The step lives in the URL hash so Back / Forward work.
+  // Phones: details and payment are two steps ("Continue to payment", Back returns).
+  // Desktop is one page. Step lives in the URL hash so back/forward work.
   const [step, setStep] = useState<'details' | 'pay'>('details');
   useEffect(() => {
     const sync = () => setStep(window.location.hash === '#payment' ? 'pay' : 'details');
@@ -97,12 +95,12 @@ function CheckoutInner() {
   const [landmark, setLandmark] = useState('');
   const [email, setEmail] = useState('');
   const quote = useQuote(slot, cart?.total, picked || undefined);
-  // Reaching checkout with the points still short (e.g. a saved link): the points product is added here, once,
-  // in the quantity that completes them - the same thing pressing Proceed in the cart does.
+  // landed on checkout with points still short (e.g. saved link): add the points
+  // product once, same as Proceed in the cart
   const pointsAdded = useRef(false);
   useEffect(() => {
     const pts = cart?.points;
-    // Only once the shopping amount for this distance is reached (Rs 199...): under it nothing is added.
+    // only once the amount for this distance is reached
     if (!pts?.enabled || pts.met || pointsAdded.current || !quote || quote.subtotal < quote.minOrder) return;
     const id = pts.autoAddId ?? pts.suggestions[0]?.productId;
     if (!id) return;
@@ -112,8 +110,8 @@ function CheckoutInner() {
       .catch(() => undefined);
   }, [cart?.points, addItem, quote]);
 
-  // Admin payment-mode edits must be reflected on entering checkout or
-  // returning to it from another tab, even when the cart total is unchanged.
+  // refetch on entering/returning so admin payment-mode changes show up
+  // even if the total didn't change
   useEffect(() => {
     void refresh();
     const update = () => { void refresh(); };
@@ -122,8 +120,7 @@ function CheckoutInner() {
   }, [refresh]);
   useEffect(() => { setPlaceError(''); }, [pay, picked, cart]);
 
-  // Billing details: the landmark of the chosen address and an optional email,
-  // each filled in from what we already know.
+  // billing: landmark of the chosen address + optional email, prefilled
   useEffect(() => {
     setLandmark(list?.find((a) => a.id === picked)?.landmark ?? '');
   }, [list, picked]);
@@ -131,9 +128,8 @@ function CheckoutInner() {
     setEmail((cur) => cur || (user as { email?: string } | null)?.email || '');
   }, [user]);
 
-  // Point 8 (declared before the effects below: a component that returns early
-  // must not leave this unset when an effect reads it): COD switched off after the admin's daily cut-off (IST). Trust the
-  // server flag and also recompute live so it flips at the cut-off minute.
+  // COD cut-off (IST). Declared before the effects below since the component can
+  // return early. Use the server flag but also recompute so it flips on the minute.
   const codCut = settings?.codCutoff;
   const codTimeBlocked = (() => {
     if (!codCut?.enabled) return false;
@@ -145,7 +141,7 @@ function CheckoutInner() {
   })();
   const codTimeMessage = codCut?.message || 'After 7 PM COD option is not available';
 
-  // Pick the payment method the cart allows: a cash-only item needs COD, an online-only item needs online payment.
+  // cash-only item -> COD, online-only item -> online
   useEffect(() => {
     const items = (cart?.groups ?? []).flatMap((g) => g.items);
     const noCod = items.some((i) => i.codAvailable === false);
@@ -154,10 +150,8 @@ function CheckoutInner() {
     else if (noOnline && !noCod) setPay('cod');
   }, [cart, settings?.onlinePaymentOn, codTimeBlocked]);
 
-  // Blinkit-style: the order goes to where the customer is right now. A saved
-  // address at the current location (within ~150 m) is picked for them; when
-  // none is, the address form opens already filled from the current location
-  // and they only add the flat / house number.
+  // Deliver to where the customer is now: pick a saved address within ~150 m,
+  // otherwise open the form prefilled from the current location.
   const [awayFromSaved, setAwayFromSaved] = useState(false);
   const load = useCallback(async (first = false) => {
     const data = await fetchAddresses();
@@ -214,9 +208,8 @@ function CheckoutInner() {
     .filter((i) => i.onlineAvailable === false)
     .map((i) => i.name);
   const incompatiblePayments = codBlocked.length > 0 && onlineBlocked.length > 0;
-  // #37: past the last distance band the warehouse will not send a rider out
-  // carrying cash, so COD is refused however the cart is made up.
-  // quote.codAllowed is also false when an item's category has no COD - that case has its own message below.
+  // no COD past the last distance band.
+  // quote.codAllowed is also false for no-COD categories; that has its own message below.
   const codTooFar = quote ? quote.codAllowed === false && (quote.longDistance === true || codBlocked.length === 0) : false;
   const farCodMessage = quote?.codMessage || 'For long distance "COD" option is not available';
   const subtotalShort = quote ? !quote.meetsMinOrder : false;
@@ -227,8 +220,7 @@ function CheckoutInner() {
     setPlacing(true);
     try {
       const current = list.find((a) => a.id === picked);
-      // An address saved without a map pin borrows the customer's current location,
-      // so the order is priced and timed for the same distance the cart showed.
+      // address without a pin borrows the current location so the price/ETA match the cart
       const here = current && !current.location ? getDeliveryPoint() : null;
       const patch = {
         ...(current && landmark.trim() !== (current.landmark ?? '') ? { landmark: landmark.trim() || undefined } : {}),
@@ -240,7 +232,7 @@ function CheckoutInner() {
       await settle();
       let result: PlaceResult = await placeOrder(picked, pay, note.trim() || undefined, slot, opt, tip);
       if (result.kind === 'pay') {
-        // The money is taken first; the orders are only created once the server has checked the payment.
+        // take the money first; orders are created after the server verifies it
         const paid = await payWithRazorpay({
           keyId: result.keyId,
           orderId: result.razorpayOrderId,
@@ -279,12 +271,11 @@ function CheckoutInner() {
   const payFee = quote?.paymentFees?.[opt] ?? 0;
   const toPay = Math.round(((quote ? quote.total : cart.total) + payFee + tip) * 100) / 100;
 
-  // Everything that stops the button from working, in plain words, so it is never a silent grey button.
+  // reasons the button is disabled, spelled out
   const pickedAddress = list.find((a) => a.id === picked);
   const blockers: string[] = [];
   if (showForm) blockers.push('Save your delivery address first: fill in the address form and press “Save address”.');
-  // A missing map pin no longer blocks the order — a typed address with a PIN is
-  // enough; the pin only sharpens the delivery distance when the customer shares it.
+  // pin is optional, a typed address with a PIN is enough
   const pinMissing = !!pickedAddress && !pickedAddress.location;
   if (cart.hasIssues) blockers.push('Some items in your cart need attention. Go back to the cart and fix the items marked in red.');
   if (!cart.points.met && quote && quote.subtotal >= quote.minOrder) blockers.push('Add 1 product from the list below your cart to continue.');
@@ -442,7 +433,7 @@ function CheckoutInner() {
               <Icon name="clock" size={13} />
               Delivery time: {etaText}
             </p>
-            {/* Shown whatever option is ticked: checkout switches to online by itself, so tying these to COD hid them. */}
+            {/* shown for any option, checkout can switch to online on its own */}
             {codTooFar ? (
               <div style={{ marginBottom: 14 }}>
                 <Alert tone="bad" icon="wallet">
@@ -595,7 +586,7 @@ function CheckoutInner() {
           </div>
 
           {blockers.length > 0 ? (
-            // On the phone's details page only what that page can fix; the payment reasons show on the payment page.
+            // phone details step: only what this step can fix
             <div className={`${s.blockers} ${generalCount === 0 && step === 'details' ? s.deskOnlyBlock : ''}`} role="alert">
               <b>Your order cannot be placed yet:</b>
               <ul>

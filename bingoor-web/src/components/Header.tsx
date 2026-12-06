@@ -38,9 +38,7 @@ export function Header() {
     return () => window.removeEventListener(POINT_EVENT, sync);
   }, []);
 
-  // Tuck the header away while the page scrolls down (finger or mouse wheel)
-  // and bring it back the moment it scrolls up, so the page gets the full
-  // screen — the grocery-app behaviour.
+  // hide the header on scroll down, show it on scroll up
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
     let last = window.scrollY;
@@ -132,8 +130,7 @@ export function Header() {
             </Link>
             <Link href="/cart" className={s.cart} data-filled={count > 0} aria-label={count > 0 ? `Cart, ${count} item${count > 1 ? 's' : ''}` : 'Cart'}>
               <Icon name="cart" size={18} />
-              {/* Phones only show the icon, so the count rides on it as a badge.
-                  Keyed by count so it pops each time something is added. */}
+              {/* count badge on the icon for phones; keyed by count so it pops on add */}
               {count > 0 ? (
                 <span key={count} className={`num ${s.badge} ${s.cartBadge}`} aria-hidden>
                   {count > 99 ? '99+' : count}

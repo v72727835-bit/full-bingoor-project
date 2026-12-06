@@ -22,14 +22,11 @@ function markSeen(at: string) {
   try {
     localStorage.setItem(SEEN_KEY, at);
   } catch {
-    /* private mode - the badge simply comes back next visit */
+    /* private mode, badge comes back next visit */
   }
 }
 
-/**
- * Announcements the admin broadcasts. Unopened ones show as a red count on
- * the bell; opening the list clears it.
- */
+/** Admin announcements. Unread count on the bell, cleared when opened. */
 export function NoticeBell() {
   const [notices, setNotices] = useState<Notice[]>([]);
   const [open, setOpen] = useState(false);

@@ -146,7 +146,7 @@
   }
 }
 
-/* ------------- point 9: aisle column + filters on the left -------------- */
+/* ------------- aisle column + filters on the left -------------- */
 
 .withAside {
   display: grid;
@@ -170,10 +170,8 @@
     grid-template-columns: 240px minmax(0, 1fr);
     gap: 22px;
   }
-  /* The aisle list shows its full length on every category page (no inner
-     scrolling box), so Atta, Dal, Other flour and every other aisle look the same.
-     It scrolls with the page rather than sticking, because a sticky column taller
-     than the screen would hide its lower aisles. */
+  /* aisle list at full length (no inner scroll). Not sticky, a sticky column
+     taller than the screen hides its lower aisles. */
   .asideCol {
     position: static;
     display: flex;

@@ -28,7 +28,7 @@ import { Product } from '../../lib/types';
 import { Alert, Badge, Button, EmptyState, PageLoader } from '../../components/ui';
 import s from './cart.module.css';
 
-/** Point 15: how long a customer has to pick a top-up product after removing the one added for them. */
+/** Seconds to pick a top-up product after removing the auto-added one. */
 
 function CartInner() {
   const { cart, loading, guest, updateItem, removeItem, clear, addItem, settle } = useCart();
@@ -40,30 +40,29 @@ function CartInner() {
   const accountQuote = useQuote(slot, cart?.total, undefined, settle);
   // A visitor's basket carries its own quote (priced for their chosen location).
   const pricedQuote = guest ? (cart?.quote ?? null) : accountQuote;
-  // A quote for a different basket than the one on screen (priced before the last + / -) is never shown.
+  // ignore a quote for a stale basket (priced before the last +/-)
   const quote = pricedQuote && cart && Math.abs(pricedQuote.subtotal - cart.subtotal) < 0.5 ? pricedQuote : null;
   const [askLogin, setAskLogin] = useState(false);
   const [busy, setBusy] = useState(false);
-  // #35: the "See all products" half-page sheet over the cart.
+  // the "See all products" half-page sheet over the cart.
   const [showAll, setShowAll] = useState(false);
 
-  // Point 15: the shopping minimum for this customer's distance (₹199, ₹1199…)
-  // comes first. Without a priced quote the shops' own minimums stand in.
-  // The basket as a whole is what counts here (a top-up from another warehouse must not flip it).
-  // The amount comes first: the points products appear only once the customer's own shopping has reached the
-  // minimum for their distance (Rs 199 / 699 / 1199...). Paying the delivery fee in the nearest row does not count.
+  // Shopping minimum for this distance (₹199, ₹1199...) comes first; shop minimums
+  // stand in until we have a quote. Judged on the whole basket.
+  // Points products only show once the customer's own shopping reaches that minimum.
+  // Paying the delivery fee in the nearest row doesn't count.
   const minMet = quote ? quote.subtotal >= quote.minOrder : (cart?.groups ?? []).every((g) => g.meetsMinOrder);
-  // Checkout itself only needs the server's minimum rule (the nearest row may go under it with the fee).
+  // checkout only needs the server's minimum rule (nearest row may go under it with the fee)
   const canOrder = quote ? quote.meetsMinOrder : minMet;
 
-  // The hidden points rule, client's order of things: nothing is added while they shop. Once the amount is
-  // reached and the points are still short, the points products are shown. Only when they press "Proceed" with
-  // the points still short is one added for them (in the quantity that completes the points), then on they go.
+  // Hidden points rule: nothing is added while shopping. Once the amount is reached and
+  // points are short, show the points products. Only on "Proceed" with points still short
+  // is one added (enough qty to finish the points).
   const router = useRouter();
   const [topping, setTopping] = useState(false);
   const addMissingPoints = useCallback(async (): Promise<boolean> => {
     const pts = cart?.points;
-    // Points only count once the shopping amount for this distance is reached: under it nothing is added.
+    // points only count once the amount for this distance is reached
     if (!pts?.enabled || pts.met || !minMet) return true;
     const id = pts.autoAddId ?? pts.suggestions[0]?.productId ?? null;
     if (!id) return false;
@@ -80,13 +79,13 @@ function CartInner() {
   }, [cart?.points, addItem, minMet]);
 
   /*
-   * PDF8, the points flow on this page:
-   * 1. The moment the shopping minimum is reached with the points still short, the points product is added
-   *    and the page scrolls down to the points products - no message, no timer yet.
-   * 2. If the customer takes it out (or lowers it) the page scrolls down again, now with a message (English
-   *    and Hindi) and a 20-second timer over the same products.
-   * 3. Picking a product in time is fine; otherwise it is added again. While "See all products" is open the
-   *    timer waits for the sheet to close, so the sheet keeps working after the 20 seconds.
+   * Points flow:
+   * 1. Minimum reached with points short: add the points product and scroll to the
+   *    points products. No message or timer yet.
+   * 2. If they remove/lower it, scroll down again with a message (EN + HI) and a
+   *    20s timer over the same products.
+   * 3. Picking one in time is fine, otherwise it's re-added. The timer waits while
+   *    the "See all products" sheet is open.
    */
   const pts = cart?.points;
   const pointsShort = !!pts?.enabled && !pts.met && minMet;
@@ -155,8 +154,8 @@ function CartInner() {
   }, [autoPhase, secondsLeft, pointsShort, showAll, topping, autoAdd]);
   const guardAuto = (_productId: string, action: () => void) => action();
 
-  // Full product cards for the top-up rows (the cart itself only carries a summary of each).
-  // 6-day aisles: only when EVERY item is from one does the cart take the slow promise.
+  // full product cards for the top-up rows (the cart only has summaries)
+  // 6-day promise only if every item is from a 6-day aisle
   const allCartItems = cart ? cart.groups.flatMap((g) => g.items) : [];
   const sixDayOnly =
     allCartItems.length > 0 && allCartItems.every((i) => (i.deliveryDays ?? 0) > 1)
@@ -216,12 +215,11 @@ function CartInner() {
 
   return (
     <div className="page rise" style={{ paddingTop: 22 }}>
-      {/* The delivery promise is the headline of this page, so it sits centred
-          and large rather than tucked under the title. */}
+      {/* delivery promise as the page headline */}
       <div className={s.eta}>
         <Icon name="bolt" size={20} />
         <span className={s.etaTime}>
-          {/* The real promise comes from the distance: far addresses are next day or a few working days. */}
+          {/* real promise depends on distance: far = next day or a few days */}
           {quote && quote.distanceKm !== null
             ? `${t('delivery')}: ${quoteDeliveryText(quote)}`
             : !guest && !accountQuote
@@ -241,8 +239,8 @@ function CartInner() {
           {t('needHelp')} <b>{settings.supportPhone}</b>
         </a>
       ) : null}
-      {/* Point 18: the header's delivery time is not repeated here. A same-day
-          address only gets the other times on offer, as an optional change. */}
+      {/* header ETA isn't repeated; same-day addresses only see the other
+          times as an optional change */}
       {slots.length > 1 && !(quote && quote.distanceKm !== null && quote.days > 0) ? <DeliverySlots compact laterOnly /> : null}
 
       <div className="page-head">
@@ -281,7 +279,7 @@ function CartInner() {
       ) : quote ? (
         // Same as the app: how far from free delivery, by the admin's amount for this distance row.
         quote.deliveryFee > 0 && quote.addForFree <= 0 ? (
-          // Long distance (past the last row): the per-product delivery charge always applies - never "free".
+          // past the last row the per-product charge always applies, never "free"
           <Alert tone="brand" icon="truck">{`इस दूरी पर डिलीवरी चार्ज ₹${quote.deliveryFee} लगेगा। Delivery charge for this distance: ₹${quote.deliveryFee}.`}</Alert>
         ) : freeGap > 0 ? (
           <Alert tone="brand" icon="truck">{`फ्री डिलीवरी के लिए ₹${freeGap} का सामान और जोड़ें। Add ₹${freeGap} more to get free delivery.`}</Alert>
@@ -292,7 +290,7 @@ function CartInner() {
 
       <div className="side-grid">
         <div className="stack" style={{ gap: 16 }}>
-          {/* One basket: the warehouses filling it stay behind the scenes, so every item is in one list. */}
+          {/* one list, warehouses stay hidden */}
           {[cart.groups.length > 1 ? {
             ...cart.groups[0],
             shop: { ...cart.groups[0].shop, isOpen: cart.groups.every((x) => x.shop.isOpen) },
@@ -457,7 +455,7 @@ function CartInner() {
                       } else router.push('/checkout');
                       return;
                     }
-                    // #23: browsing and the cart are open to everyone; an account is needed only to pay.
+                    // browsing and the cart are open to everyone; an account is needed only to pay.
                     if (guest) {
                       e.preventDefault();
                       setAskLogin(true);
@@ -547,7 +545,7 @@ function TipPicker({ tip, onPick }: { tip: number; onPick: (n: number) => void }
 
 const GSTIN = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 
-/** Blinkit-style: the customer's GST number, right under the tip. It is saved on their profile and printed on the invoice under their name. */
+/** Customer GSTIN under the tip. Saved on the profile and printed on the invoice. */
 function GstBox() {
   const { user, setUser } = useAuth();
   const { show } = useToast();

@@ -1,12 +1,9 @@
 /**
- * Point 6: "Add to Home Screen" in one tap.
+ * One-tap "Add to Home Screen".
  *
- * Chrome / Edge / Samsung Internet fire `beforeinstallprompt` once, early in
- * the page's life. A button mounted later (the Account page, the footer) used
- * to miss it and fell back to written instructions. An inline script in the
- * page head (INSTALL_BOOT, see layout.tsx) now catches the event before React
- * starts; every button reads it from here and opens the browser's own install
- * dialog directly.
+ * Chrome/Edge/Samsung Internet fire beforeinstallprompt once, early. Buttons
+ * mounted later missed it, so an inline head script (INSTALL_BOOT in
+ * layout.tsx) catches it before React starts and buttons read it from here.
  */
 export interface InstallPrompt extends Event {
   prompt: () => Promise<void>;
@@ -46,12 +43,10 @@ export function isStandalone(): boolean {
 }
 
 /**
- * Opens the browser's install dialog. If the browser has not offered it yet
- * (it can take a moment after the page opens), waits up to `waitMs` for it -
- * still inside the tap, so the dialog may open. Resolves to:
- *  - 'accepted' / 'dismissed' - the customer answered the browser's dialog;
- *  - 'unavailable' - this browser never offers it (iPhone, Firefox, or the
- *    app is already installed).
+ * Open the install dialog, waiting up to `waitMs` if the browser hasn't offered
+ * it yet (still within the tap). Returns:
+ *  - 'accepted' / 'dismissed': the user answered
+ *  - 'unavailable': not supported (iPhone, Firefox, already installed)
  */
 export async function promptInstall(waitMs = 3500): Promise<'accepted' | 'dismissed' | 'unavailable'> {
   let ev = installPrompt();

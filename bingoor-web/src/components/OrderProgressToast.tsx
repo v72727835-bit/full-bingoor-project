@@ -33,9 +33,8 @@ function hideFor(orderId: string, ms: number) {
 }
 
 /**
- * "Your order is in process" — a standing reminder while an order is on its
- * way. The customer can close it with the ×; it returns five minutes later,
- * and stops for good once the order is delivered or cancelled.
+ * "Your order is in process" reminder while an order is on its way. Closing it
+ * hides it for 5 min; gone once delivered or cancelled.
  */
 export function OrderProgressToast() {
   const { user } = useAuth();

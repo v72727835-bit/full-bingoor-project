@@ -5,12 +5,7 @@ import { useToast } from '../context/ToastContext';
 import { Icon } from './Icon';
 import s from './ShareButtons.module.css';
 
-/**
- * Share a product or an aisle. WhatsApp first, because that is how a shopper
- * in Robertsganj actually passes a link on; then the social networks, the
- * phone's own share sheet where it exists, and a plain copy as the fallback
- * that always works.
- */
+/** Share a product or aisle: WhatsApp first, then social, native share sheet, copy link. */
 export function ShareButtons({ title, compact = false }: { title: string; compact?: boolean }) {
   const { show } = useToast();
 

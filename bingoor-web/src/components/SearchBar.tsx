@@ -32,7 +32,7 @@ export function SearchBar({
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const box = useRef<HTMLDivElement>(null);
 
-  // Rotating placeholder — a cheap hint at the catalogue's breadth.
+  // rotating placeholder
   useEffect(() => {
     const t = setInterval(() => setHint((h) => (h + 1) % PLACEHOLDERS.length), 2800);
     return () => clearInterval(t);

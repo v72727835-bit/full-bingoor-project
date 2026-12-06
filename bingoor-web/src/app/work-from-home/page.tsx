@@ -12,7 +12,7 @@ import { getErrorMessage } from '../../lib/client';
 
 const WITHDRAW_MESSAGE = 'Whenever you complete the target, the bank detail form will appear to you automatically and you can withdraw your salary.';
 
-/** Work from home: video, how referrals work, the customer's own code to share, their referrals, FAQ and the salary button. */
+/** Work from home: video, how referrals work, own code, referrals, FAQ, salary button. */
 function WorkInner() {
   const { show } = useToast();
   const [data, setData] = useState<CoinsSummary | null>(null);

@@ -42,7 +42,7 @@ export function ProductCard({
   const { user } = useAuth();
   const { quantityOf, addItem, updateItem } = useCart();
   const { home } = useCatalog();
-  // The longer of the aisle's own days and the customer's distance row (the admin's delivery time for it).
+  // longer of the aisle's days and the distance row
   const days = Math.max(product.deliveryDays ?? 0, home?.deliveryDays ?? 0);
   const { show } = useToast();
   const router = useRouter();
@@ -56,7 +56,7 @@ export function ProductCard({
       askForAccount();
       return;
     }
-    // Tell the customer what happened — the heart alone is easy to miss.
+    // toast too, the heart alone is easy to miss
     const wasWished = wished;
     act(async () => {
       await wishlist.toggle(product.id);
@@ -68,7 +68,7 @@ export function ProductCard({
   const [busy, setBusy] = useState(false);
 
   const qty = quantityOf(product.id);
-  // Point 22: other sizes of this item. With more than one, ADD opens them all.
+  // other sizes of this item. With more than one, ADD opens them all.
   const options = product.variants && product.variants.length > 1 ? product.variants.length : 0;
   const [sheet, setSheet] = useState(false);
   const optionsAdd = (
@@ -79,7 +79,7 @@ export function ProductCard({
   );
   const sizesSheet = sheet ? <VariantSheet product={product} onClose={() => setSheet(false)} /> : null;
 
-  // Visitors can fill a cart too (#23); they sign in only at payment.
+  // Visitors can fill a cart too; they sign in only at payment.
   const act = async (fn: () => Promise<void>) => {
     setBusy(true);
     try {
@@ -171,15 +171,15 @@ export function ProductCard({
         {product.rating || product.ratingLabel ? (
           <div className={s.rate}>
             {product.rating ? <Rating value={product.rating} count={product.ratingCount} size={11.5} /> : null}
-            {/* The admin's own badge, e.g. "5L+ sold". */}
+            {/* admin badge, e.g. "5L+ sold" */}
             {product.ratingLabel ? <span className={s.rateLabel}>{product.ratingLabel}</span> : null}
           </div>
         ) : null}
 
         {days > 0 || home?.deliveryText ? (
           <span className={s.days}>
-            {/* Under every listing: the admin's delivery time for the customer's distance ("19 minute delivery",
-                "2 hour delivery", "Next day delivery"); a slower 6-day aisle says its days. */}
+            {/* ETA for the customer's distance row ("19 minute delivery", "Next day delivery");
+                6-day aisles show their days */}
             {home?.deliveryText && days === (home.deliveryDays ?? 0) ? home.deliveryText : days === 1 ? 'Next day delivery' : `Delivery in ${days} days`}
           </span>
         ) : null}
@@ -218,8 +218,7 @@ export function ProductCardSkeleton({ width }: { width?: number }) {
       <div className="sk" style={{ height: 11, width: '40%', marginTop: 10 }} />
       <div className="sk" style={{ height: 13, width: '85%', marginTop: 8 }} />
       <div className="sk" style={{ height: 13, width: '60%', marginTop: 6 }} />
-      {/* Proportional rather than fixed: 54px + 78px could not fit a column on
-          the narrowest phones and pushed the whole grid wider than the screen. */}
+      {/* proportional widths, fixed 54px + 78px overflowed the narrowest phones */}
       <div className={s.skRow}>
         <div className="sk" style={{ height: 18, width: '38%' }} />
         <div className="sk" style={{ height: 34, width: '55%', borderRadius: 'var(--r-sm)' }} />

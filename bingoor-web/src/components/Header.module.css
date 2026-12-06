@@ -4,9 +4,7 @@
   z-index: 50;
 }
 
-/* Slide the whole bar out of the way while scrolling down and bring it back on
-   the way up, so the listings get the full screen (point 7). Phones and the
-   desktop mouse wheel behave the same. */
+/* hide the bar while scrolling down, show it on scroll up */
 .hdr {
   transition: transform 0.26s var(--ease);
   will-change: transform;
@@ -29,9 +27,7 @@
 
 /* --------------------------------- brand --------------------------------- */
 
-/* Shrinkable, unlike the controls beside it: when a narrow phone runs out of
-   room the brand gives up width first, and the word truncates rather than
-   pushing the cart off the screen. */
+/* brand shrinks first on narrow phones so the cart stays on screen */
 .logo {
   display: flex;
   align-items: center;
@@ -327,9 +323,8 @@
     font-size: 12.5px;
   }
 
-  /* The bottom bar already carries Account, and the Profile page carries the
-     theme switch, so repeating them here only cost width - six controls plus
-     the brand overflowed every phone narrower than about 420px. */
+  /* Account is in the bottom bar and the theme switch is on Profile; with them
+     here the header overflowed phones under ~420px */
   .account,
   .tools .tool:not(.onlyNarrow):not(.wish) {
     display: none;
@@ -368,7 +363,7 @@
   }
 }
 
-/* The tab strip is also a .rail, whose phone-edge bleed margins would push it past a tablet's edge. */
+/* tab strip is also a .rail; its bleed margins would overflow on tablets */
 .strip .stripRow {
   margin-left: auto;
   margin-right: auto;

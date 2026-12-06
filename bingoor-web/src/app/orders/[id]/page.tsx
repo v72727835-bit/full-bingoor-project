@@ -42,7 +42,7 @@ function OrderInner() {
     load();
   }, [load]);
 
-  // Poll while the order is still moving — the shop and rider update it.
+  // poll while the order is still moving
   useEffect(() => {
     if (!o || isFinal(o.status)) return;
     const t = setInterval(load, 10000);
@@ -316,10 +316,7 @@ export default function OrderPage() {
 }
 
 /** Straight-line distance in km between two points. */
-/**
- * Kilometres from the rider to the door BY ROAD, as a map app would drive it (not the straight line, which is
- * shorter than the real ride). Asked again only when the rider has moved a few hundred metres.
- */
+/** Rider -> door km by road. Re-fetched only after the rider moves a few hundred metres. */
 function useRoadAway(orderId: string, at?: { lat: number; lng: number } | null): number | null {
   const [road, setRoad] = useState<number | null>(null);
   const cell = (n: number) => Math.round(n * 300) / 300; // about 350 m
@@ -333,11 +330,7 @@ function useRoadAway(orderId: string, at?: { lat: number; lng: number } | null):
   return road;
 }
 
-/**
- * Where the rider is right now. The rider app reports its position every few
- * seconds and this page polls, so the pin moves as the parcel comes closer.
- * The shared Google map displays the latest rider position.
- */
+/** Live rider position (rider app reports every few seconds, this page polls). */
 function RiderTracking({ order }: { order: Order }) {
   const at = order.riderLocation;
   const home = order.address.location;

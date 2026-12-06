@@ -8,18 +8,13 @@ import s from './DeliverySlots.module.css';
 
 const ORDINAL = ['1st', '2nd', '3rd'];
 
-/**
- * The delivery-time picker: up to three choices with 1st / 2nd / 3rd printed
- * beneath. The row is a flex grid, so when the admin hides a time the others
- * share the width and nothing looks broken.
- */
+/** Delivery time picker, up to 3 options. Flex row, so hidden ones just free up width. */
 export function DeliverySlots({ compact, laterOnly }: { compact?: boolean; laterOnly?: boolean }) {
   const { slots, slot, setSlot } = useSlot();
   const { t } = useLanguage();
 
-  // Point 18 (cart): the 1st time is the one in the header, so it is not
-  // repeated. Only the other times are offered, as an optional change; tapping
-  // the chosen one again goes back to the standard (header) time.
+  // cart: the 1st time is already in the header, so only the others are offered;
+  // tapping the selected one again goes back to the standard time
   if (laterOnly) {
     const later = slots.slice(1);
     if (!later.length) return null;

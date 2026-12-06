@@ -20,7 +20,7 @@ const ALIASES: Record<string, string> = {
 
 const norm = (s: string) => s.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
 
-/** Maps whatever the map service calls a state to the exact name in our list; '' when unknown. */
+/** Map service state name -> our list's name, '' if unknown. */
 export function matchState(name?: string): string {
   if (!name) return '';
   const n = norm(name);

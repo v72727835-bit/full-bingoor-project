@@ -270,10 +270,7 @@ export function SectionHead({
   );
 }
 
-/**
- * The "See all" link. With `previews` it shows up to three product photos as
- * overlapping circles, like the storefront apps, so the row previews itself.
- */
+/** "See all" link; with `previews` it shows up to 3 overlapping product photos. */
 export function SeeAll({ href, previews, label = 'See all' }: { href: string; previews?: string[]; label?: string }) {
   const peek = (previews ?? []).filter(Boolean).slice(0, 3);
   return (

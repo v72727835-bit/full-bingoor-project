@@ -1,10 +1,9 @@
 /* ==========================================================================
-   Bingoor — design foundation
-   Tokens, type scale and the primitives every screen is built from.
-   Palette descends from the mobile app so web and app read as one product.
+   Design tokens, type scale and base primitives.
+   Palette follows the mobile app.
    ========================================================================== */
 
-/* The main font file is a trimmed subset without the rupee sign, so phones drew their own odd-looking one. This adds just ₹. */
+/* main font subset has no rupee sign, add just ₹ */
 @font-face {
   font-family: 'Jakarta Rupee';
   src: url('./fonts/PlusJakartaSans-LatinExt.woff2') format('woff2');
@@ -70,7 +69,7 @@
   --r-xl: 28px;
   --r-pill: 999px;
 
-  /* elevation — two-layer so edges stay crisp */
+  /* elevation, two layers */
   --sh-1: 0 1px 2px rgba(14, 26, 18, 0.06), 0 1px 3px rgba(14, 26, 18, 0.04);
   --sh-2: 0 2px 4px rgba(14, 26, 18, 0.05), 0 6px 16px rgba(14, 26, 18, 0.07);
   --sh-3: 0 4px 8px rgba(14, 26, 18, 0.06), 0 16px 36px rgba(14, 26, 18, 0.11);
@@ -78,8 +77,7 @@
 
   --tint-mix: 100%;
   --page: 1240px;
-  /* 16px on a phone, where every pixel of width counts; 20px once there is
-     room. Everything that lines up with the page edge reads this. */
+  /* page gutter: 16px on phones, 20px when there's room */
   --gut: 16px;
   --ease: cubic-bezier(0.2, 0.8, 0.3, 1);
 }
@@ -376,7 +374,7 @@ ol {
   color: var(--ink-3);
 }
 
-/* Micro-label — the small caps strip above a heading. */
+/* small caps label above a heading */
 .eyebrow {
   font-size: 11px;
   font-weight: 700;
@@ -622,9 +620,7 @@ select.input {
   color: var(--ink-4);
 }
 
-/* iOS Safari zooms the whole page when a focused field is under 16px, and the
-   customer then has to pinch back out. Every control goes to 16px on a phone;
-   above that the typographic size is kept. */
+/* iOS Safari zooms on focus under 16px, so controls are 16px on phones */
 @media (max-width: 699px) {
   .input,
   input,
@@ -765,10 +761,9 @@ select.input {
   border: 0;
 }
 
-/* "backwards", not "both": an animation that keeps holding `transform` after
-   it ends turns the page into the frame for every fixed popup inside it, so
-   the cart's sign-up box and "Add more" sheet sat inside the page (far up, or
-   mid-page with scrolling locked) instead of on the screen. */
+/* "backwards", not "both": a transform held after the animation makes the page
+   the containing block for fixed popups (cart sign-up box, "Add more" sheet
+   ended up inside the page instead of on screen) */
 .rise {
   animation: rise 0.3s var(--ease) backwards;
 }
@@ -841,8 +836,7 @@ select.input {
 }
 
 @media (min-width: 1100px) {
-  /* Six across, as Blinkit and Zepto do — five made each card, and so each
-     product photo, noticeably bigger than theirs. */
+  /* six across like Blinkit/Zepto */
   .grid-products {
     grid-template-columns: repeat(6, 1fr);
   }
@@ -898,8 +892,7 @@ select.input {
   }
 }
 
-/* An uploaded photo covers its frame completely - no padding, no gaps. The
-   frame must be the positioned box (every image frame in the app is). */
+/* uploaded photo fills its frame; frame must be positioned */
 .photo-fill {
   position: absolute !important;
   inset: 0;

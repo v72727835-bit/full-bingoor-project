@@ -102,8 +102,7 @@
   color: var(--brand-text);
 }
 
-/* A footer link is pure text, so on a phone it needs padding to become a
-   thumb-sized target rather than a 21px sliver. */
+/* padding so footer links are thumb-sized on phones */
 @media (max-width: 699px) {
   .col {
     gap: 2px;

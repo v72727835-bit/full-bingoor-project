@@ -7,11 +7,9 @@ import { Icon } from './Icon';
 import s from './InstallAppButton.module.css';
 
 /**
- * A permanent "Add to Home Screen" button (point 6). One tap opens the
- * browser's own install dialog - no instructions - on Android and desktop
- * Chrome / Edge / Samsung Internet. Apple allows no website to do that on an
- * iPhone, so there (and only there) a one-line pointer to Safari's Share
- * button is shown. Hidden once the site already runs from the home screen.
+ * "Add to Home Screen" button. Opens the browser install dialog on Android and
+ * desktop Chrome/Edge/Samsung Internet. iOS doesn't allow that, so there we show
+ * a hint to use Safari's Share button. Hidden when already installed.
  */
 export function InstallAppButton({ className, children }: { className?: string; children?: React.ReactNode } = {}) {
   const { show } = useToast();
@@ -21,7 +19,7 @@ export function InstallAppButton({ className, children }: { className?: string; 
 
   useEffect(() => setStandalone(isStandalone()), []);
 
-  // Already installed — nothing to offer.
+  // already installed
   if (standalone) return null;
 
   const click = async () => {

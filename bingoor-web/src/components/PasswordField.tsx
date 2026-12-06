@@ -4,9 +4,7 @@ import React, { useState } from 'react';
 import { Icon } from './Icon';
 import s from './PasswordField.module.css';
 
-/* Ambiguous characters are left out on purpose: a generated password is often
-   written on paper or read down a phone line, and 0/O, 1/l/I cost more support
-   calls than the handful of extra combinations are worth. */
+/* no ambiguous chars (0/O, 1/l/I), these passwords get written down or read out */
 const LOWER = 'abcdefghijkmnopqrstuvwxyz';
 const UPPER = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const DIGIT = '23456789';
@@ -25,11 +23,7 @@ function pick(max: number): number {
   return n % max;
 }
 
-/**
- * A password the customer does not have to invent. One character from each
- * class guarantees the mix, the rest is filled from the whole alphabet, and
- * the result is shuffled so the guaranteed four do not always sit in front.
- */
+/** Random password: one char from each class, rest from the full set, then shuffled. */
 export function generatePassword(): string {
   const all = LOWER + UPPER + DIGIT + SYMBOL;
   const chars = [
@@ -48,9 +42,8 @@ export function generatePassword(): string {
 }
 
 /**
- * The password box on the sign-up form: type your own, or have one made for
- * you. A generated password is revealed straight away and offered for copying
- * - a password the customer never sees is one they cannot save.
+ * Sign-up password field: type one or generate one. Generated passwords are
+ * shown right away with a copy button.
  */
 export function PasswordField({
   value,
@@ -96,8 +89,7 @@ export function PasswordField({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Clipboard is blocked outside HTTPS and in some in-app browsers; the
-      // password is on screen, so it can still be copied by hand.
+      // clipboard is blocked without HTTPS and in some in-app browsers; it's on screen anyway
       setShown(true);
     }
   };

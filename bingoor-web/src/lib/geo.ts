@@ -1,12 +1,11 @@
 /**
- * Point 16: the customer's exact position and its address.
+ * Current position and its address.
  *
- * Position: a single getCurrentPosition() often hands back a cached or Wi-Fi /
- * mobile-tower fix that is hundreds of metres off. Instead the GPS is watched
- * for a few seconds (no cached fixes) and the most accurate reading wins; it
- * stops early once a reading is within ~25 m.
+ * A single getCurrentPosition() often returns a cached or wifi/cell fix that's
+ * hundreds of metres off, so we watch GPS for a few seconds (no cache) and keep
+ * the most accurate reading, stopping early under ~25 m.
  *
- * Address lookups use Google Geocoding only. Unavailable lookups leave address details for manual entry.
+ * Address lookups: Google Geocoding only. If unavailable the customer types it.
  */
 import { matchState } from './india';
 import { MapsConfig, loadGoogleMaps } from './mapBase';
@@ -35,9 +34,7 @@ export interface PlaceHit {
 
 let maps: MapsConfig | null = null;
 let mapsKnown: () => void = () => undefined;
-// The location step can ask for an address before the public settings (and so
-// the Maps key) have arrived; lookups wait for them briefly instead of going
-// starting a lookup without its configured key.
+// the location step can run before public settings (Maps key) arrive, so wait briefly for them
 const mapsReady = new Promise<void>((resolve) => {
   mapsKnown = resolve;
 });
@@ -49,9 +46,8 @@ export function setGeoMaps(cfg: MapsConfig | null | undefined) {
 const googleKey = () => (maps?.provider === 'google' && maps.googleMapsApiKey) || null;
 
 /**
- * The most accurate position the device gives within `maxWaitMs`. Resolves as
- * soon as a reading is within `goodEnoughM`; rejects with the browser's
- * GeolocationPositionError when no reading comes at all.
+ * Best position within `maxWaitMs`. Resolves early once within `goodEnoughM`;
+ * rejects with GeolocationPositionError if nothing comes.
  */
 export function accuratePosition({ goodEnoughM = 25, maxWaitMs = 12000, onFix }: { goodEnoughM?: number; maxWaitMs?: number; onFix?: (fix: Fix) => void } = {}): Promise<Fix> {
   return new Promise((resolve, reject) => {
@@ -130,8 +126,7 @@ export async function reverseGeocode(lat: number, lng: number): Promise<PlacePar
   try {
     const gc = await geocoder();
     if (gc) {
-      // Bound the lookup: a stalled geocode must not hang "find my location". On timeout we keep
-      // the GPS pin and return no address (the customer can type the missing bits).
+      // timeout the geocode; on timeout keep the GPS pin with no address
       const { results } = await Promise.race([
         gc.geocode({ location: { lat, lng } }),
         new Promise<{ results: GResult[] }>((_, rej) => setTimeout(() => rej(new Error('geocode timeout')), 8000)),
@@ -185,15 +180,14 @@ export function metresBetween(a: { lat: number; lng: number }, b: { lat: number;
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
-/** "Tonk Road, Sanganer, Jaipur": the street-level name shown in the header and on the address card. */
+/** Street-level name for header and address card, e.g. "Tonk Road, Sanganer, Jaipur". */
 export function shortPlace(p: PlaceParts): string {
   return [p.line1 || p.area, p.line1 ? p.area : undefined, p.city].filter(Boolean).join(', ');
 }
 
 /**
- * Point 16 / Blinkit-style: the customer's exact spot right now plus its
- * address, in one call. `onFix` is told about the first reading straight away
- * so the screen can move before the GPS settles on the most accurate one.
+ * Current spot + address in one call. `onFix` gets the first reading right
+ * away so the UI can move before GPS settles.
  */
 export async function detectHere(onFix?: (fix: Fix) => void): Promise<Fix & { place: PlaceParts }> {
   const fix = await accuratePosition({ onFix });

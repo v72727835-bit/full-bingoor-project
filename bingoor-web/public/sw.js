@@ -1,20 +1,13 @@
 /**
  * Bingoor service worker.
  *
- * The cache strategy differs by request type on purpose:
+ *   - Navigations (HTML): network-first. HTML points at hashed bundles of its
+ *     own build, so a cached page after a deploy requests bundles that are gone.
+ *     Cache is only the offline fallback.
+ *   - /_next/static: content-hashed, cache-first.
+ *   - Product art and icons: cache-first, refreshed in the background.
  *
- *   - Navigations (HTML) are NETWORK-FIRST. An HTML document names the exact
- *     hashed JS/CSS bundles of the build it came from, so serving a cached
- *     document after a new deploy asks the browser for bundles that no longer
- *     exist and the page fails to boot. Cache is only the offline fallback.
- *
- *   - Build output under /_next/static is content-hashed, so a URL's bytes
- *     never change. Those are cache-first.
- *
- *   - Product artwork and icons rarely change and are large-ish, so they are
- *     cache-first with a quiet background refresh.
- *
- * Bump CACHE whenever this file changes; activate() drops every older cache.
+ * Bump CACHE when this file changes; activate() drops older caches.
  */
 
 const CACHE = 'bingoor-v2';

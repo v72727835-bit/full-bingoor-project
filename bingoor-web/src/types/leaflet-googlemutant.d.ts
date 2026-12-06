@@ -1,4 +1,3 @@
-// The GoogleMutant Leaflet plugin ships no type declarations. We only import it
-// for its side effect (it registers L.gridLayer.googleMutant), so an empty
-// module declaration is enough.
+// GoogleMutant has no types; it's only imported for the side effect
+// (registers L.gridLayer.googleMutant).
 declare module 'leaflet.gridlayer.googlemutant';

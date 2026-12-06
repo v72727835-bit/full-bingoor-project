@@ -11,7 +11,7 @@ import { RequireAuth } from '../../components/RequireAuth';
 import { Alert } from '../../components/ui';
 import { getErrorMessage } from '../../lib/client';
 
-/** Total coins: the video, what shopping earns, the balance, recent coins, and the two buttons to Work from home. */
+/** Total coins page: video, earnings info, balance, recent coins, Work from home buttons. */
 function CoinsInner() {
   const [data, setData] = useState<CoinsSummary | null>(null);
   const [error, setError] = useState('');

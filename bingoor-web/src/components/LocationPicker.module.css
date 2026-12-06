@@ -56,8 +56,7 @@
   background: var(--brand-tint);
 }
 
-/* Under half a phone screen, so the page above and below stays reachable with
-   a finger; a comfortable square on desktop. */
+/* under half a phone screen so the page stays scrollable; square on desktop */
 .mapBox {
   position: relative;
   height: 42vh;

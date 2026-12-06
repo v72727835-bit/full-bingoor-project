@@ -27,13 +27,13 @@ export const clearCart = async (): Promise<CartView> => {
   return n.cart(data.data);
 };
 
-/** What this basket costs to deliver to an address - handling, delivery, 2 hour charge, COD rules. */
+/** Delivery cost for this basket and address: handling, delivery, 2h charge, COD rules. */
 export const fetchQuote = async (params: { addressId?: string; slot: SlotKey; paymentMethod?: 'cod' | 'online'; lat?: number; lng?: number }): Promise<Quote> => {
   const { data } = await api.get('/cart/quote', { params });
   return data.data as Quote;
 };
 
-/** A visitor's basket (kept in the browser) priced by the server, with the delivery quote for their location. */
+/** Guest basket (stored in the browser) priced by the server, with the delivery quote. */
 export const fetchGuestCart = async (body: {
   items: { productId: string; quantity: number }[];
   lat?: number;

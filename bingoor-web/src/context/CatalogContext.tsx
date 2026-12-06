@@ -7,10 +7,8 @@ import { getErrorMessage } from '../lib/client';
 import { Home } from '../lib/types';
 
 /**
- * The home payload carries the storefront's shape — delivery promise, the
- * top-level category tabs and every home section. Both the header and the
- * home page need it, so it is fetched once here and shared. Render's free
- * tier cold-starts, and a second identical request would double that wait.
+ * Home payload (delivery promise, category tabs, sections) is needed by both
+ * header and home page, so fetch it once and share. Saves a second wait on cold starts.
  */
 interface CatalogApi {
   home: Home | null;

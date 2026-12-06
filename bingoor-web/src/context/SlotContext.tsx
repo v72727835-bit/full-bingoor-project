@@ -13,7 +13,7 @@ const FALLBACK: { key: SlotKey; label: string }[] = [
 ];
 
 interface SlotApi {
-  /** The times the admin left on, in order. A hidden time is simply absent. */
+  /** Enabled times, in order. */
   slots: { key: SlotKey; label: string }[];
   slot: SlotKey;
   setSlot: (key: SlotKey) => void;
@@ -22,7 +22,7 @@ interface SlotApi {
 
 const SlotContext = createContext<SlotApi>({ slots: FALLBACK, slot: 'instant', setSlot: () => undefined, label: '19 minute delivery' });
 
-/** Which delivery time the customer picked - shared by the home page, the cart and checkout. */
+/** Selected delivery time, shared by home, cart and checkout. */
 export function SlotProvider({ children }: { children: React.ReactNode }) {
   const settings = useSettings();
   const slots = settings?.deliverySlots?.length ? settings.deliverySlots : FALLBACK;

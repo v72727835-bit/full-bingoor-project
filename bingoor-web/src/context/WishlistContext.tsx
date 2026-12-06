@@ -13,7 +13,7 @@ interface WishlistApi {
 
 const WishlistContext = createContext<WishlistApi | undefined>(undefined);
 
-/** The ids of the signed-in customer's saved products, so every card can show a filled heart. */
+/** Saved product ids, so cards can show a filled heart. */
 export function WishlistProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const [ids, setIds] = useState<Set<string>>(new Set());

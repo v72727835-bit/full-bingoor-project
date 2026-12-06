@@ -58,7 +58,7 @@
   box-shadow: var(--sh-3);
 }
 
-/* On phones the bell is not at the screen edge, so a panel hanging from it ran off the left. Pin it to the screen instead. */
+/* phones: pin the panel to the screen, hanging it off the bell ran off the left edge */
 @media (max-width: 699px) {
   .panel {
     position: fixed;

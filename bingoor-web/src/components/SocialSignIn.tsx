@@ -52,9 +52,8 @@ export function InstagramMark() {
 }
 
 /**
- * "Continue with Google / Facebook", used on both login and sign-up: the same
- * call signs an existing customer in or creates the account. The client ids
- * come from Super Admin > Login & Payments through the public settings.
+ * Google/Facebook buttons for login and sign-up (same call does both).
+ * Client ids come from Login & Payments via public settings.
  */
 export function SocialSignIn({ next, onError, children }: { next: string; onError: (message: string) => void; children?: React.ReactNode }) {
   const { loginWithSocial } = useAuth();

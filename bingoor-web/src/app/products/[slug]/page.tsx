@@ -74,7 +74,7 @@ export default function ProductPage() {
     fetchReviews(p.id).then(setReviews).catch(() => setReviews([]));
   }, [p?.id]);
 
-  // The delivery time depends on the delivery location, so a changed location reloads the page's data.
+  // ETA depends on location, so reload when it changes
   useEffect(() => {
     const onPoint = () => load();
     window.addEventListener(POINT_EVENT, onPoint);
@@ -231,7 +231,7 @@ export default function ProductPage() {
 
           <div className={s.facts}>
             <FoodMark type={p.foodType} size={16} />
-            {/* Blinkit-style: "4.2 ★ | 20,187" (no "ratings" word, as asked). */}
+            {/* "4.2 ★ | 20,187", no "ratings" word */}
             {p.rating ? (
               <span className={`num ${s.ratingBox}`} title={`${p.rating} out of 5`}>
                 {p.rating.toFixed(1)}
@@ -265,11 +265,9 @@ export default function ProductPage() {
               <span className={s.variantsLabel}>Select size</span>
               <div className={s.variantRow}>
                 {p.variants.map((v) => {
-                  // The saving is the whole reason a bigger pack exists, so the
-                  // chip carries it rather than leaving the customer to compare.
+                  // show the saving on the chip
                   const off = v.mrp ? Math.round(((v.mrp - v.price) / v.mrp) * 100) : 0;
-                  // #22: each weight / size gets its own ADD, like Blinkit — the
-                  // info still opens that variant's page, the stepper adds it here.
+                  // each size has its own ADD; info still opens that variant's page
                   const vqty = quantityOf(v.id);
                   return (
                     <div

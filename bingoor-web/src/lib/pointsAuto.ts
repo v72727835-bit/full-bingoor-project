@@ -1,7 +1,4 @@
-/**
- * The points product that was added for the customer when they went to checkout (kept for this browser tab),
- * so the cart can warn them before they take it out again.
- */
+/** Points product auto-added at checkout (per tab), so the cart can warn before it's removed. */
 const KEY = 'bingoor_points_auto';
 
 export function rememberAutoAdded(productId: string): void {
@@ -31,7 +28,7 @@ export function forgetAutoAdded(): void {
 /** Seconds the customer has to pick a product after taking out the one added for them. */
 export const PICK_SECONDS = 20;
 
-/** The message (English and Hindi) shown with the timer after the added product was taken out. n = how many were added. */
+/** EN + HI message with the timer after the auto-added product is removed. n = qty added. */
 export function autoRemovedMessage(n: number): { en: string; hi: string } {
   const k = Math.max(1, n);
   const many = k > 1;

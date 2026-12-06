@@ -28,14 +28,14 @@ export const changePassword = async (currentPassword: string, newPassword: strin
   await api.post('/auth/change-password', { currentPassword, newPassword });
 };
 
-/** Continue with Google / Facebook: the server checks the token with the provider and signs the customer in. */
+/** Google/Facebook login; the server verifies the token with the provider. */
 export const socialLogin = async (provider: 'google' | 'facebook', accessToken: string) => {
   const { data } = await api.post(`/auth/${provider}`, { accessToken });
   tokens.save(data.data.accessToken, data.data.user);
   return data.data.user as UserProfile;
 };
 
-/** Continue with Instagram: the server swaps Instagram's one-time code for the customer's Instagram id. */
+/** Instagram login; the server exchanges the one-time code for the Instagram id. */
 export const instagramLogin = async (code: string, redirectUri: string) => {
   const { data } = await api.post('/auth/instagram', { code, redirectUri });
   tokens.save(data.data.accessToken, data.data.user);

@@ -1,7 +1,6 @@
 /**
- * The shapes the Bingoor backend actually sends (Mongo documents, so `_id`)
- * and the shapes this app works with (`id`). Everything crossing the API
- * boundary goes through `normalize.ts` so no component ever sees `_id`.
+ * Backend shapes (Mongo docs with `_id`) and app shapes (`id`).
+ * All API data goes through normalize.ts.
  */
 
 /* ---------------------------------- raw --------------------------------- */
@@ -163,7 +162,7 @@ export interface Product {
   stock: number;
   rating?: number;
   ratingCount?: number;
-  /** What the card prints beside the stars, e.g. "5L+" - set by the admin. */
+  /** Admin text next to the stars, e.g. "5L+". */
   ratingLabel?: string;
   /** Delivery promise in days for slow aisles; absent = same-day. */
   deliveryDays?: number | null;
@@ -273,9 +272,9 @@ export type HomeSection =
 
 export interface Home {
   deliveryMins: number;
-  /** The home delivery promise the admin typed, e.g. "19 minutes" or "Next day delivery". */
+  /** Admin's home delivery promise, e.g. "19 minutes". */
   deliveryText?: string;
-  /** Days for the customer's distance: 0 = within 15 km (minutes), 1 = 15-30 km (next day), 3 = beyond 30 km. */
+  /** Days for the distance: 0 = within 15 km, 1 = 15-30 km, 3 = beyond 30 km. */
   deliveryDays?: number;
   /** False when no shop delivers to the customer's pinned address yet. */
   serviceable: boolean;
@@ -385,14 +384,14 @@ export interface Quote {
   addForFree: number;
   twoHourFee: number;
   days: number;
-  /** The admin's delivery time for this distance, e.g. "19 minutes". */
+  /** Admin ETA text for this distance, e.g. "19 minutes". */
   deliveryText?: string;
   redOrder: boolean;
   longDistance: boolean;
   codAllowed: boolean;
   codMessage?: string;
   total: number;
-  /** What each way to pay adds to this bill (#36). */
+  /** What each way to pay adds to this bill. */
   paymentFees?: Partial<Record<PayKey, number>>;
 }
 
@@ -435,7 +434,7 @@ export interface Order {
   orderNumber: string;
   /** Delivery promise in days for slow aisles; absent = same-day. */
   deliveryDays?: number | null;
-  /** The delivery time the customer was shown when ordering (the admin's text for that distance). */
+  /** ETA text shown at order time. */
   deliveryText?: string;
   status: OrderStatus;
   items: OrderItem[];
@@ -494,7 +493,7 @@ export interface PublicSettings {
   maps?: { provider: 'google'; googleMapsApiKey: string | null };
   /** True once the server has its Razorpay keys. */
   onlinePaymentOn?: boolean;
-  /** #36: the ways to pay at checkout and their charge, as a percent of the bill. */
+  /** the ways to pay at checkout and their charge, as a percent of the bill. */
   paymentOptions?: PaymentOption[];
   /** Public sign-in client ids; null while that provider is not set up. */
   social?: { googleClientId: string | null; facebookAppId: string | null; instagramAppId?: string | null };

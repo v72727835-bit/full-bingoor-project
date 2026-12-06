@@ -4,10 +4,7 @@ import React from 'react';
 import { Icon } from './Icon';
 import s from './QuantityStepper.module.css';
 
-/**
- * The ADD control, which becomes a stepper once something is in the cart.
- * Both states occupy the same box so a card never reflows on the first tap.
- */
+/** ADD button that turns into a stepper. Same box size so the card doesn't reflow. */
 export function QuantityStepper({
   quantity,
   onAdd,

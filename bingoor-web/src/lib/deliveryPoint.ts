@@ -1,18 +1,15 @@
 'use client';
 
 /**
- * Where the customer wants things delivered: the pin on their default address.
- *
- * The catalogue only shows products from shops that deliver to this point, so
- * it is sent with every home/product request. Kept in localStorage so a
- * returning visitor sees their own area straight away, and broadcast as a
- * window event so the home feed reloads when it changes.
+ * Delivery point (default address pin). Sent with home/product requests since
+ * the catalogue depends on it. Stored in localStorage and broadcast as a window
+ * event so the home feed reloads on change.
  */
 export interface DeliveryPoint {
   lat: number;
   lng: number;
   label?: string;
-  /** Filled when the point came from the phone's GPS: the address found there, ready for the address form. */
+  /** Set when the point came from GPS: the geocoded address, for the address form. */
   address?: {
     line?: string;
     line1?: string;
@@ -47,7 +44,7 @@ export function setDeliveryPoint(point: DeliveryPoint | null) {
     if (point) localStorage.setItem(KEY, JSON.stringify(point));
     else localStorage.removeItem(KEY);
   } catch {
-    /* storage blocked - the point simply is not remembered */
+    /* storage blocked, just don't remember it */
   }
   if (JSON.stringify(point) !== before) window.dispatchEvent(new Event(POINT_EVENT));
 }

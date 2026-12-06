@@ -32,15 +32,14 @@ interface Hit {
 
 const START = { lat: 24.7, lng: 83.07 }; // Robertsganj, until the customer moves the pin
 
-/** City, state and PIN for a pin (Google Geocoding). Failure just leaves the form as it was. */
+/** City/state/PIN for a pin via Google Geocoding. Leaves the form alone on failure. */
 export async function reverse(lat: number, lng: number): Promise<Partial<PickedPlace>> {
   return reverseGeocode(lat, lng);
 }
 
 /**
- * Half-screen map to place the delivery pin: search a PIN code, landmark or
- * street, move the map under the fixed pin to the exact doorstep, or jump to the
- * phone's own position with "Use my current location".
+ * Half-screen map for the delivery pin: search a PIN/landmark/street, move the
+ * map under the fixed pin, or "Use my current location".
  */
 export function LocationPicker({ value, onPick, showNearest = false }: { value?: { lat: number; lng: number }; onPick: (p: PickedPlace) => void; showNearest?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
@@ -62,7 +61,7 @@ export function LocationPicker({ value, onPick, showNearest = false }: { value?:
   const nearTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const whLayer = useRef<import('leaflet').LayerGroup | null>(null);
 
-  /** Marker on the warehouse and the ROAD to the pin (never a straight line), so the customer sees how a rider would come. */
+  /** Warehouse marker plus the road route to the pin. */
   const drawWarehouse = useCallback((_pin: { lat: number; lng: number }, wh: NearestWarehouse | null) => {
     const L = leaflet.current;
     const map = mapRef.current;
@@ -97,8 +96,7 @@ export function LocationPicker({ value, onPick, showNearest = false }: { value?:
     }, 350);
   }, [showNearest, drawWarehouse]);
 
-  // Last point handed to onPick, so the map's own moveend after a jump
-  // (search, GPS) does not look the same address up twice.
+  // last point sent to onPick, so moveend after a jump doesn't geocode twice
   const lastRef = useRef<{ lat: number; lng: number } | null>(null);
 
   const place = useCallback(
@@ -122,13 +120,10 @@ export function LocationPicker({ value, onPick, showNearest = false }: { value?:
       // Start where the customer is (the delivery point) when the address has no pin yet.
       const here = getDeliveryPoint();
       const start = value ?? (here ? { lat: here.lat, lng: here.lng } : START);
-      // Keep one-finger vertical swipes available for page scrolling. Customers
-      // explicitly enable map movement while positioning the pin.
+  // one-finger vertical swipes scroll the page; map movement is opt-in
       const map = L.map(box.current, { zoomControl: true, attributionControl: true, dragging: false }).setView([start.lat, start.lng], value || here ? 17 : 13);
       await addBaseLayer(L, map, mapsCfgRef.current);
-      // The pin stays fixed in the middle of the map and the map moves under it
-      // (Blinkit / Zepto style). Dragging a small marker with a finger was
-      // unreliable on phones, so the spot under the pin is what gets saved.
+      // fixed centre pin, the map moves under it (dragging a marker was unreliable on phones)
       map.on('moveend', () => {
         const c = map.getCenter();
         const last = lastRef.current;
@@ -139,8 +134,7 @@ export function LocationPicker({ value, onPick, showNearest = false }: { value?:
       map.on('click', (e) => map.panTo(e.latlng));
       mapRef.current = map;
       if (movingPinRef.current) map.dragging.enable();
-      // The map opened on the customer's own spot: that is already a valid
-      // pin, so save it without making them nudge the map first.
+      // opened on the customer's own spot, that's already a valid pin
       if (!value && here) place(start.lat, start.lng, false);
     })();
     return () => {
@@ -194,7 +188,7 @@ export function LocationPicker({ value, onPick, showNearest = false }: { value?:
 
   return (
     <div className={s.wrap}>
-      {/* A div, not a form: this picker sits inside other forms (address, warehouse), and a nested form made Search submit the page. */}
+      {/* div, not form: this sits inside other forms and a nested form made Search submit the page */}
       <div className={s.search} role="search">
         <Icon name="search" size={17} />
         <input

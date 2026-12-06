@@ -1,4 +1,4 @@
-/* Opens Google's and Facebook's own sign-in windows and hands back an access token for the server to check. */
+/* Google/Facebook sign-in popups; returns an access token for the server to verify. */
 
 declare global {
   interface Window {
@@ -60,13 +60,10 @@ export async function facebookAccessToken(appId: string): Promise<string> {
 const IG_STATE = 'bingoor_ig_state';
 const IG_NEXT = 'bingoor_ig_next';
 
-/** Where Instagram sends the customer back to; must be listed as a redirect URI in the Meta app. */
+/** Instagram redirect URI, must be registered in the Meta app. */
 export const instagramRedirectUri = () => `${window.location.origin}/auth/instagram`;
 
-/**
- * Continue with Instagram: Instagram has no popup SDK, so the page goes to
- * Instagram's own login and comes back to /auth/instagram with a code.
- */
+/** Instagram has no popup SDK: redirect to its login, comes back to /auth/instagram with a code. */
 export function startInstagramLogin(appId: string, next: string) {
   const state = Array.from(crypto.getRandomValues(new Uint8Array(32)), (n) => n.toString(16).padStart(2, '0')).join('');
   try {
@@ -84,7 +81,7 @@ export function startInstagramLogin(appId: string, next: string) {
   window.location.assign(url.toString());
 }
 
-/** Reads (once) what startInstagramLogin saved: whether the state matches, and where to go next. */
+/** Read (once) what startInstagramLogin saved: state match and where to go next. */
 export function finishInstagramLogin(state: string | null): { ok: boolean; next: string } {
   let saved: string | null = null;
   let next = '/';

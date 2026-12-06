@@ -8,7 +8,7 @@ import { getErrorMessage } from '../../../lib/client';
 import { finishInstagramLogin, instagramRedirectUri } from '../../../lib/social';
 import { Alert, PageLoader } from '../../../components/ui';
 
-/** Instagram sends the customer back here with a one-time code; the server finishes the sign-in. */
+/** Instagram redirects back here with a one-time code; the server finishes login. */
 function InstagramReturn() {
   const params = useSearchParams();
   const router = useRouter();

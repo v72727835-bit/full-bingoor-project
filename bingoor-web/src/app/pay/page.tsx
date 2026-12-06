@@ -7,9 +7,9 @@ import { payWithRazorpay } from '../../lib/razorpay';
 import { Alert, Button, PageLoader } from '../../components/ui';
 
 /**
- * Where the Bingoor phone app sends a customer to pay online. The app passes the prepared
- * Razorpay order in the link's #fragment (never sent to any server); the order itself is only
- * created once the server has verified the payment.
+ * Online payment page for the phone app. The app passes the Razorpay order in
+ * the #fragment (never sent to a server); the order is only created after the
+ * server verifies the payment.
  */
 export default function PayPage() {
   const [state, setState] = useState<'starting' | 'paying' | 'done' | 'error'>('starting');

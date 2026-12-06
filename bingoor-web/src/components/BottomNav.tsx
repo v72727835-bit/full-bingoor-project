@@ -32,8 +32,7 @@ export function BottomNav() {
   const { t } = useLanguage();
   const count = cart?.itemCount ?? 0;
 
-  // The festival tab takes the second slot while the admin has it switched on,
-  // so Search drops off rather than crowding five tabs into six.
+  // festival tab takes slot 2 when enabled and Search drops off
   const tabs: Tab[] = settings?.festival?.enabled
     ? [
         TABS[0],

@@ -19,8 +19,7 @@
   overflow: hidden;
   display: grid;
   place-items: center;
-  /* Tighter, Blinkit/Zepto-style: a shorter photo area and smaller image so
-     more of the card is name + price + ADD, and more cards fit the screen. */
+  /* compact: shorter photo area so more cards fit */
   padding: 10px;
   aspect-ratio: 1 / 0.72;
 }
@@ -128,8 +127,7 @@
   padding-top: 12px;
 }
 
-/* Point 12: on a narrow card the ADD wraps under the price - keep it in the
-   bottom-right corner rather than the middle. */
+/* narrow cards wrap ADD under the price, keep it bottom-right */
 .buy > :last-child {
   margin-left: auto;
 }
@@ -167,8 +165,7 @@
   color: var(--ink-3);
 }
 
-/* Point 12: the wishlist heart sits right in the card's top corner, small,
-   so it never covers the middle of the product photo. */
+/* small heart in the top corner, off the photo */
 .heart {
   position: absolute;
   top: 4px;
@@ -251,8 +248,7 @@
   padding: 3px 6px;
 }
 
-/* Point 12: ADD sits in the photo's bottom-right corner, half over its edge
-   (Zepto / Blinkit style) instead of in the middle of the photo. */
+/* ADD in the photo's bottom-right corner, half over the edge */
 .cRow {
   position: relative;
   z-index: 1;
@@ -327,7 +323,7 @@
   right: 4px;
 }
 
-/* Point 22: ADD on an item with several sizes - "ADD" over "3 options". */
+/* ADD on an item with several sizes - "ADD" over "3 options". */
 .optAdd {
   display: inline-flex;
   flex-direction: column;

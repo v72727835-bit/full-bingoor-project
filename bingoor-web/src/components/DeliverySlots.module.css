@@ -62,7 +62,7 @@
   }
 }
 
-/* Point 18: the cart's optional "another time" chips. */
+/* the cart's optional "another time" chips. */
 .later {
   display: flex;
   flex-wrap: wrap;

@@ -7,11 +7,7 @@ import { getErrorMessage } from '../lib/client';
 import { Alert, Button } from './ui';
 import s from './NotifyMe.module.css';
 
-/**
- * Out of stock, but the customer still wants it. We take a mobile number and
- * the admin sees the request in Notifications, so the item comes back for a
- * demand we can actually count.
- */
+/** Out of stock: take a mobile number, the admin sees it under Notifications. */
 export function NotifyMe({ productId }: { productId: string }) {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
@@ -37,8 +33,7 @@ export function NotifyMe({ productId }: { productId: string }) {
 
   return (
     <div className={s.wrap}>
-      {/* The out-of-stock notice steps aside once the form is open, so the
-          customer is looking at one thing and not a message behind it. */}
+      {/* hide the out-of-stock notice while the form is open */}
       {open ? null : (
         <Alert tone="bad" icon="info">
           This item is out of stock right now.
@@ -76,10 +71,7 @@ export function NotifyMe({ productId }: { productId: string }) {
   );
 }
 
-/**
- * The button that stands in for ADD on an out-of-stock card. Tapping it opens a
- * small box for the mobile number; sending it says "we will notify you soon".
- */
+/** Replaces ADD on out-of-stock cards; opens a small box for the mobile number. */
 export function NotifyMeButton({ productId }: { productId: string }) {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);

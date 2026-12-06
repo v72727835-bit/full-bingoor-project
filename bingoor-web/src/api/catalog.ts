@@ -127,7 +127,7 @@ export const fetchPublicSettings = async (): Promise<PublicSettings> => {
   return data.data as PublicSettings;
 };
 
-/** Photos for the Gallery page and videos for the Videos page, as arranged in the super admin. */
+/** Gallery photos and Videos page entries, in the admin's order. */
 export const fetchGallery = async (): Promise<MediaItem[]> => {
   const { data } = await api.get('/gallery');
   return (data.data as Record<string, unknown>[]).map(n.media);
@@ -168,7 +168,7 @@ export interface NearestWarehouse {
   isOpen: boolean;
   /** Days for the admin's distance row (0 = same day). */
   deliveryDays: number;
-  /** The admin's delivery time for this distance, exactly as typed ("19 minutes", "Next day delivery"). */
+  /** Admin's ETA text for this distance ("19 minutes", "Next day delivery"). */
   deliveryText: string;
   /** The admin's row for this distance: minimum shopping and the delivery fee. */
   minOrder?: number;
@@ -189,13 +189,13 @@ export const fetchCoverage = async (lat: number, lng: number, route = false): Pr
   return data.data as Coverage;
 };
 
-/** #35 "See all" under the cart: the products the admin picked for the cart rows, in their sort-code order. */
+/** "See all" under the cart: admin-picked cart-row products, by sort code. */
 export const fetchPointsProducts = async (): Promise<Product[]> => {
   const { data } = await api.get('/cart/points-products');
   return ((data.data ?? []) as RawProduct[]).map(n.product);
 };
 
-/* #38: blog posts written in the admin panel. */
+/* blog posts written in the admin panel. */
 export interface BlogPost {
   _id: string;
   title: string;

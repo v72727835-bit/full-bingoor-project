@@ -3,7 +3,7 @@ import * as n from '../lib/normalize';
 import { Order, SlotKey } from '../lib/types';
 import { PageMeta } from './catalog';
 
-/** What placing an order gives back: the order(s) made, or a payment that still has to be completed. */
+/** Either the created order(s) or a payment still to complete. */
 export type PlaceResult =
   | { kind: 'placed'; order: Order; count: number }
   | { kind: 'pay'; razorpayOrderId: string; amount: number; keyId: string; payOption?: string };
@@ -30,7 +30,7 @@ export const placeOrder = async (
   return placed(body);
 };
 
-/** After the Razorpay window reports success: verify it on the server, which then places the orders. */
+/** After Razorpay reports success: server verifies, then places the orders. */
 export const confirmOnlinePayment = async (p: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }): Promise<PlaceResult> => {
   const { data } = await api.post('/orders/online/confirm', p);
   return placed(data.data);
@@ -41,7 +41,7 @@ export const fetchOrders = async (page = 1, limit = 20): Promise<{ items: Order[
   return { items: (data.data as Record<string, unknown>[]).map(n.order), meta: data.meta };
 };
 
-/** Road km from where the rider is now to the customer's door (never a straight line); null until the rider shares a position. */
+/** Road km from the rider to the door; null until the rider shares a position. */
 export const fetchRiderRoadKm = async (id: string): Promise<{ km: number | null; road: boolean }> => {
   const { data } = await api.get(`/orders/${id}/rider-distance`);
   return data.data;

@@ -11,7 +11,7 @@ import { Alert, Button, Field, Input, Textarea } from '../../components/ui';
 import { getErrorMessage } from '../../lib/client';
 import s from '../contact/contact.module.css';
 
-/** A warehouse registers itself here; the Bingoor team approves it, then it signs in to its own panel. */
+/** Warehouse self-registration; usable after the team approves it. */
 export default function WarehouseRegisterPage() {
   const [f, setF] = useState({
     name: '', phone: '', email: '', password: '', confirm: '',

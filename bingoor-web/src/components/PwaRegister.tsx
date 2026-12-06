@@ -8,9 +8,8 @@ import s from './PwaRegister.module.css';
 const DISMISS_KEY = 'bingoor_install_dismissed';
 
 /*
- * iOS Safari never fires `beforeinstallprompt`, so an iPhone visitor would
- * otherwise never be told the site can live on the home screen; there it has
- * to be done through the Share sheet. The helpers live in lib/install.ts.
+ * iOS Safari never fires beforeinstallprompt, so iPhone users need a hint
+ * about the Share sheet. Helpers are in lib/install.ts.
  */
 
 export function PwaRegister() {
@@ -22,9 +21,8 @@ export function PwaRegister() {
 
   useEffect(() => {
     if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
-      // When a deploy ships a new worker, hand over immediately and reload
-      // once. Without this a visitor can sit on a worker from an older build
-      // until every tab is closed.
+      // new worker after a deploy: take over and reload once, otherwise old
+      // workers stick around until every tab is closed
       let reloading = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (reloading) return;
@@ -65,7 +63,7 @@ export function PwaRegister() {
     try {
       localStorage.setItem(DISMISS_KEY, '1');
     } catch {
-      /* private mode — it reappears next session, which is acceptable */
+      /* private mode, it shows again next session */
     }
   };
 

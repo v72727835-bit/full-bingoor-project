@@ -60,7 +60,7 @@ function ProfileInner() {
       try {
         localStorage.setItem('bingoor_user', JSON.stringify(u));
       } catch {
-        /* private mode — the server copy is still updated */
+        /* private mode, server copy is still updated */
       }
       show('Your profile has been updated', 'success');
     } catch (err) {
@@ -128,7 +128,7 @@ function ProfileInner() {
         ))}
       </div>
 
-      {/* Point 6: iPhone users find "Add to Home Screen" here too, not only in the footer. */}
+      {/* iPhone users find "Add to Home Screen" here too, not only in the footer. */}
       <div style={{ margin: '0 0 18px' }}>
         <InstallAppButton />
       </div>

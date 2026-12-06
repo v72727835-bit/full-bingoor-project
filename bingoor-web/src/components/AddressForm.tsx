@@ -33,8 +33,7 @@ export function AddressForm({
   /** Open with the map showing (the "Open map and set your home address" buttons). */
   openMap?: boolean;
 }) {
-  // Name and phone come from the account the customer signed up with; they only
-  // have to be typed when the account has none (e.g. signed in with Google).
+  // name/phone come from the account; only asked when missing (e.g. Google login)
   const { user } = useAuth();
   const accountPhone = user?.phone && /^[6-9]\d{9}$/.test(user.phone) ? user.phone : '';
   const [f, setF] = useState<AddressInput>({
@@ -61,17 +60,16 @@ export function AddressForm({
 
   const set = <K extends keyof AddressInput>(k: K, v: AddressInput[K]) => setF((p) => ({ ...p, [k]: v }));
 
-  /** The pin moved: keep it, and fill what the map could tell us if the customer has not typed it. */
+  /** Pin moved: keep it and fill whatever the customer hasn't typed. */
   const picked = (p: PickedPlace) =>
     setF((cur) => ({
       ...cur,
       location: { lat: p.lat, lng: p.lng },
-      // City, state and PIN come from the pin, so they follow it; the house and street are only filled when empty.
+      // city/state/PIN follow the pin; house and street only when empty
       city: p.city || cur.city,
       state: matchState(p.state) || cur.state,
       pincode: p.pincode || cur.pincode,
-      // The street and area found at the pin go to "Street / area"; "Flat / house"
-      // stays for the customer, who knows it better than any map.
+      // street/area from the pin; flat/house is left to the customer
       line2:
         [p.line1, p.area].filter(Boolean).join(', ') ||
         // No street name at this spot: the first parts of the full address (village / locality).
@@ -101,8 +99,7 @@ export function AddressForm({
     }
     setLocating(true);
     setGeoMsg({ tone: 'ok', text: 'Finding your exact location… if your browser asks, tap Allow.' });
-    // Hard stop so the spinner can never run forever (a permission prompt left untouched, a
-    // reverse-geocode that stalls): give up after 15s and let the customer type or drop the pin.
+    // give up after 15s (ignored permission prompt, stuck reverse geocode)
     const guard = setTimeout(() => {
       setLocating(false);
       setGeoMsg({ tone: 'bad', text: 'Finding your location took too long. Turn on GPS, or type the address / drop the pin on the map.' });
@@ -142,9 +139,7 @@ export function AddressForm({
     return () => clearTimeout(t);
   }, [openMap]);
 
-  // A new address starts from where the customer is right now: what the
-  // location step already found is filled in at once, then a fresh GPS reading
-  // makes it exact.
+  // new address starts from the current location, then a fresh GPS fix refines it
   useEffect(() => {
     if (initial) return;
     const point = getDeliveryPoint();
@@ -170,10 +165,8 @@ export function AddressForm({
       setEditContact(true);
       return;
     }
-    // A map pin helps the rider and gives an exact delivery distance, but it is
-    // not required: a typed address with a valid PIN is enough to order. (Many
-    // customers deny location access or are on a desktop with no GPS, and
-    // blocking them here stopped the order from ever being placed.)
+    // Pin is optional: a typed address with a valid PIN is enough. Lots of people
+    // deny location or are on desktop, and requiring it blocked their orders.
     setSaving(true);
     try {
       const body: AddressInput = { ...f };

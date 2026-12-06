@@ -12,11 +12,8 @@ import { FestivalPage } from '../../lib/types';
 import s from './festival.module.css';
 
 /**
- * The festival tab (Rakhi, Diwali, …).
- *
- * A cover banner, then one row per aisle the admin picked. Each row shows the
- * first products with a "See all" that opens the aisle, so the page is laid
- * out like the home feed and needs no release when the festival changes.
+ * Festival tab (Rakhi, Diwali...): cover banner, then one row per admin-picked
+ * aisle with a "See all". Laid out like the home feed.
  */
 export default function FestivalTab() {
   const [page, setPage] = useState<FestivalPage | null>(null);
@@ -32,7 +29,7 @@ export default function FestivalTab() {
   };
   useEffect(() => {
     load();
-    // The rows depend on where the customer is (far customers see only the admin's picks, point 37).
+    // rows depend on location (far customers only see admin picks)
     window.addEventListener(POINT_EVENT, load);
     return () => window.removeEventListener(POINT_EVENT, load);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -92,7 +89,7 @@ export default function FestivalTab() {
               <ProductCard key={p.id} product={p} compact tint={section.category.tint} />
             ))}
           </Rail>
-          {/* Straight into the aisle, where every child category is listed, with a peek at the first products. */}
+          {/* opens the aisle with all its child categories */}
           <div className={s.seeAll}>
             <SeeAll
               href={`/categories/${section.category.slug}`}

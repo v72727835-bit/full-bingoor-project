@@ -40,7 +40,7 @@ export default function Page() {
           {post.cover ? <img
               src={post.cover}
               alt=""
-              // Point 38: a tall photo used to fill the whole screen; keep it a banner.
+              // a tall photo used to fill the whole screen; keep it a banner.
               style={{ width: '100%', maxHeight: 360, aspectRatio: '16 / 9', objectFit: 'cover', display: 'block', borderRadius: 12, marginBottom: 18 }}
             /> : null}
           <RichText text={post.body ?? ''} />
