@@ -13,7 +13,7 @@ import { Banner } from '../ui/Feedback';
 import { Screen } from '../ui/Screen';
 import { Txt } from '../ui/Text';
 
-/** Total coins: a video, what shopping earns, the balance, and the two buttons that lead to Work from home. */
+/** Total coins: video, earnings info, balance, Work from home buttons. */
 export function CoinsScreen() {
   const navigation = useNavigation<AppNav>();
   const [data, setData] = useState<CoinsSummary | null>(null);

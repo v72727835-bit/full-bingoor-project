@@ -11,7 +11,7 @@ import { useToast } from '../ui/Toast';
 
 const GSTIN = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 
-/** The customer's GST number, right under the tip (Blinkit-style). Saved on their profile; the invoice prints it under their name. */
+/** Customer GSTIN under the tip. Saved on the profile, printed on the invoice. */
 export function GstBox() {
   const { user, applyUser } = useAuth();
   const toast = useToast();

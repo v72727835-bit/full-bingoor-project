@@ -8,9 +8,8 @@ import { useLocalName } from '../store/language';
 import { smallPhoto } from '../ui/SmartImage';
 
 /**
- * An uploaded photo covers the whole tile edge to edge; without one, the
- * bundled artwork sits centred on the tint. The parent must clip
- * (`overflow: 'hidden'`) and carry the corner radius.
+ * Uploaded photo fills the tile; otherwise bundled art centred on the tint.
+ * Parent must clip (`overflow: 'hidden'`) and set the radius.
  */
 export function CategoryArt({ category, size }: { category: Pick<Category, 'icon' | 'image'>; size: number }) {
   const [failed, setFailed] = React.useState(false);
@@ -28,13 +27,7 @@ export function CategoryArt({ category, size }: { category: Pick<Category, 'icon
   return <Illustration name={category.icon} size={size} />;
 }
 
-/**
- * A square of colour with the aisle's artwork in it, label underneath.
- *
- * The label sits below the tile rather than on top of it so two- and
- * three-word names never overlap the picture or get cut - the failure mode
- * of every grid that tries to put text inside the swatch.
- */
+/** Coloured square with the aisle art, label below it so long names don't overlap the art. */
 export function CategoryTile({
   category,
   width,

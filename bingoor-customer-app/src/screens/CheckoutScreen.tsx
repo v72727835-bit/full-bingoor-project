@@ -52,7 +52,7 @@ function describeProblem(p: CheckoutProblem): string {
   return `${where}: ${p.reason.replace(/_/g, ' ')}`;
 }
 
-/* The six ways to pay (names, notes and % come from the admin panel; these are the defaults). */
+/* payment options; names, notes and % come from admin, these are defaults */
 const PAY_ICON: Record<PayKey, React.ComponentProps<typeof Ionicons>['name']> = {
   upi: 'flash-outline', cod: 'cash-outline', debit: 'card-outline', netbanking: 'business-outline', credit: 'card-outline', rupay: 'card-outline',
 };
@@ -88,9 +88,9 @@ export function CheckoutScreen() {
   const [quoteDays, setQuoteDays] = useState<number | null>(null);
   const [quoteDistanceKm, setQuoteDistanceKm] = useState<number | null>(null);
   const [quoteText, setQuoteText] = useState<string | undefined>(undefined);
-  // The server's bill for this basket and address (handling, delivery, total) - what the order is charged.
+  // server bill for this basket + address, what the order is charged
   const [bill, setBill] = useState<{ handlingFee: number; deliveryFee: number; baseDeliveryFee: number; total: number } | null>(null);
-  // A tip for the delivery partner (rupees); the server adds it to the first order and pays all of it to the rider.
+  // rider tip (Rs); server adds it to the first order, all of it goes to the rider
   const tip = useTip();
   const options = (settings?.paymentOptions?.length ? settings.paymentOptions : FALLBACK_PAY).filter(
     (o) => o.enabled !== false && (o.key === 'cod' || settings?.onlinePaymentOn),
@@ -123,8 +123,7 @@ export function CheckoutScreen() {
     .filter((i) => i.onlineAvailable === false)
     .map((i) => i.name);
 
-  // Point 8: cash on delivery switched off after the admin's daily cut-off (IST).
-  // Trust the server's flag, but also recompute live so it flips at the cut-off
+  // COD cut-off (IST). Use the server flag but recompute so it flips on the
   // minute without a refetch.
   const codCut = settings?.codCutoff;
   const codTimeBlocked = (() => {
@@ -185,10 +184,8 @@ export function CheckoutScreen() {
     try {
       const list = await fetchAddresses();
       setAddresses(list);
-      // Deliver to the location set in the header, not always "home": pick the
-      // saved address whose pin matches the current delivery point (the place the
-      // customer is shopping for), then the default, then the first. So an order
-      // placed for another location goes there, and the rider navigates there.
+      // Deliver to the header location, not always home: saved address matching
+      // the current delivery point, else the default, else the first.
       const point = deliveryPointParams();
       const r = (n: number) => Math.round(n * 1000) / 1000;
       const atPoint = point
@@ -442,8 +439,7 @@ export function CheckoutScreen() {
             Payment method
           </Txt>
 
-          {/* Some aisles are switched off for cash on delivery, and the admin
-              writes the line the customer reads here. */}
+          {/* no-COD aisles; the admin writes this line */}
           {codBlocked.length > 0 ? (
             <Banner
               tone="warning"

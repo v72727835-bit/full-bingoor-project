@@ -16,10 +16,7 @@ import { tapAdd } from '../utils/haptics';
 
 type Suggestion = NonNullable<CartView['points']>['suggestions'][number];
 
-/**
- * A points product as a card product, so ADD shows in the cart at once (like a product card's ADD) instead
- * of waiting for the server. It joins the basket's own warehouse group.
- */
+/** Points product shaped as a card product so ADD updates instantly; joins the basket's warehouse group. */
 export function suggestionAsProduct(sg: Suggestion, cart: CartView): ProductSummary {
   const g = cart.groups[0]?.shop;
   return {
@@ -30,14 +27,14 @@ export function suggestionAsProduct(sg: Suggestion, cart: CartView): ProductSumm
 }
 
 /**
- * #35 / point 15: the hidden cart-points rule in the app, in the client's order: nothing is added while the
- * customer shops. Only once their own shopping reaches the minimum for their distance (`ready`) and the points
- * are still short do these rows of points products show. If they press Proceed without picking one, the cart
- * screen adds one for them then. The rows (up to three) slide sideways and follow the admin's sort code.
+ * Hidden cart points rule: nothing is added while shopping. Once the customer's
+ * own shopping reaches the distance minimum (`ready`) and points are short,
+ * these rows show. Proceed without picking adds one automatically. Up to three
+ * horizontal rows, admin sort order.
  */
 export function CartPoints({ ready = true, keepOpen = false, header, onSheetOpenChange }: {
   ready?: boolean;
-  /** PDF8: keep the products on screen after the points product was added for the customer (points met). */
+  /** Keep the products visible after the points product was auto-added (points met). */
   keepOpen?: boolean;
   /** Shown above the products (the timer message after the added product was taken out). */
   header?: React.ReactNode;
@@ -51,7 +48,7 @@ export function CartPoints({ ready = true, keepOpen = false, header, onSheetOpen
   useEffect(() => {
     onSheetOpenChange?.(allOpen);
   }, [allOpen, onSheetOpenChange]);
-  // The last products offered: once the points are met the server sends none, but the rows stay on screen.
+  // server sends none once points are met; keep the last ones on screen
   const [lastList, setLastList] = useState(pts?.suggestions ?? []);
   useEffect(() => {
     if (pts?.suggestions?.length) setLastList(pts.suggestions);
@@ -80,7 +77,7 @@ export function CartPoints({ ready = true, keepOpen = false, header, onSheetOpen
     (Math.min(width, 520) - gutter * 2 - space.md) / 2,
   );
 
-  // The "see all" sheet stays open even after a product is added (it is closed only with its cross).
+  // "see all" sheet stays open after adding, only the cross closes it
   const sheetEl = (
     <Sheet
       visible={allOpen}
@@ -163,8 +160,8 @@ export function CartPoints({ ready = true, keepOpen = false, header, onSheetOpen
                   </Txt>
                 ) : null}
                 <Txt variant="label">{currency(sg.price)}</Txt>
-                {/* PDF: ADD looked dead - the product went into the cart list far above while the card still said
-                    ADD. Once it is in the cart the card shows its quantity with - / +, like a product card. */}
+                {/* once in the cart, show qty with -/+ like a product card
+                    (plain ADD looked like nothing happened) */}
                 {quantityOf(sg.productId) > 0 ? (
                   <Stepper
                     value={quantityOf(sg.productId)}

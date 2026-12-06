@@ -14,7 +14,7 @@ import { useToast } from '../ui/Toast';
 /** What the customer is told when they press Withdraw your salary. */
 const WITHDRAW_MESSAGE = 'Whenever you complete the target, the bank detail form will appear to you automatically and you can withdraw your salary.';
 
-/** Work from home: a video, how the referral works, the customer's own code to share, and the FAQ. */
+/** Work from home: video, how referrals work, own code, FAQ. */
 export function WorkFromHomeScreen() {
   const toast = useToast();
   const [data, setData] = useState<CoinsSummary | null>(null);

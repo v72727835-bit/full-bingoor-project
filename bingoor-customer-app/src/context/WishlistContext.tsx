@@ -18,11 +18,10 @@ interface WishlistApi {
 const WishlistContext = createContext<WishlistApi | undefined>(undefined);
 
 /**
- * Wishlist state shared by the heart button on every card and the Saved page.
- * The toggle updates locally first so the heart fills instantly, then reverts
- * if the server rejects it.
+ * Wishlist for the heart buttons and the Saved page. Optimistic toggle,
+ * reverted if the server rejects it.
  */
-/* Which products are saved, kept outside React state so a heart tap re-renders only that one card. */
+/* saved ids live outside React state so a tap only re-renders that card */
 let savedIds = new Set<string>();
 const listeners = new Set<() => void>();
 const publishSaved = (next: Set<string>) => {
@@ -34,7 +33,7 @@ const subscribeSaved = (l: () => void) => {
   return () => listeners.delete(l);
 };
 
-/** True when this product is in the wishlist. Re-renders only when THIS product's state changes. */
+/** Whether this product is saved; re-renders only when it changes. */
 export function useIsSaved(productId: string): boolean {
   return useSyncExternalStore(subscribeSaved, () => savedIds.has(productId), () => savedIds.has(productId));
 }
@@ -42,7 +41,7 @@ export function useIsSaved(productId: string): boolean {
 type Toggle = (product: Pick<ProductSummary, '_id' | 'name'>) => Promise<void>;
 const ToggleContext = createContext<Toggle | undefined>(undefined);
 
-/** The heart's action, stable across renders (cards using it never re-render because the wishlist changed). */
+/** Stable toggle action. */
 export function useWishlistToggle(): Toggle {
   const t = useContext(ToggleContext);
   if (!t) throw new Error('useWishlistToggle must be used inside <WishlistProvider>');
@@ -87,8 +86,8 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
 
   const isSaved = useCallback((productId: string) => ids.has(productId), [ids]);
 
-  // Instant: the heart and the message change at once; the server is told in the background and the change is
-  // undone (with a message) only if it refuses. No full reload of the list afterwards.
+  // optimistic: update heart + toast now, tell the server in the background,
+  // undo with a message only if it refuses
   const toggle = useCallback<Toggle>(
     async (product) => {
       const saved = savedIds.has(product._id);

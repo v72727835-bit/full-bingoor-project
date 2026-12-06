@@ -32,7 +32,7 @@ export async function socialCodeLoginRequest(provider: 'facebook' | 'instagram',
   return data.data;
 }
 
-/** Continue with Google / Facebook: the server checks the token with the provider and signs the customer in. */
+/** Google/Facebook login; the server verifies the token with the provider. */
 export async function socialLoginRequest(provider: 'google' | 'facebook', accessToken: string): Promise<AuthResult> {
   const { data } = await api.post<ApiEnvelope<AuthResult>>(`/auth/${provider}`, provider === 'google' ? { idToken: accessToken } : { accessToken });
   return data.data;

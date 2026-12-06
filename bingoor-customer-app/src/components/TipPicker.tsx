@@ -5,7 +5,7 @@ import { ms, radius, space, themed } from '../theme';
 import { Txt } from '../ui/Text';
 import { TextField } from '../ui/TextField';
 
-/** Tip for the delivery partner. Shared by the cart and checkout, so a tip picked in the cart is kept. */
+/** Rider tip, shared by cart and checkout. */
 export function TipPicker() {
   const tip = useTip();
   const [custom, setCustom] = useState('');

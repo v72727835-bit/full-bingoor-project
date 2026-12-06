@@ -1,10 +1,8 @@
 /**
- * Two palettes, identical key for key, so a component never asks which mode it
- * is in - it just reads `c.inkMuted` and gets something readable either way.
+ * Light and dark palettes with identical keys.
  *
- * Every foreground/background pair below was measured: body text clears
- * WCAG AA (4.5:1) and UI shapes clear 3:1. `inkFaint` is the one deliberate
- * 3.6:1 - it is for placeholders and disabled states, never for prose.
+ * Contrast checked: body text >= 4.5:1 (AA), UI shapes >= 3:1. `inkFaint` is
+ * 3.6:1 on purpose, placeholders/disabled only.
  */
 export interface Palette {
   mode: 'light' | 'dark';
@@ -212,20 +210,14 @@ export const dark: Palette = {
   brandLight: '#FFD21F',
 };
 
-/**
- * Backend sends one pastel per category, chosen for a white page. Dropped
- * straight onto a dark page those pastels glow, so in dark mode we keep the
- * hue and borrow the page's own darkness for the rest.
- */
+/** Category pastels come from the backend for a white page; in dark mode keep the hue on a dark base. */
 export function sectionTint(hex: string | undefined, p: Palette): string {
   if (!hex) return p.surfaceTint;
   if (p.mode === 'light') return hex;
   const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(hex.trim());
   if (!m) return p.surfaceTint;
   const [r, g, b] = [1, 2, 3].map((i) => parseInt(m[i], 16));
-  // A fifth of the pastel over the card surface the tiles sit on. Enough for
-  // each aisle to read as its own colour, not enough to lift the background
-  // into the range where the label stops clearing AA.
+  // 20% pastel over the card surface: distinct per aisle, label still passes AA
   const base = [0x12, 0x1a, 0x15];
   const mix = [r, g, b].map((v, i) => Math.round(base[i] + (v - base[i]) * 0.22));
   return `#${mix.map((v) => v.toString(16).padStart(2, '0')).join('')}`;

@@ -7,9 +7,8 @@ import type { AppNav } from '../navigation/types';
 import { hitSlop, ms, radius, themed } from '../theme';
 
 /**
- * Point 30: full-screen promo pages the admin uploads. One appears on a timer
- * (every `intervalSeconds`, default 3.5 min), a different page each time, and
- * closes with the cross. Turned on/off from the admin panel.
+ * Full-screen promo pages from admin. One shows every `intervalSeconds`
+ * (default 3.5 min), rotating. Toggled in the admin panel.
  */
 export function PopupPages() {
   const { data: settings } = usePublicSettingsQuery();
@@ -60,8 +59,7 @@ export function PopupPages() {
     }
   };
 
-  // One fixed 3:4 frame for every promo (big or small upload), with the cross on the
-  // frame's own corner - it no longer floats far above a small banner.
+  // fixed 3:4 frame for all promos, cross on the frame's corner
   const frameW = Math.min(width - ms(48), 400, (height * 0.78 * 3) / 4);
   const frameH = (frameW * 4) / 3;
 
@@ -84,8 +82,7 @@ export function PopupPages() {
 const styles = themed(() => ({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.82)', alignItems: 'center', justifyContent: 'center' },
   fill: { alignItems: 'center', justifyContent: 'center' },
-  // Point: the cross sits above the picture's top edge and is bigger, so it is
-  // easy to find and never covers the promo.
+  // bigger cross above the image's top edge so it doesn't cover the promo
   close: {
     position: 'absolute',
     top: -ms(56),

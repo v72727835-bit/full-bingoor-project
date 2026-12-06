@@ -72,8 +72,7 @@ export function ProductDetailScreen() {
 
   useEffect(() => () => void (mounted.current = false), []);
 
-  // The product comes from the Redux cache, so opening it again (or from a
-  // second rail) is instant; reviews load alongside once we know its id.
+  // product from the Redux cache; reviews load once we have the id
   const area = useDeliveryPointKey();
   const { data: home } = useHomeQuery(area);
   const { data, error: queryError, refetch } = useProductQuery({ id: params.id, at: area, point: deliveryPointParams() });
@@ -264,8 +263,7 @@ export function ProductDetailScreen() {
               <View style={styles.variantRow}>
                 {product.variants.map((v) => {
                   const on = v.slug === product.slug;
-                  // The saving is the whole reason a bigger pack exists, so the
-                  // chip carries it rather than leaving the customer to compare.
+                  // show the saving on the chip
                   const off = v.mrp && v.mrp > v.price ? Math.round(((v.mrp - v.price) / v.mrp) * 100) : 0;
                   return (
                     <Pressable
@@ -378,7 +376,7 @@ export function ProductDetailScreen() {
           <>
             <Divider />
             <View style={styles.block}>
-              {/* A closed box with an arrow: tap to read the description (formatted as in the admin panel). */}
+              {/* collapsed description, tap to expand */}
               <Pressable
                 onPress={() => setDescOpen((v) => !v)}
                 accessibilityRole="button"
@@ -872,9 +870,7 @@ const styles = themed(({ c, elevation }) => ({
   },
   variantOn: { borderColor: c.brand, backgroundColor: c.brandSurface },
   variantOut: { opacity: 0.55 },
-  /* Kept inside the chip rather than overhanging its top edge: Android clips
-     a child drawn outside its parent, so an overhanging badge would vanish
-     there while looking right on iOS. */
+  /* inside the chip, not overhanging: Android clips children outside the parent */
   variantOffTag: {
     alignSelf: 'flex-start',
     paddingHorizontal: ms(6),

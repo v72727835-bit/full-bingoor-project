@@ -14,7 +14,7 @@ interface Props {
   size?: 'sm' | 'md';
   /** Solid brand fill, the way a quick-commerce card shows quantity. */
   solid?: boolean;
-  /** Called instead of onChange(0) when the user taps minus at the minimum. */
+  /** Called instead of onChange(0) when minus is tapped at the minimum. */
   onRemove?: () => void;
   style?: ViewStyle;
 }

@@ -21,13 +21,7 @@ import { Pill } from '../ui/Surface';
 import { Txt } from '../ui/Text';
 import { TextField } from '../ui/TextField';
 
-/**
- * "Chat with customer care".
- *
- * One thread per problem rather than a one-shot form: the customer describes
- * it once, every reply from the team lands in the same place, and nobody has
- * to repeat themselves on the phone.
- */
+/** Customer care chat, one thread per problem with all the replies. */
 export function SupportScreen() {
   const [tickets, setTickets] = useState<Ticket[] | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);

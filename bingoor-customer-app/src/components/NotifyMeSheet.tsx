@@ -10,13 +10,7 @@ import { Sheet } from '../ui/Sheet';
 import { Txt } from '../ui/Text';
 import { TextField } from '../ui/TextField';
 
-/**
- * Out of stock, but the customer still wants it.
- *
- * We take a mobile number and the request lands in the admin's Notifications
- * list, so restocking follows demand we can actually count rather than a
- * guess - and the customer gets a message instead of checking back.
- */
+/** Out of stock: take a mobile number; the request shows up in the admin's Notifications. */
 export function NotifyMeSheet({
   visible,
   onClose,

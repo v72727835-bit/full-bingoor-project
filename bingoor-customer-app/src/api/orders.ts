@@ -31,7 +31,7 @@ export async function fetchOrders(params: { active?: boolean; status?: OrderStat
   return { items: data.data, meta: data.meta };
 }
 
-/** Road km from where the rider is now to the customer's door (never a straight line); null until the rider shares a position. */
+/** Road km from the rider to the door; null until the rider shares a position. */
 export async function fetchRiderRoadKm(id: string): Promise<{ km: number | null; road: boolean }> {
   const { data } = await api.get<ApiEnvelope<{ km: number | null; road: boolean }>>(`/orders/${id}/rider-distance`);
   return data.data;
@@ -55,7 +55,7 @@ export async function reorder(id: string): Promise<{ cart: CartView; skipped: { 
   return data.data;
 }
 
-/** The server's priced cart for the delivery point: the same numbers the order is charged with. */
+/** Server-priced cart for the delivery point (same numbers the order is charged). */
 export interface CartQuote {
   distanceKm: number | null;
   subtotal: number;
@@ -70,11 +70,11 @@ export interface CartQuote {
   twoHourFee: number;
   total: number;
   days?: number;
-  /** The admin's delivery time for this distance, e.g. "19 minutes". */
+  /** Admin ETA text for this distance, e.g. "19 minutes". */
   deliveryText?: string;
 }
 
-/** The shopping minimum for the customer's distance (e.g. 199 nearby, 1199 far) and the bill lines. */
+/** Shopping minimum for the distance (e.g. 199 near, 1199 far) and the bill lines. */
 export async function fetchCartQuote(point?: { lat: number; lng: number } | null): Promise<CartQuote> {
   const { data } = await api.get<ApiEnvelope<CartQuote>>('/cart/quote', {
     params: { slot: 'instant', ...(point ? { lat: point.lat, lng: point.lng } : {}) },

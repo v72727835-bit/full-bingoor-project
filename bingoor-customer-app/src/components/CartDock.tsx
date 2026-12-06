@@ -7,12 +7,8 @@ import { SmartImage } from '../ui/SmartImage';
 import { Txt } from '../ui/Text';
 
 /**
- * The "View cart" pill that floats above the tab bar once something is in the
- * basket.
- *
- * It sits where the thumb already is, shows the last few things you added so
- * you can see the tap landed, and slides away on the Cart tab itself where it
- * would only be pointing at the page you are already on.
+ * Floating "View cart" pill above the tab bar when the basket isn't empty.
+ * Shows the last few items added; hidden on the Cart tab.
  */
 export function CartDock({ hidden, bottom, onPress }: { hidden: boolean; bottom: number; onPress: () => void }) {
   const { cart } = useCart();

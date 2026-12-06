@@ -33,7 +33,7 @@ import { useToast } from '../ui/Toast';
 import { isValidPhone, isValidPincode, normalizePhone } from '../utils/validation';
 import { getPhoneLocation, locationMessage, offerLocationFix, problemFromError } from '../utils/location';
 
-/** Google's state name as it appears in our list (e.g. "Rajasthan"), if it is one of them. */
+/** Google's state name if it matches one in our list (e.g. "Rajasthan"). */
 function matchState(name?: string): string | undefined {
   if (!name) return undefined;
   const key = name.toLowerCase().replace(/[^a-z]/g, '');
@@ -80,8 +80,8 @@ export function AddressFormScreen() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  // `location` is the pin the address is saved with. A new address has none until the customer
-  // taps "Use my current location" or moves the map pin; the map only starts near them.
+  // pin saved with the address. New addresses have none until "Use my current
+  // location" or moving the map; the map just starts nearby.
   const [location, setLocation] = useState<{ lat: number; lng: number } | undefined>(existing?.location);
   const [mapPoint, setMapPoint] = useState<{ lat: number; lng: number } | undefined>(existing?.location ?? deliveryPointParams() ?? undefined);
   // The warehouse an order to this pin comes from: distance, place on the map and delivery time.
@@ -111,9 +111,8 @@ export function AddressFormScreen() {
     fieldY.current[key] = e.nativeEvent.layout.y;
   };
   const scrollToError = (errs: Record<string, string>) => {
-    // Point: on save, take the customer to what needs fixing - up to the
-    // "use my current location" button when the pin is missing, otherwise down
-    // to the first field in the map form that has an error.
+    // on save, scroll to what needs fixing: the location button if there's no pin,
+    // else the first field with an error
     const order = ['location', 'name', 'phone', 'line1', 'line2', 'city', 'state', 'pincode'];
     const first = order.find((k) => errs[k]);
     if (!first) return;
@@ -160,9 +159,8 @@ export function AddressFormScreen() {
       setFocusKey((k) => k + 1);
       setLocation(point);
       setErrors((e) => ({ ...e, location: '' }));
-      // Indoors the phone often falls back to a coarse Wi-Fi/cell fix that can be a
-      // street or two off. Warn the customer to drag the pin exactly onto their door,
-      // so the order does not go to the wrong place.
+      // indoors the fix is often wifi/cell and a street or two off, so tell them
+      // to move the pin onto their door
       if (Number.isFinite(accuracy) && accuracy > 80) {
         setFormError('Your location is approximate (about ' + Math.round(accuracy) + ' m off). Move the map so the pin sits exactly on your door before saving.');
       } else {
@@ -296,8 +294,7 @@ export function AddressFormScreen() {
             Move the map with your finger to put the pin on your entrance. Street, city, state and PIN fill in by themselves.
           </Txt>
 
-          {/* Someone else in the house usually has the pin already - sending
-              it over on WhatsApp beats walking to the gate to fetch GPS. */}
+          {/* let someone else in the house send their pin over WhatsApp */}
           <View style={styles.pinRow}>
             <Button
               label="Copy pin"

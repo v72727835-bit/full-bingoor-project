@@ -45,8 +45,7 @@ export function SearchScreen() {
     return () => clearTimeout(t);
   }, []);
 
-  // Debounced type-ahead. Results are cleared as soon as the query changes so
-  // the user never sees stale rows under a new search term.
+  // debounced; clear results as soon as the query changes so old rows don't linger
   useEffect(() => {
     const term = query.trim();
     if (term.length < 2) {

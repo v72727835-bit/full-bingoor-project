@@ -3,10 +3,8 @@ import { StyleSheet, TextStyle, View } from 'react-native';
 import { Txt } from '../ui/Text';
 
 /*
- * Product descriptions can be formatted HTML (pasted from Word or a website in the
- * admin panel). The website renders it directly; here it is turned into plain
- * Text blocks: headings, bold / italic / underline, lists and the font size the
- * admin used. No WebView or extra native library is needed.
+ * Descriptions can be HTML from the admin panel. Rendered here as plain Text
+ * blocks (headings, bold/italic/underline, lists, font size), no WebView.
  */
 
 type Run = { text: string; bold?: boolean; italic?: boolean; underline?: boolean; size?: number };

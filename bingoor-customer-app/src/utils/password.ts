@@ -1,5 +1,4 @@
-/* Ambiguous characters are left out on purpose: a generated password is often written on paper
-   or read down a phone line, and 0/O, 1/l/I cost more support calls than the extra combinations are worth. */
+/* no ambiguous chars (0/O, 1/l/I), these passwords get written down or read out */
 const LOWER = 'abcdefghijkmnopqrstuvwxyz';
 const UPPER = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const DIGIT = '23456789';

@@ -17,14 +17,10 @@ import { useAutoLocation } from '../utils/useAutoLocation';
 import { useTabs } from './TabsContext';
 
 /**
- * Tab host.
- *
- * All five tabs stay mounted and inactive ones are hidden rather than
- * unmounted, so scroll position and loaded lists survive a tab switch - the
- * difference between an app that feels instant and one that reloads constantly.
+ * Tab host. All five tabs stay mounted and inactive ones are hidden, so scroll
+ * position and loaded data survive tab switches.
  */
-// A tab switch changes MainTabs' state; memoising each screen means only the two whose
-// `active` flag changed re-render, instead of all five (Home is by far the heaviest).
+// memoised so a tab switch only re-renders the two screens whose `active` changed
 const HomeTab = React.memo(HomeScreen);
 const FestivalTab = React.memo(FestivalScreen);
 const BrowseTab = React.memo(BrowseScreen);
@@ -34,8 +30,7 @@ const ProfileTab = React.memo(ProfileScreen);
 
 export function MainTabs() {
   const { active: selected, goToTab } = useTabs();
-  // The bar lights up the tapped tab at once; the screens swap right after, in a
-  // render React may interrupt, so a tap never waits for the heavy screen.
+  // highlight the tab immediately; the screen swap is a transition React can interrupt
   const active = useDeferredValue(selected);
   const cart = useCartSummary();
   const [barHeight, setBarHeight] = useState(0);
@@ -43,15 +38,14 @@ export function MainTabs() {
   const festival = settings?.festival.enabled ? settings.festival.name : null;
   // No pinned address yet: use where the phone is, so the right shops show up.
   useAutoLocation();
-  // Warm the festival tab as soon as it exists, so its first tap shows content instead of loading.
+  // preload the festival tab so the first tap has content
   const prefetchFestival = catalogApi.usePrefetch('festival');
   const area = useDeliveryPointKey();
   useEffect(() => {
     if (festival) prefetchFestival(area);
   }, [festival, area, prefetchFestival]);
 
-  // The festival tab takes the second slot while the admin has it switched on,
-  // and Orders steps aside rather than crowding a sixth tab onto the bar.
+  // festival tab takes slot 2 when enabled and Orders drops off
   const tabs = useMemo<TabDef[]>(
     () => [
       { name: 'home', label: 'Home', icon: 'home-outline', iconActive: 'home' },
@@ -92,8 +86,8 @@ export function MainTabs() {
         <OrderProgressPopup hidden={active !== 'home' && active !== 'browse' && active !== 'festival'} />
         <TabBar tabs={tabs} active={selected} onSelect={goToTab} />
       </View>
-      {/* Positioned against the whole screen rather than hung off the tab bar:
-          Android does not deliver taps to a child drawn outside its parent. */}
+      {/* positioned against the screen: Android doesn't deliver taps to children
+          drawn outside their parent */}
       <CartDock bottom={barHeight} hidden={active === 'cart'} onPress={() => goToTab('cart')} />
     </>
   );
@@ -107,8 +101,8 @@ function Pane({ visible, children }: { visible: boolean; children: React.ReactNo
       accessibilityElementsHidden={!visible}
       importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'}
     >
-      {/* A hidden tab keeps its state but its updates wait until the phone is idle: a + / ADD on the Home
-          tab no longer re-renders the (heavy) Cart and Account tabs behind it in the same frame. */}
+      {/* hidden tabs keep state but update when idle, so a + on Home doesn't
+          re-render Cart and Account in the same frame */}
       <Activity mode={visible ? 'visible' : 'hidden'}>{children}</Activity>
     </View>
   );
@@ -116,6 +110,6 @@ function Pane({ visible, children }: { visible: boolean; children: React.ReactNo
 
 const styles = themed(({ c }) => ({
   root: { flex: 1, backgroundColor: c.surfaceSunken },
-  // Not display:none - on the new architecture that unmounts the native views, so
-  // every return to Home rebuilt hundreds of views. Moved off screen they stay ready.
+  // not display:none, on the new architecture that unmounts the native views
+  // and Home got rebuilt on every return. Moved off screen instead.
   hidden: { opacity: 0, transform: [{ translateX: -100000 }] },}));

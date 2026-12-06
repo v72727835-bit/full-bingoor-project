@@ -17,12 +17,7 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   containerStyle?: StyleProp<ViewStyle>;
 }
 
-/**
- * Label, field, and one line of help underneath.
- *
- * The help line is always rendered when there is a hint or an error, so the
- * form does not jump a row taller the moment validation fails.
- */
+/** Label, input, and a help line that's always rendered when there's a hint or error so the form doesn't jump. */
 export function TextField({
   label,
   error,

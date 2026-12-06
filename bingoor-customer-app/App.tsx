@@ -13,12 +13,8 @@ import { ThemeProvider, useTheme } from './src/theme';
 import { ToastProvider } from './src/ui/Toast';
 
 /**
- * Provider order matters here:
- *   Store -> Theme -> SafeArea -> Toast -> Auth -> Cart -> Wishlist -> Tabs
- * The Redux store wraps everything so any screen can read cached catalogue
- * data. Theme is next because everything below it paints. Toast sits above Auth
- * because the cart and wishlist raise toasts, and both of those need the
- * signed-in user to know whose data to load.
+ * Provider order: Store -> Theme -> SafeArea -> Toast -> Auth -> Cart -> Wishlist -> Tabs.
+ * Toast is above Auth because cart and wishlist raise toasts and need the user.
  */
 // The customer's English / Hindi choice from last time.
 loadLang();
@@ -46,10 +42,7 @@ export default function App() {
   );
 }
 
-/**
- * The status bar sits on the brand band at the top of Home and Categories,
- * which is dark in both themes - so its icons are light either way.
- */
+/** Status bar sits on the dark brand band in both themes, so light icons. */
 function ThemedStatusBar() {
   const { c } = useTheme();
   return <StatusBar barStyle={c.mode === 'light' ? 'dark-content' : 'light-content'} />;

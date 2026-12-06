@@ -1,11 +1,7 @@
 import { Share } from 'react-native';
 import { WEB_URL } from '../config';
 
-/**
- * Hands a product or an aisle to the phone's own share sheet, which is where
- * WhatsApp, Instagram and the rest already live - a hand-built row of brand
- * buttons would only be a worse copy of it.
- */
+/** Share a product or aisle via the native share sheet. */
 export async function shareLink(title: string, path: string): Promise<void> {
   const url = `${WEB_URL}${path}`;
   try {

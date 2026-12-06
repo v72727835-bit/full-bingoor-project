@@ -24,7 +24,7 @@ api.interceptors.request.use((config) => {
   const needsPoint =
     url === '/home' || url === '/products' || url === '/products/suggest' ||
     /^\/products\/[^/]+$/.test(url) || url === '/categories' || url.startsWith('/categories/');
-  // The cart too (any method): its points rule and warehouse follow the chosen location, not an old saved address.
+  // cart too: points rule and warehouse follow the chosen location
   const cartCall = url === '/cart' || url.startsWith('/cart/items');
   if (point && (((config.method ?? 'get') === 'get' && needsPoint) || cartCall)) {
     config.params = { ...point, ...config.params };
@@ -32,7 +32,7 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-/** Trades the stored refresh token for a new pair. Returns the new access token, or null if it failed. */
+/** Exchange the refresh token for a new pair. Returns the access token or null. */
 async function refreshTokens(): Promise<string | null> {
   const refreshToken = await tokenStore.getRefresh();
   if (!refreshToken) return null;
@@ -81,7 +81,7 @@ api.interceptors.response.use(
 /** Human-friendly message for any error thrown by the API layer. */
 type Problem = { shop?: string; name?: string; reason?: string };
 
-/** Turns the checkout's machine reasons ("min_order_99") into a sentence a customer can act on. */
+/** Checkout reason codes ("min_order_99") -> readable text. */
 function explainProblem(p: Problem): string {
   const reason = p.reason ?? '';
   const item = p.name ?? 'An item';
@@ -116,7 +116,7 @@ export function getErrorMessage(err: unknown): string {
   return 'Something went wrong. Please try again.';
 }
 
-/** Field-level messages from a 400 validation response, e.g. { phone: "Enter a valid ..." }. */
+/** Field errors from a 400 validation response, e.g. { phone: "Enter a valid ..." }. */
 export function getFieldErrors(err: unknown): Record<string, string> {
   if (!axios.isAxiosError(err)) return {};
   const details = (err.response?.data as { details?: Record<string, unknown> } | undefined)?.details;
@@ -130,7 +130,7 @@ export function getFieldErrors(err: unknown): Record<string, string> {
   return out;
 }
 
-/** If the server asked for an OTP (HTTP 428), returns the phone number it wants verified ('' when it did not say). */
+/** On HTTP 428 (OTP required), the phone to verify ('' if not given). */
 export function otpRequiredPhone(err: unknown): string | null {
   if (!axios.isAxiosError(err) || err.response?.status !== 428) return null;
   const d = (err.response.data as { details?: { code?: string; phone?: string } } | undefined)?.details;

@@ -12,10 +12,7 @@ import { Screen } from '../ui/Screen';
 import { Txt } from '../ui/Text';
 import { TextField } from '../ui/TextField';
 
-/**
- * Delete my account (a Play Store requirement): the customer confirms with
- * their password and the account is removed for good, then they are signed out.
- */
+/** Delete account (Play Store requirement): confirm with password, then signed out. */
 export function DeleteAccountScreen() {
   const { signOut } = useAuth();
   const [password, setPassword] = useState('');

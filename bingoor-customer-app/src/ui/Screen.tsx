@@ -3,10 +3,7 @@ import { StyleProp, View, ViewStyle } from 'react-native';
 import { Edge, SafeAreaView } from 'react-native-safe-area-context';
 import { gutter, useStyles } from '../theme';
 
-/**
- * Page shell: safe-area padding, the page background, and the one horizontal
- * gutter every screen shares so edges line up from Home to Checkout.
- */
+/** Page shell: safe area, background and the shared horizontal gutter. */
 export function Screen({
   children,
   edges = ['top'],

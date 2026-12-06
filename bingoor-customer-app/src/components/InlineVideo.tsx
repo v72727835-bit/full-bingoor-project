@@ -6,7 +6,7 @@ import { colors, ms, radius, space, themed } from '../theme';
 import { Txt } from '../ui/Text';
 import { videoSource } from './ProductVideo';
 
-/** A video at the top of a page (YouTube / Vimeo link or an uploaded file) with a "More videos" link under it. */
+/** Video at the top of a page (YouTube/Vimeo or upload) with a "More videos" link. */
 export function InlineVideo({ url, moreUrl }: { url?: string; moreUrl?: string }) {
   const v = videoSource(url);
   const src = v?.src.replace('autoplay=1', 'autoplay=0');

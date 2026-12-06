@@ -20,8 +20,5 @@ const defaultUrl =
 
 export const API_URL: string = (API_URL_OVERRIDE ?? defaultUrl).replace(/\/+$/, '');
 
-/**
- * The storefront a shared link opens. Someone without the app installed still
- * lands on the product page, which is the whole point of sharing one.
- */
+/** Storefront for shared links, so people without the app still land on the product page. */
 export const WEB_URL = 'https://bingoor.com';

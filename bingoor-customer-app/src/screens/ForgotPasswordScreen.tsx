@@ -9,10 +9,7 @@ import { Button } from '../ui/Button';
 import { Logo } from '../ui/Logo';
 import { Txt } from '../ui/Text';
 
-/**
- * Bingoor has no OTP service, so a password cannot be reset from the phone on
- * its own: the customer calls support, who check the account and set a new one.
- */
+/** No OTP service, so password resets go through support. */
 export function ForgotPasswordScreen() {
   const navigation = useNavigation<AuthNav>();
   const [phone, setPhone] = useState<string | null>(null);

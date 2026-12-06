@@ -35,10 +35,7 @@ import type { AppStackParamList, AuthStackParamList } from './types';
 const AppStack = createNativeStackNavigator<AppStackParamList>();
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
 
-/**
- * React Navigation paints the gaps we do not - screen transitions, the space
- * behind a modal - so it gets the same palette rather than its own defaults.
- */
+/** Give React Navigation our palette for transitions and modal backgrounds. */
 function useNavTheme(): Theme {
   const { c, mode } = useTheme();
   const base = mode === 'dark' ? DarkTheme : DefaultTheme;

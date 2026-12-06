@@ -50,8 +50,7 @@ export function OrderDetailScreen() {
     void load();
   }, [load]);
 
-  // A live order changes on the shop's side, so poll while it is in progress -
-  // every 10 s once it is on the road, so the rider's position stays fresh.
+  // poll while in progress, every 10s once it's out for delivery
   const liveStatus = order?.status;
   useEffect(() => {
     if (!liveStatus || ['delivered', 'cancelled', 'rejected'].includes(liveStatus)) return;
@@ -480,10 +479,7 @@ const styles = themed(({ c }) => ({
   helpRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: space.xxl, paddingHorizontal: space.lg },
   helpText: { flexShrink: 1, marginLeft: space.xs },}));
 
-/**
- * Kilometres from the rider to the door BY ROAD, as a map app would drive it (not the straight line, which is
- * shorter than the real ride). Asked again only when the rider has moved a few hundred metres.
- */
+/** Rider -> door km by road. Re-fetched only after the rider moves a few hundred metres. */
 function useRoadAway(orderId: string, at?: { lat: number; lng: number } | null): number | null {
   const [road, setRoad] = useState<number | null>(null);
   const cell = (n: number) => Math.round(n * 300) / 300; // about 350 m
@@ -497,11 +493,7 @@ function useRoadAway(orderId: string, at?: { lat: number; lng: number } | null):
   return road;
 }
 
-/**
- * Where the rider is now. The rider app reports its position every few
- * seconds and this screen polls, so the distance counts down as they come
- * closer; the button opens the live pin in Google Maps.
- */
+/** Live rider position (polled); the button opens it in Google Maps. */
 function LiveTracking({ order }: { order: Order }) {
   const [trackOpen, setTrackOpen] = useState(false);
   const at = order.riderLocation;
@@ -548,8 +540,7 @@ function LiveTracking({ order }: { order: Order }) {
       <Button label="Track on full map" icon="navigate-outline" variant="secondary" size="sm" onPress={() => setTrackOpen(true)} />
     </View>
     </View>
-    {/* The full tracking map opens inside the app: the rider's live pin, your
-        address, the route between them and how soon it arrives. */}
+    {/* in-app tracking map: rider pin, address, route, ETA */}
     <Modal visible={trackOpen} animationType="slide" onRequestClose={() => setTrackOpen(false)}>
       <View style={styles.trackScreen}>
         <View style={styles.trackBar}>

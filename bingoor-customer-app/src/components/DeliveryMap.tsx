@@ -10,19 +10,18 @@ export type PickedPin = Point & {
 const same = (a?: Point, b?: Point) => !!a && !!b && Math.abs(a.lat - b.lat) < 1e-7 && Math.abs(a.lng - b.lng) < 1e-7;
 
 /**
- * A hosted map keeps the existing domain-restricted Maps key working in the apps.
+ * Hosted map page so the domain-restricted Maps key works in the app.
  *
- * Pick mode (onPick set) loads the page once: when `destination` changes from
- * outside (the "use my current location" button), the pin is moved inside the
- * page instead of reloading it, and the page answers with the pin and its
- * address. One finger moves the map: the WebView keeps the touch, so the screen
- * around it does not scroll instead.
+ * Pick mode (onPick set) loads once: when `destination` changes from outside
+ * ("use my current location") the pin is moved inside the page instead of
+ * reloading, and the page replies with pin + address. The WebView keeps
+ * one-finger touches so the screen doesn't scroll instead.
  */
 export function DeliveryMap({ destination, pickup, rider, onPick, focusKey = 0, height = 300, warehouse }: {
   destination?: Point; pickup?: Point; rider?: Point; onPick?: (pin: PickedPin) => void;
-  /** Pick mode: the nearest warehouse and the ROAD from it to the pin (never a straight line). */
+  /** Pick mode: nearest warehouse and the road route to the pin. */
   warehouse?: (Point & { route?: [number, number][] | null }) | null;
-  /** Bump it to move the pin to `destination` and read its address again, even if the point is unchanged. */
+  /** Bump to move the pin to `destination` and re-geocode, even if unchanged. */
   focusKey?: number; height?: number;
 }) {
   const ref = useRef<WebView<object>>(null);
@@ -77,10 +76,9 @@ export function DeliveryMap({ destination, pickup, rider, onPick, focusKey = 0, 
       }}
       onMessage={(event) => {
         try {
-          // The WebView only ever loads our own map page, so the message is
-          // trusted by content, not by the event url - on some Android WebViews
-          // that url is empty for an injected postMessage, which silently
-          // dropped every pin and left the address fields blank.
+          // Only our own map page is ever loaded, so trust the message by content.
+          // Some Android WebViews give an empty url for injected postMessage,
+          // which dropped every pin.
           const data = JSON.parse(event.nativeEvent.data);
           if (data.type === 'pin' && Number.isFinite(data.lat) && Number.isFinite(data.lng)
             && Math.abs(data.lat) <= 90 && Math.abs(data.lng) <= 180) {

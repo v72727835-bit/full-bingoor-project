@@ -29,11 +29,9 @@ export function OrderSuccessScreen() {
     ]).start();
   }, [pop]);
 
-  // React Navigation 7's navigate() no longer pops back to a screen already in
-  // the stack, so "Back to home" could do nothing here. Reset to a clean stack
-  // with Home showing, so back never returns to checkout either.
-  // Fast: go back to the tabs that are already open (no reset, so Home is not rebuilt from scratch).
-  // Checkout is popped off on the way, so back never returns to it.
+  // RN7's navigate() doesn't pop back to a screen already in the stack.
+  // Go back to the already-open tabs (no reset, so Home isn't rebuilt);
+  // checkout is popped on the way so back never returns to it.
   const goHome = () => {
     goToTab('home');
     if (navigation.getState()?.routes.some((r) => r.name === 'MainTabs')) navigation.popTo('MainTabs');

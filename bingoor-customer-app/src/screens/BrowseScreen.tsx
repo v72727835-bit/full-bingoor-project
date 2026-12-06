@@ -15,13 +15,7 @@ import { SectionHeader } from '../ui/Surface';
 import { Txt } from '../ui/Text';
 import { useGrid } from '../utils/layout';
 
-/**
- * The full shop, laid out the way the aisles are.
- *
- * Group headings ("Grocery & Kitchen") are not tappable on purpose - they are
- * signposts, not destinations. Tapping a tile is what takes you somewhere,
- * which keeps the two levels from feeling like the same control twice.
- */
+/** All categories by group. Group headings aren't tappable, only tiles are. */
 export function BrowseScreen({ active }: TabScreenProps) {
   const nav = useNavigation<AppNav>();
   const insets = useSafeAreaInsets();

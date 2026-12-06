@@ -4,17 +4,12 @@ import { radius, useStyles } from '../theme';
 import { illustrationSource } from './Illustration';
 
 /**
- * Product and shop imagery.
- *
- * Most of the catalogue ships with artwork rather than photography, so the
- * illustration is the real first choice and the network image is the upgrade -
- * not the other way round. Either way something meaningful is on screen from
- * the first frame, and a dead URL never leaves a grey hole.
+ * Product/shop images. Bundled artwork first, network image on top when it
+ * loads, so there's always something on screen and dead URLs don't leave a gap.
  */
 /**
- * Uploaded photos have a 480 px copy made at upload time. Cards and lists ask
- * for it (`?w=480`), so a list of products downloads ~25 KB a photo instead of
- * the full image; photos without a copy get the original back.
+ * Uploads get a 480px copy at upload time; lists request `?w=480` (~25 KB each).
+ * Photos without one return the original.
  */
 export const smallPhoto = (uri: string): string =>
   /\/uploads\/products\/[^/?#]+\.(jpe?g|png|webp)$/i.test(uri) ? `${uri}?w=480` : uri;

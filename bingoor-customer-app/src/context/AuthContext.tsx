@@ -43,7 +43,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const me = await fetchMe();
         if (!cancelled) setUser(me);
       } catch {
-        // Offline or session gone - user simply sees the login screen
+        // offline or session expired, show login
         setAccessToken(null);
       } finally {
         if (!cancelled) setInitializing(false);

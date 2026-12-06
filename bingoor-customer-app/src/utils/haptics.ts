@@ -1,12 +1,8 @@
 import { Vibration } from 'react-native';
 
 /**
- * A short buzz on the taps that matter.
- *
- * Vibration rather than a haptics library: the app already depends on enough
- * native modules, and all this needs is a few milliseconds of motor. Every
- * call is wrapped because an emulator or a phone with the motor disabled
- * throws, and a missing buzz must never take a screen down with it.
+ * Short vibration on important taps. Plain Vibration API, no extra native
+ * module. Wrapped in try/catch since emulators or disabled motors can throw.
  */
 function buzz(ms: number) {
   try {
@@ -16,10 +12,10 @@ function buzz(ms: number) {
   }
 }
 
-/** Switching tabs. Phones ignore pulses much under ~30 ms, so this is long enough to be felt. */
+/** Tab switch. Pulses under ~30 ms are ignored by most phones. */
 export const tapTab = () => buzz(40);
 
-/** Confirming something the customer chose, e.g. the delivery time. */
+/** Confirming a choice, e.g. delivery time. */
 export const tapConfirm = () => buzz(50);
 
 /** Dropping an item into the cart - a short, Blinkit-style buzz on every ADD. */

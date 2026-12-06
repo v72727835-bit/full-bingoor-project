@@ -6,11 +6,8 @@ import { gutter, hitSlop, ms, radius, space, themed, useTheme } from '../theme';
 import { Txt } from '../ui/Text';
 
 /**
- * Announcements the admin broadcasts.
- *
- * Which ones have been read is kept in memory rather than on disk: this is a
- * "there is news" marker, not a record, and a fresh launch showing the count
- * again is better than wiring up another native store for it.
+ * Admin announcements. Read state is in memory only; it's just a "there's news"
+ * marker and showing the count again after a relaunch is fine.
  */
 let lastSeen = '';
 

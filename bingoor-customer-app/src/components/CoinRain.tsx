@@ -6,10 +6,7 @@ import { CoinIcon } from './CoinIcon';
 
 const COINS = 30;
 
-/**
- * Gold coins pour down over the whole screen and a message pops up in the middle
- * ("Congratulation you generated 50 coins"). Tap anywhere, or wait, to close.
- */
+/** Full-screen coin rain with a message in the middle. Tap or wait to close. */
 export function CoinRain({ visible, coins, onClose, message }: { visible: boolean; coins: number; onClose: () => void; message?: string }) {
   const { width, height } = useWindowDimensions();
   const pieces = useMemo(

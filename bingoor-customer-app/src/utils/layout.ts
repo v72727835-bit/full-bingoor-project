@@ -9,12 +9,7 @@ export interface Grid {
   padding: number;
 }
 
-/**
- * Works out how many cards fit the current screen instead of hard-coding two.
- *
- * Recomputes on rotation and on split-screen resize, so a phone shows 2, a
- * large phone in landscape 3-4 and a tablet 4-5 - all with the same card size.
- */
+/** How many cards fit the screen (2 on phones, more in landscape/tablets). Updates on rotation/resize. */
 export function useGrid(minCardWidth = 112, gap = space.sm): Grid {
   const { width } = useWindowDimensions();
   const padding = gutter;
@@ -26,23 +21,13 @@ export function useGrid(minCardWidth = 112, gap = space.sm): Grid {
   return { columns, cardWidth, gap, padding };
 }
 
-/**
- * Width for cards in a horizontal rail.
- *
- * The default deliberately leaves the next card half visible: a rail whose
- * last card ends flush with the screen edge reads as a finished list, and
- * people stop scrolling.
- */
+/** Rail card width. Default leaves the next card half visible so it's obvious the row scrolls. */
 export function useRailCardWidth(fraction = 0.33, max = 158): number {
   const { width } = useWindowDimensions();
   return Math.min(Math.round(width * fraction), ms(max));
 }
 
-/**
- * FlatList settings for product grids. Draw only what fits the first screen,
- * add rows in small batches while scrolling, and drop rows far off screen,
- * so long aisles stay smooth on low-end phones.
- */
+/** FlatList tuning for product grids (small initial render and batches) for low-end phones. */
 export const productGridPerf = {
   initialNumToRender: 8,
   maxToRenderPerBatch: 8,
