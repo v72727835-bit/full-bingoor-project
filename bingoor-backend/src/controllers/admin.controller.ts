@@ -32,7 +32,7 @@ export const login = asyncHandler(async (req, res) => {
     : { phone: identifier.replace(/[\s-]/g, '').replace(/^(\+91|91)(?=\d{10}$)/, ''), role: 'admin' };
 
   const found = await User.findOne(query).select('+password');
-  const user = await verifyLoginPassword(found, password, 'Invalid email/phone or password');
+  const user = await verifyLoginPassword(found, password, 'Invalid email/phone or password', JSON.stringify(query));
   if (!user.isActive) throw new ApiError(403, 'Your account has been disabled.');
   if (user.role !== 'admin') throw new ApiError(403, 'This login is for admins only.');
 

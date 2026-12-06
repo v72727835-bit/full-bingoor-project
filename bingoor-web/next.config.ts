@@ -21,7 +21,17 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
+    return [
+      { source: '/((?!mobile-map\\.html).*)', headers: securityHeaders },
+      // The map page is framed by the shop itself and by the admin panel (order map, warehouse picker).
+      {
+        source: '/mobile-map.html',
+        headers: [
+          ...securityHeaders.filter((h) => h.key !== 'X-Frame-Options' && h.key !== 'Content-Security-Policy'),
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'self' https://admin.bingoor.com; base-uri 'self'; object-src 'none'" },
+        ],
+      },
+    ];
   },
   // A new value on every build: the app download links carry it, so a phone never reuses an old answer for them.
   env: { NEXT_PUBLIC_BUILD_ID: String(Date.now()) },

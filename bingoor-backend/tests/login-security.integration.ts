@@ -18,8 +18,14 @@ test('login lockout and the website session cookie', { timeout: 900000 }, async 
   const server = app.listen(0, '127.0.0.1');
   await new Promise<void>((resolve) => server.once('listening', resolve));
   const base = `http://127.0.0.1:${(server.address() as { port: number }).port}/api/v1`;
+  // Each call comes from a new address, so the per-IP limit stays out of the way of the per-account one.
+  let ip = 0;
   const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
-    fetch(`${base}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
+    fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': `10.0.${Math.floor(++ip / 250)}.${ip % 250}`, ...headers },
+      body: JSON.stringify(body),
+    });
   try {
     await Settings.create({ key: 'global' });
     const user = await User.create({ name: 'Buyer', phone: '9876543210', password: 'right-password', role: 'customer' });
@@ -61,8 +67,20 @@ test('login lockout and the website session cookie', { timeout: 900000 }, async 
     assert.equal(after!.lockUntil, undefined);
     assert.equal(after!.failedLogins, undefined);
 
-    // An unknown number answers like a wrong password.
-    assert.equal((await post('/auth/login', { identifier: '9000000000', password: 'x-password' })).status, 401);
+    // An unknown number answers like a wrong password, and locks the same way.
+    for (let i = 0; i < 9; i++) assert.equal((await post('/auth/login', { identifier: '9000000000', password: `x-${i}` })).status, 401);
+    assert.equal((await post('/auth/login', { identifier: '9000000000', password: 'x-last' })).status, 429);
+
+    // Parallel guesses cannot get past the limit: of 15 at once, at most 10 are checked.
+    const burst = await Promise.all(Array.from({ length: 15 }, (_, i) => post('/auth/login', { identifier: '9876543210', password: `burst-${i}` })));
+    assert.ok(burst.filter((r) => r.status === 429).length >= 5);
+
+    // A browser with no cookie left logs out without signing the phone apps out.
+    await User.updateOne({ _id: user._id }, { $unset: { lockUntil: 1, failedLogins: 1 } });
+    const phone = (await (await post('/auth/login', { identifier: '9876543210', password: 'new-password' })).json()) as { data: { accessToken: string; refreshToken: string } };
+    const out = await post('/auth/logout', {}, { 'x-session-cookie': 'web', authorization: `Bearer ${phone.data.accessToken}` });
+    assert.equal(out.status, 200);
+    assert.equal((await post('/auth/refresh', { refreshToken: phone.data.refreshToken })).status, 200, 'the phone session survives');
   } finally {
     server.close();
     await mongoose.disconnect();

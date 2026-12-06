@@ -1,6 +1,18 @@
 import { z } from 'zod';
 import { FACEBOOK_APP_ID, GOOGLE_CLIENT_ID, INSTAGRAM_APP_ID } from '../utils/socialIds';
 
+/**
+ * Like `.partial()` for PATCH bodies, but a field left out stays out. zod 4 fills in
+ * `.default()` values even inside `.partial()`, which would reset every unsent field.
+ */
+function patchOf<T extends z.ZodRawShape>(schema: z.ZodObject<T>): ReturnType<z.ZodObject<T>['partial']> {
+  const shape: Record<string, z.ZodType> = {};
+  for (const [key, field] of Object.entries(schema.shape) as [string, z.ZodType][]) {
+    shape[key] = (field instanceof z.ZodDefault ? (field.unwrap() as z.ZodType) : field).optional();
+  }
+  return z.object(shape) as unknown as ReturnType<z.ZodObject<T>['partial']>;
+}
+
 export const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid id');
 
 /** Indian mobile number. Accepts +91 / 91 prefix, spaces and dashes; stores 10 digits. */
@@ -94,9 +106,7 @@ const addressFields = {
   isDefault: z.boolean().optional(),
 };
 export const addressBody = z.object(addressFields);
-export const addressUpdateBody = z
-  .object(addressFields)
-  .partial()
+export const addressUpdateBody = patchOf(z.object(addressFields))
   .refine((v) => Object.keys(v).length > 0, 'Nothing to update');
 export const addressIdParam = z.object({ addressId: objectId });
 export const productIdParam = z.object({ productId: objectId });
@@ -297,11 +307,11 @@ export const adminProductBody = z.object({
   /** Home-screen rows (Standard categories) this product is shown in. */
   standardCategories: z.array(objectId).max(10).optional(),
 });
-export const adminProductUpdateBody = adminProductBody.partial();
+export const adminProductUpdateBody = patchOf(adminProductBody);
 
 export const adminProductGroupBody = z.object({
   ids: z.array(objectId).min(1).max(1000),
-  patch: adminProductBody.omit({ shop: true, allWarehouses: true }).partial(),
+  patch: patchOf(adminProductBody.omit({ shop: true, allWarehouses: true })),
 });
 
 export const adminProductsQuery = pagination.extend({
@@ -358,7 +368,7 @@ export const adminShopBody = z.object({
   deliveryFee: z.number().min(0).default(30),
   gstin: z.string().trim().toUpperCase().max(15).optional().or(z.literal('')),
 });
-export const adminShopUpdateBody = adminShopBody.partial();
+export const adminShopUpdateBody = patchOf(adminShopBody);
 
 export const adminOrderStatusBody = z.object({
   status: z.enum(['placed', 'accepted', 'preparing', 'ready_for_pickup', 'out_for_delivery', 'delivered', 'cancelled', 'rejected']),
@@ -447,7 +457,7 @@ export const adminCouponBody = z.object({
   shops: z.array(objectId).default([]),
   isActive: z.boolean().default(true),
 });
-export const adminCouponUpdateBody = adminCouponBody.partial().refine(
+export const adminCouponUpdateBody = patchOf(adminCouponBody).refine(
   (v) => Object.keys(v).length > 0,
   'Nothing to update',
 );
@@ -754,7 +764,7 @@ export const standardCategoryBody = z.object({
   sortOrder: z.coerce.number().int().min(0).max(100000).default(0),
   isActive: z.boolean().default(true),
 });
-export const standardCategoryUpdateBody = standardCategoryBody.partial();
+export const standardCategoryUpdateBody = patchOf(standardCategoryBody);
 
 /** Secrets are only changed when a new value is sent; `clear...` removes a saved one. */
 export const referralCodeBody = z.object({ code: z.string().trim().min(4).max(20) });
@@ -871,7 +881,7 @@ export const mediaBody = mediaBase.refine((m) => m.kind !== 'video' || videoInfo
   path: ['url'],
   message: 'Paste a YouTube or Vimeo link, or a direct .mp4 / .webm file link',
 });
-export const mediaUpdateBody = mediaBase.partial().refine((m) => m.kind !== 'video' || !m.url || videoInfo(m.url) !== null, {
+export const mediaUpdateBody = patchOf(mediaBase).refine((m) => m.kind !== 'video' || !m.url || videoInfo(m.url) !== null, {
   path: ['url'],
   message: 'Paste a YouTube or Vimeo link, or a direct .mp4 / .webm file link',
 });
@@ -893,5 +903,5 @@ export const blogPostBody = z.object({
   author: z.string().trim().max(80).optional(),
   published: z.boolean().default(false),
 });
-export const blogPostUpdateBody = blogPostBody.partial();
+export const blogPostUpdateBody = patchOf(blogPostBody);
 export const blogSlugParam = z.object({ slug: z.string().trim().min(1).max(200) });

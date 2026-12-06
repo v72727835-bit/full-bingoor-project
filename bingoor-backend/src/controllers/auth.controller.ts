@@ -43,7 +43,7 @@ export const login = asyncHandler(async (req, res) => {
     : { phone: identifier.replace(/[\s-]/g, '').replace(/^(\+91|91)(?=\d{10}$)/, ''), role: 'customer' };
 
   const found = await User.findOne(query).select('+password');
-  const user = await verifyLoginPassword(found, password, 'Invalid phone/email or password');
+  const user = await verifyLoginPassword(found, password, 'Invalid phone/email or password', JSON.stringify(query));
   if (!user.isActive) throw new ApiError(403, 'Your account has been disabled. Please contact support.');
   if (user.role !== 'customer') throw new ApiError(403, 'This login is for customers only. Use your own portal.');
 
@@ -57,7 +57,7 @@ export const riderLogin = asyncHandler(async (req, res) => {
     ? { email: identifier.toLowerCase(), role: 'rider' }
     : { phone: identifier.replace(/[\s-]/g, '').replace(/^(\+91|91)(?=\d{10}$)/, ''), role: 'rider' };
   const found = await User.findOne(query).select('+password');
-  const user = await verifyLoginPassword(found, password, 'Invalid phone/email or password');
+  const user = await verifyLoginPassword(found, password, 'Invalid phone/email or password', JSON.stringify(query));
   if (!user.isActive) throw new ApiError(403, 'Your account has been disabled. Please contact support.');
   if (user.role !== 'rider') throw new ApiError(403, 'This login is only for riders.');
   await user.populate('warehouse', 'name');
@@ -90,6 +90,9 @@ export const logout = asyncHandler(async (req, res) => {
   if (req.user!.role === 'rider') await User.updateOne({ _id: req.user!.id }, { $set: { lastSeenAt: null } });
   if (refreshToken) {
     await User.updateOne({ _id: req.user!.id }, { $pull: { refreshTokens: { hash: sha256(refreshToken) } } });
+  } else if (req.get('x-session-cookie')) {
+    // A browser whose session cookie is already gone: nothing to revoke, and its
+    // missing cookie must not sign the customer out of their phone too.
   } else {
     await User.updateOne({ _id: req.user!.id }, { $set: { refreshTokens: [] } }); // log out everywhere
   }
