@@ -2,10 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors } from '../theme';
 
-/**
- * A tiny earnings bar chart drawn with plain Views — one bar per day, the
- * tallest day full height. No chart library, so nothing extra to install.
- */
+/** Tiny earnings bar chart from plain Views, one bar per day, no chart lib. */
 export function BarChart({ data, height = 120 }: { data: { date: string; amount: number }[]; height?: number }) {
   const max = Math.max(1, ...data.map((d) => d.amount));
   const dayLabel = (iso: string) => {

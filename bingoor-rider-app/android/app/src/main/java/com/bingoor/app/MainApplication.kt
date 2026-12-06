@@ -23,7 +23,7 @@ class MainApplication : Application(), ReactApplication {
 
   override fun onCreate() {
     super.onCreate()
-    // The ring channel must exist before the first ring push, even if the app is never opened again.
+    // ring channel has to exist before the first ring push, even if the app is never opened again
     RingModule.ensureChannel(this)
     loadReactNative(this)
   }

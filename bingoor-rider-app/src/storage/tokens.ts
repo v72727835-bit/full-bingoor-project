@@ -13,8 +13,8 @@ async function get(service: string): Promise<string | null> {
   }
 }
 
-// Plain AES (no biometrics) at any security level: some phones have no StrongBox or a
-// patchy secure-hardware Keystore, and the stricter defaults made saving fail there.
+// plain AES, no biometrics, any security level; stricter defaults failed on
+// phones without StrongBox or with a flaky Keystore
 const OPTIONS = { storage: Keychain.STORAGE_TYPE.AES_GCM_NO_AUTH, securityLevel: Keychain.SECURITY_LEVEL.ANY };
 
 async function set(service: string, value: string): Promise<void> {

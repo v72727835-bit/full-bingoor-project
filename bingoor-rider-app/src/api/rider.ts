@@ -6,7 +6,7 @@ export async function fetchRiderOrders(status?: 'ready_for_pickup' | 'out_for_de
   return data.data;
 }
 
-/** Road km (as a map app drives it) from the rider's position to a place; `road` is false when it is only an estimate. */
+/** Road km from the rider to a place; `road` is false for an estimate. */
 export async function fetchRoadKm(from: { latitude: number; longitude: number }, to: { lat: number; lng: number }): Promise<{ km: number; road: boolean }> {
   const { data } = await api.get<ApiEnvelope<{ km: number; road: boolean }>>('/rider/road-distance', {
     params: { fromLat: from.latitude, fromLng: from.longitude, toLat: to.lat, toLng: to.lng },
@@ -14,7 +14,7 @@ export async function fetchRoadKm(from: { latitude: number; longitude: number },
   return data.data;
 }
 
-/** The shortest road from the rider to a place, with a few points along it (so a map app follows the same road). */
+/** Shortest road to a place plus a few waypoints so map apps follow the same road. */
 export async function fetchRoute(from: { latitude: number; longitude: number }, to: { lat: number; lng: number }): Promise<{ km: number; road: boolean; waypoints: { lat: number; lng: number }[] }> {
   const { data } = await api.get<ApiEnvelope<{ km: number; road: boolean; waypoints: { lat: number; lng: number }[] }>>('/rider/route', {
     params: { fromLat: from.latitude, fromLng: from.longitude, toLat: to.lat, toLng: to.lng },
@@ -33,7 +33,7 @@ export async function acceptRiderOrder(id: string): Promise<RiderOrder> {
   return data.data;
 }
 
-/** The rider has the parcel from the order's warehouse: from now on the route goes straight to the customer. */
+/** Parcel picked up at the warehouse; route goes straight to the customer from now on. */
 export async function markPickedUp(id: string): Promise<void> {
   await api.post(`/rider/orders/${id}/picked-up`);
 }
@@ -44,7 +44,7 @@ export async function sendRiderLocation(lat: number, lng: number): Promise<void>
 }
 
 export async function deliverRiderOrder(id: string, otp?: string, at?: { latitude: number; longitude: number } | null): Promise<RiderOrder> {
-  // Without an OTP the rider's position is sent along so the office can audit the hand-over.
+  // no OTP: send the rider's position so the hand-over can be audited
   const body = otp ? { otp } : { direct: true, ...(at ? { lat: at.latitude, lng: at.longitude } : {}) };
   const { data } = await api.post<ApiEnvelope<RiderOrder>>(`/rider/orders/${id}/deliver`, body);
   return data.data;

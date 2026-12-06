@@ -18,9 +18,8 @@ import { colors, radius, shadow } from '../theme';
 const isNew = (o: RiderOrder) => o.status === 'accepted' || o.status === 'preparing' || o.status === 'ready_for_pickup';
 
 /**
- * Bingoor has no push service, so the 10-second order poll is what tells the
- * rider about a new pickup: the loud bell plays for a few seconds (alarm
- * stream, so it is heard on silent too) and the phone buzzes.
+ * No push service, so the 10s order poll is what alerts the rider to a new
+ * pickup: bell for a few seconds (alarm stream) plus vibration.
  */
 let bellTimer: ReturnType<typeof setTimeout> | null = null;
 function ringForNewOrder() {
@@ -33,7 +32,7 @@ const money = (value: number) => `₹${Math.round(value).toLocaleString('en-IN')
 const statusLabel: Record<RiderOrder['status'], string> = { accepted: 'Being packed', preparing: 'Being packed', ready_for_pickup: 'Ready for pickup', out_for_delivery: 'On the way', delivered: 'Delivered' };
 
 export default function OrdersScreen() {
-  // The navigation sheet is full screen: its buttons must clear the phone's own bottom bar (3-button or gesture).
+  // full-screen nav sheet, buttons need to clear the system nav bar
   const insets = useSafeAreaInsets();
   const [orders, setOrders] = useState<RiderOrder[]>([]);
   const [tab, setTab] = useState<'available' | 'active' | 'history'>('available');
@@ -53,7 +52,7 @@ export default function OrdersScreen() {
   const [newCount, setNewCount] = useState(0);
   const seenIds = useRef<Set<string> | null>(null);
   const [profile, setProfile] = useState<RiderProfile | null>(null);
-  // Delivered orders come from their own request, so History is never cut short by the open orders.
+  // delivered orders have their own request so History isn't cut short
   const [history, setHistory] = useState<RiderOrder[]>([]);
   const loadHistory = useCallback(async () => {
     try { setHistory(await fetchRiderOrders('delivered')); } catch (err) { setError(getErrorMessage(err)); }
@@ -64,7 +63,7 @@ export default function OrdersScreen() {
     refresh ? setRefreshing(true) : setLoading(true);
     try {
       const list = await fetchRiderOrders();
-      // Buzz for an order we have not seen before: once when the warehouse accepts it, again when it is ready.
+      // buzz for unseen orders: once on accept, again when ready
       const ready = list.filter(isNew).map((o) => `${o._id}:${o.status === 'ready_for_pickup' ? 'ready' : 'packing'}`);
       if (seenIds.current) {
         const fresh = ready.filter((id) => !seenIds.current!.has(id));
@@ -111,7 +110,7 @@ export default function OrdersScreen() {
         setLocationIssue(null);
         setRiderLocation({ latitude: position.coords.latitude, longitude: position.coords.longitude });
       };
-      // Code 1 = permission denied, 2 = location turned off / no fix, 3 = timeout (keep waiting on the watch).
+      // 1 = denied, 2 = location off / no fix, 3 = timeout (keep watching)
       const onError = (e: { code: number }) => { if (!cancelled && e.code !== 3) setLocationIssue(e.code === 1 ? 'denied' : 'off'); };
       Geolocation.getCurrentPosition(onPosition, onError, { enableHighAccuracy: precise, timeout: 15000, maximumAge: 15000 });
       watchId = Geolocation.watchPosition(onPosition, onError, { enableHighAccuracy: precise, distanceFilter: 25, interval: 10000, fastestInterval: 5000 });
@@ -203,10 +202,10 @@ export default function OrdersScreen() {
     {loading ? <ActivityIndicator color={colors.primary} style={{ marginTop: 30 }} /> : null}
   </View>;
 
-  // Everything scrolls together, so on a small phone the order card is never squeezed under the header.
+  // everything scrolls together so the card isn't squeezed on small phones
   return <View style={{ flex: 1 }}>
     <FlatList data={loading ? [] : visible} keyExtractor={(item) => item._id} ListHeaderComponent={header} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { void load(true); void loadProfile(); if (tab === 'history') void loadHistory(); }} tintColor={colors.primary} />} contentContainerStyle={styles.list} ListEmptyComponent={loading ? undefined : <View style={styles.empty}><Ionicons name={tab === 'history' ? 'checkmark-done-circle-outline' : 'bicycle-outline'} size={50} color={colors.primary} /><Text style={styles.emptyTitle}>{tab === 'available' ? 'No new orders' : tab === 'active' ? 'No active deliveries' : 'No delivery history'}</Text><Text style={styles.emptyText}>New updates will appear here automatically.</Text></View>} renderItem={({ item, index }) => <FadeSlide delay={Math.min(index, 6) * 55}><View style={styles.cardWrap}><OrderCard order={item} saving={saving === item._id} riderLocation={riderLocation} onNavigate={(to) => { setRouteId(item._id); setNav({ order: item, to }); }} onAccept={() => accept(item)} onDeliver={() => openDelivery(item)} onCancel={() => void cancel(item)} /></View></FadeSlide>} />
-    {/* Always on screen while a parcel is out: the card's own button can sit below the map, out of sight on small phones. */}
+    {/* always visible while a parcel is out; the card's button can be below the fold */}
     {activeOrder ? <View style={styles.deliverBar}><View style={{ flex: 1, marginRight: 10 }}><Text style={styles.deliverBarTitle} numberOfLines={1}>Delivering {activeOrder.orderNumber}</Text><Text style={styles.muted} numberOfLines={1}>{activeOrder.paymentMethod === 'cod' ? `Collect ${money(activeOrder.total)} in cash` : 'Paid online'} · ask for the OTP</Text></View><Button title="Enter delivery OTP" onPress={() => openDelivery(activeOrder)} disabled={!!saving} style={{ paddingHorizontal: 16 }} /></View> : null}
     {/* In-app navigation: the route opens right here, following the rider, not in a browser. */}
     <Modal visible={!!nav} animationType="slide" onRequestClose={() => setNav(null)}>
@@ -256,9 +255,8 @@ export default function OrdersScreen() {
 function Stat({ value, label, last }: { value: string; label: string; last?: boolean }) { return <View style={[styles.stat, last && styles.statLast]}><Text style={styles.statValue}>{value}</Text><Text style={styles.statLabel}>{label}</Text></View>; }
 
 /**
- * Kilometres to the customer BY ROAD from where the rider is now, the same as the map app shows
- * (never the straight line, which is shorter than the real ride). It is asked again only when the rider
- * has moved a few hundred metres, so a jittering GPS does not hammer the server.
+ * Road km from the rider to the customer. Re-fetched only after moving a few
+ * hundred metres so GPS jitter doesn't spam the server.
  */
 function useRoadKm(enabled: boolean, from: { latitude: number; longitude: number } | null, to?: { lat: number; lng: number } | null) {
   const [road, setRoad] = useState<{ km: number; road: boolean } | null>(null);
@@ -275,10 +273,9 @@ function useRoadKm(enabled: boolean, from: { latitude: number; longitude: number
   return road;
 }
 /**
- * Optional: hand the stop to the Google Maps app. The route is the SHORTEST road (the same one the kilometres,
- * the in-app map and the pay use): the server sends a few points along it and they are given to Google Maps as
- * stops, so Google follows that road instead of picking its own quickest one. If that cannot be had, the plain
- * route is opened.
+ * Open the stop in Google Maps. The server's waypoints along the shortest road
+ * (same route as the km, in-app map and pay) are passed as stops so Google
+ * follows it. Falls back to a plain route.
  */
 async function openExternalNav(nav: { order: RiderOrder; to: 'customer' | 'warehouse' }, from: { latitude: number; longitude: number } | null) {
   const o = nav.order;
@@ -300,10 +297,10 @@ async function openExternalNav(nav: { order: RiderOrder; to: 'customer' | 'wareh
       if (r.waypoints.length) via = `&waypoints=${r.waypoints.map((w) => `${w.lat},${w.lng}`).join('%7C')}`;
     } catch { /* open the plain route */ }
   }
-  // No `origin`: Google Maps starts from the phone's OWN live position. Passing the app's last GPS fix as the origin
-  // made Google first lead the rider to that (possibly old) point - e.g. back to another warehouse - before the stops.
+  // no `origin`, let Maps use the live position; passing our last fix sent riders
+  // back to that old point first
   const web = `https://www.google.com/maps/dir/?api=1&destination=${dest}${via}&travelmode=driving&dir_action=navigate`;
-  // With the shortest road's stops the https link is used (it takes them); otherwise Maps' own navigation opens directly.
+  // https link when we have waypoints, otherwise open Maps navigation directly
   const app = via || Platform.OS !== 'android' ? web : `google.navigation:q=${dest}&mode=d`;
   Linking.openURL(app).catch(() => void Linking.openURL(web));
 }
@@ -314,12 +311,10 @@ function callCustomer(order: RiderOrder) {
 }
 
 function OrderCard({ order, saving, riderLocation, onAccept, onDeliver, onCancel, onNavigate }: { order: RiderOrder; saving: boolean; riderLocation: { latitude: number; longitude: number } | null; onAccept: () => void; onDeliver: () => void; onCancel: () => void; onNavigate: (to: 'customer' | 'warehouse') => void }) {
-  // The distance is not shown before the order is accepted: riders were
-  // cherry-picking the short runs and leaving the far ones for nobody.
+  // hide distance until accepted, riders were cherry-picking short runs
   const accepted = !isNew(order);
-  // The km shown (and the rider is paid on) is ALWAYS nearest-warehouse -> customer, the same number the
-  // customer saw before ordering - never the rider's own current location. For old orders with no stored
-  // distance yet, fall back to a live warehouse -> customer measure.
+  // km shown (and paid) is always nearest warehouse -> customer, same as the customer
+  // saw, never the rider's position. Old orders without it: measure live.
   const warehouse = order.shop?.location?.coordinates
     ? { latitude: order.shop.location.coordinates[1], longitude: order.shop.location.coordinates[0] }
     : null;
@@ -358,8 +353,7 @@ function OrderCard({ order, saving, riderLocation, onAccept, onDeliver, onCancel
       {order.status !== 'ready_for_pickup' ? <Text style={styles.packNote}>The warehouse is packing it - accept now and pick it up when it is ready.</Text> : null}
     </View>
       : order.status === 'out_for_delivery' ? <>
-        {/* Clean: two stops the rider can tap; each opens the live route in-app.
-            Then deliver (OTP), with call and cancel kept small below. */}
+        {/* two tappable stops (live route in-app), then deliver (OTP); call/cancel small below */}
         <Text style={styles.stepNote}>Collect from the warehouse, then deliver to the customer.</Text>
         <View style={styles.actionRow}>
           <Pressable onPress={() => onNavigate('warehouse')} style={styles.navBtn} accessibilityRole="button" accessibilityLabel="Navigate to warehouse"><Ionicons name="navigate" size={18} color="#fff" /><Text style={styles.navBtnText}>Navigate to warehouse</Text></Pressable>
