@@ -101,10 +101,11 @@ function AppFlow() {
 }
 
 export default function RootNavigator() {
-  const { user, initializing } = useAuth();
+  const { user, initializing, offline, retry } = useAuth();
   const navTheme = useNavTheme();
 
   if (initializing) return <SplashScreen />;
+  if (offline) return <SplashScreen onRetry={retry} />;
 
   return (
     <NavigationContainer theme={navTheme}>
