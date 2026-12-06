@@ -1,6 +1,8 @@
 # Bingoor - Customer App (React Native CLI, Android)
 
-Real React Native project (no Expo). Screens: **Login**, **Signup**, **Dashboard**.
+Real React Native project (no Expo, React Navigation native stack + custom tabs). Full
+shopping flow: home sections, browse/search, product and shop pages, cart, checkout
+(COD / online), orders with live tracking, addresses, wishlist, coins, support, profile.
 Talks to the `bingoor-backend` API.
 
 ## One-time setup (Windows)
@@ -45,8 +47,8 @@ cd android
 gradlew assembleDebug        # -> android\app\build\outputs\apk\debug\app-debug.apk
 ```
 
-For a Play Store / release build you must create a signing keystore first
-(https://reactnative.dev/docs/signed-apk-android).
+Release builds are signed with the key from the CI secrets or
+`~/.gradle/gradle.properties`; see `deploy/ANDROID-SIGNING.md`.
 
 ## Structure
 
@@ -54,14 +56,15 @@ For a Play Store / release build you must create a signing keystore first
 App.tsx
 src/
   config.ts        API URL
-  api/             axios client (auto token refresh), auth + catalog calls
+  api/             axios client (auto token refresh), auth, catalog, cart, orders, user, support
   storage/         tokens in Android Keystore (react-native-keychain)
-  context/         AuthContext
-  navigation/      Auth stack (Login, Signup) / App stack (Dashboard)
-  components/      Button, TextField, AuthLayout, ProductCard, ShopCard
-  screens/         LoginScreen, SignupScreen, DashboardScreen
+  context/         Auth (keeps the saved login when offline), Cart, Wishlist
+  store/           Redux Toolkit (catalogue cache, delivery point, language)
+  navigation/      Auth flow / App flow with MainTabs (React Navigation)
+  components/ ui/  shared components and design-system pieces
+  screens/         Home, Browse, Search, ProductDetail, Cart, Checkout, Orders, ...
 android/           native Android project (open this in Android Studio)
 __tests__/         unit tests (npm test)
 ```
 
-Not built yet: product detail, cart, checkout, orders, profile/addresses. iOS folder is not included.
+iOS folder is not included.
