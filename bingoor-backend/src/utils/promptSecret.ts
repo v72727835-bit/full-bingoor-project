@@ -1,11 +1,10 @@
 import readline from 'readline';
 
 /**
- * Reads a secret for a CLI script without exposing it in `ps aux` / shell
- * history (ISSUE-15). Order of precedence:
- *   1. the given environment variable (good for CI / non-interactive use), then
- *   2. a prompt on an interactive TTY, with the typed characters hidden.
- * Passing secrets as command-line arguments is no longer supported.
+ * Read a secret for a CLI script without it showing in `ps` or shell history:
+ *   1. the given env var (CI / non-interactive), else
+ *   2. a hidden prompt on a TTY.
+ * Secrets as CLI args aren't supported.
  */
 export async function readSecret(envVar: string, label: string): Promise<string> {
   const fromEnv = process.env[envVar];

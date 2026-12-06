@@ -11,7 +11,7 @@ import { Product } from '../src/models/Product';
 import { parcelWeightKg } from '../src/services/shiprocket.service';
 import { signAccessToken } from '../src/utils/jwt';
 
-/* The admin types a product's weight; it is saved, shown on the product page and sent to the courier. */
+/* weight is saved, shown on the product page and sent to the courier */
 test('product weight (admin only, from 500 g) and the per-product delivery charge after 30 km', { timeout: 900000 }, async () => {
   const db = await MongoMemoryServer.create({ binary: { version: '8.2.6' }, instance: { launchTimeout: 60000 } });
   await mongoose.connect(db.getUri());

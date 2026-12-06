@@ -1,4 +1,4 @@
-/** GST maths for the bills. Prices in Bingoor already include GST, so the tax is taken out of the price. */
+/** GST maths for bills. Prices are GST-inclusive, so tax is backed out of the price. */
 
 export const STATE_CODES: Record<string, string> = {
   'jammu and kashmir': '01', 'himachal pradesh': '02', punjab: '03', chandigarh: '04', uttarakhand: '05', haryana: '06', delhi: '07', rajasthan: '08',
@@ -13,7 +13,7 @@ const titleCase = (s: string) => s.replace(/\b\w/g, (c) => c.toUpperCase()).repl
 const norm = (s?: string) => (s ?? '').toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
 const ALIASES: Record<string, string> = { orissa: 'odisha', uttaranchal: 'uttarakhand', pondicherry: 'puducherry', 'nct of delhi': 'delhi', 'new delhi': 'delhi', up: 'uttar pradesh', mp: 'madhya pradesh' };
 
-/** { code: '09', name: 'Uttar Pradesh' } for a state name or a GSTIN ("09ABCDE1234F1Z5"). Unknown input gives null. */
+/** State name or GSTIN ("09ABCDE1234F1Z5") -> { code: '09', name: 'Uttar Pradesh' }, or null. */
 export function resolveState(nameOrGstin?: string): { code: string; name: string } | null {
   const raw = (nameOrGstin ?? '').trim();
   if (/^\d{2}[A-Z0-9]{13}$/i.test(raw) && NAME_BY_CODE[raw.slice(0, 2)]) {
@@ -40,14 +40,14 @@ export interface GstResult {
 
 export interface GstInput {
   items: GstItemIn[]; discount: number; deliveryFee: number; handlingFee: number; orderTotal: number;
-  /** The charge for the chosen payment method (#36), e.g. "Debit card charges". */
+  /** Payment method charge, e.g. "Debit card charges". */
   paymentFee?: number; paymentFeeLabel?: string;
   /** Tip for the delivery partner: passed on in full, no GST. */
   tip?: number;
   defaultRate: number; serviceRate: number; interState: boolean;
 }
 
-/** Splits `amount` (GST included) into taxable value and tax at `rate` %, CGST/SGST halves or one IGST. */
+/** Split a GST-inclusive `amount` into taxable value and tax at `rate`% (CGST/SGST halves or IGST). */
 function split(amount: number, rate: number, interState: boolean) {
   const taxable = r2(amount / (1 + rate / 100));
   const tax = r2(amount - taxable);
@@ -58,7 +58,7 @@ function split(amount: number, rate: number, interState: boolean) {
 
 export function computeGst(inp: GstInput): GstResult {
   const subtotal = r2(inp.items.reduce((s, i) => s + i.lineTotal, 0));
-  // A coupon / discount lowers the value of the goods, so it is shared across the items by their value before tax is taken out.
+  // discounts lower the goods value, spread over items by value before backing out tax
   let left = Math.min(inp.discount > 0 ? inp.discount : 0, subtotal);
   const lines: GstLine[] = inp.items.map((i, idx) => {
     const share = idx === inp.items.length - 1 ? left : Math.min(left, r2((inp.discount > 0 ? inp.discount : 0) * (subtotal ? i.lineTotal / subtotal : 0)));

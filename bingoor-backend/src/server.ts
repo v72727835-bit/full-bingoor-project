@@ -4,9 +4,7 @@ import { env } from './config/env';
 
 async function main() {
   await connectDB();
-  // Note: the legacy sortCode backfill is a one-off migration, not a per-boot
-  // job (it scanned every product on each restart and delayed health checks).
-  // Run it with `npm run migrate:sort-code` when needed (ISSUE-09).
+  // sortCode backfill is a one-off now (npm run migrate:sort-code), not run on boot
   const server = app.listen(env.PORT, () => {
     console.log(`Bingoor API running on http://localhost:${env.PORT} (${env.NODE_ENV})`);
   });

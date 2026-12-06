@@ -1,12 +1,11 @@
 import { Schema, Types, model } from 'mongoose';
 
 /**
- * A discount code the customer types at checkout.
+ * Checkout discount code.
  *
- * `percent` takes `value` off the subtotal, capped at `maxDiscount`;
- * `flat` takes a fixed rupee amount off. A coupon only applies when the
- * subtotal reaches `minOrderAmount`, the window is open and `usedCount`
- * is still under `usageLimit` (0 = unlimited).
+ * `percent`: `value`% off the subtotal, capped at `maxDiscount`. `flat`: fixed
+ * rupees off. Applies when subtotal >= `minOrderAmount`, the window is open and
+ * `usedCount` < `usageLimit` (0 = unlimited).
  */
 export interface ICoupon {
   code: string;

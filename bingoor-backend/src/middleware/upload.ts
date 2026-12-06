@@ -76,7 +76,7 @@ const videoHandler = (up: ReturnType<typeof makeVideoUploader>, limitMsg: string
       const file = req.file;
       if (!file) return next(new ApiError(400, 'Choose a video to upload'));
       file.filename = `${randomUUID()}${videoExtensionByMime[file.mimetype]}`;
-      // Stored next to the images; the same route serves it, with range support so it can be played and skipped.
+      // stored with the images; served with range support so it can be seeked
       saveImage(file.filename, file.mimetype, file.buffer).then(() => next(), next);
       return;
     }

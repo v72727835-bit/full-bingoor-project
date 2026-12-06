@@ -10,7 +10,7 @@ import { loadSettings } from '../src/services/settings.service';
 import { earningFor, payRules } from '../src/services/riderPay.service';
 import { signAccessToken } from '../src/utils/jwt';
 
-/* The admin's "Each km beyond the last band" must save, come back, and change what a long run pays. */
+/* "Each km beyond the last band" saves, reads back, and changes long-run pay */
 test('admin rider pay: each km beyond the last band is saved and used', { timeout: 900000 }, async () => {
   const db = await MongoMemoryServer.create({ binary: { version: '8.2.6' }, instance: { launchTimeout: 60000 } });
   await mongoose.connect(db.getUri());
@@ -35,7 +35,7 @@ test('admin rider pay: each km beyond the last band is saved and used', { timeou
     // Raising it changes the pay at once (the settings cache is dropped on save).
     await patch({ perKmBeyond: 12 });
     assert.equal(earningFor(14, payRules((await loadSettings()).settings)), 98);
-    // No bands at all: every km is paid at the each-km rate (base 10 + 14 km x 5 = 80), not the default bands.
+    // no bands: every km at the per-km rate (10 + 14 x 5 = 80)
     await patch({ slabs: [], perKmBeyond: 5 });
     const flat = payRules((await loadSettings()).settings);
     assert.deepEqual(flat.slabs, []);

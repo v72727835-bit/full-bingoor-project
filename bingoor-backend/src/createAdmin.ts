@@ -1,15 +1,12 @@
 /**
- * One-off script to create (or promote) an admin-panel login.
+ * Create (or promote) an admin-panel login.
  *
  * Usage:
  *   ADMIN_PASSWORD=MySecretPass123 npm run create-admin -- "Admin Name" 9876543210 admin@bingoor.com
- *   # or omit ADMIN_PASSWORD and type it in when prompted (hidden)
+ *   # or leave out ADMIN_PASSWORD to get a hidden prompt
  *
- * Phone is required (every user needs one); email + password are what you'll
- * actually log in to the admin panel with. The password is read from the
- * ADMIN_PASSWORD env var or a hidden prompt, never from the command line
- * (ISSUE-15). Re-running with the same phone or email updates the existing
- * account instead of making a duplicate.
+ * Phone is required; you log in with email + password. The password never
+ * comes from argv. Same phone/email again updates the existing account.
  */
 import { connectDB, disconnectDB } from './config/db';
 import { User } from './models/User';

@@ -1,6 +1,6 @@
 import { Schema, Types, model } from 'mongoose';
 
-/** "Chat with customer care": a customer's query and the back-and-forth with the admin team. */
+/** Customer care chat: the customer's query and replies from the admin team. */
 export interface ITicket {
   user: Types.ObjectId;
   phone: string;

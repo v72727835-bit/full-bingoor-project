@@ -8,9 +8,9 @@ import { User } from '../src/models/User';
 import { Settings } from '../src/models/Settings';
 
 /*
- * Security: ten wrong passwords lock an account for 15 minutes (even the right password is refused),
- * a new password ends the lock, and the website gets its refresh token only as an HttpOnly cookie of
- * its own - never in the answer body, and never under the admin panel's cookie name.
+ * 10 wrong passwords lock the account for 15 min (even the right one fails),
+ * a new password clears it, and the website only gets the refresh token as its
+ * own HttpOnly cookie (not in the body, not under the admin cookie name).
  */
 test('login lockout and the website session cookie', { timeout: 900000 }, async () => {
   const db = await MongoMemoryServer.create({ binary: { version: '8.2.6' }, instance: { launchTimeout: 60000 } });
@@ -18,7 +18,7 @@ test('login lockout and the website session cookie', { timeout: 900000 }, async 
   const server = app.listen(0, '127.0.0.1');
   await new Promise<void>((resolve) => server.once('listening', resolve));
   const base = `http://127.0.0.1:${(server.address() as { port: number }).port}/api/v1`;
-  // Each call comes from a new address, so the per-IP limit stays out of the way of the per-account one.
+  // new address per call so the per-IP limit doesn't get in the way
   let ip = 0;
   const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
     fetch(`${base}${path}`, {

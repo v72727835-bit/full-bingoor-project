@@ -2,8 +2,8 @@ import { z } from 'zod';
 import { FACEBOOK_APP_ID, GOOGLE_CLIENT_ID, INSTAGRAM_APP_ID } from '../utils/socialIds';
 
 /**
- * Like `.partial()` for PATCH bodies, but a field left out stays out. zod 4 fills in
- * `.default()` values even inside `.partial()`, which would reset every unsent field.
+ * `.partial()` for PATCH bodies that keeps omitted fields omitted. zod 4 applies
+ * `.default()` inside `.partial()`, which would reset every unsent field.
  */
 function patchOf<T extends z.ZodRawShape>(schema: z.ZodObject<T>): ReturnType<z.ZodObject<T>['partial']> {
   const shape: Record<string, z.ZodType> = {};
@@ -24,9 +24,8 @@ export const phone = z
 
 const password = z.string().min(8, 'Password must be at least 8 characters').max(72);
 /**
- * An app-store / download link from the admin panel. A link typed without
- * "https://" (e.g. apps.apple.com/...) opened as a page on our own site and the
- * button "did nothing", so the scheme is added here.
+ * App store / download link. Links without https:// opened as a path on our
+ * own site, so add the scheme.
  */
 const appLink = z
   .string()
@@ -197,16 +196,16 @@ export const updateCartItemBody = z.object({ quantity: z.number().int().min(0).m
 export const placeOrderBody = z.object({
   addressId: objectId,
   paymentMethod: z.enum(['cod', 'online']).default('cod'),
-  /** Which online way to pay; each has its own charge (#36). Ignored for COD. */
+  /** Which online way to pay; each has its own charge. Ignored for COD. */
   payOption: z.enum(['upi', 'debit', 'netbanking', 'credit', 'rupay']).optional(),
-  /** #35: a thank-you for the delivery partner, paid with the order. All of it goes to the rider. */
+  /** Rider tip, paid with the order, all of it goes to the rider. */
   tip: z.coerce.number().int().min(0).max(500).default(0),
   note: z.string().trim().max(300).optional(),
   slot: z.enum(['instant', 'twoHour', 'nextDay']).default('instant'),
 });
 
 export const socialLoginBody = z.object({ accessToken: z.string().min(10).max(4000) });
-/** Instagram hands the website a one-time code; the server swaps it (with the app secret) for the customer's id. */
+/** One-time Instagram code; the server exchanges it for the user id. */
 export const googleLoginBody = z.union([socialLoginBody, z.object({ idToken: z.string().min(10).max(8000) })]);
 export const facebookLoginBody = z.union([socialLoginBody, z.object({
   code: z.string().min(10).max(2000),
@@ -278,9 +277,9 @@ export const adminProductBody = z.object({
   price: z.number().min(0),
   mrp: z.number().min(0),
   unit: z.string().trim().min(1).max(30).default('1 pc'),
-  /** The product's weight in grams, from 500 g (admin / orders / courier only, never shown to customers). Blank = not given. */
+  /** Weight in grams, from 500 g (admin/orders/courier only, not shown to customers). Blank = not set. */
   weightGrams: z.union([z.null(), z.coerce.number().min(500, 'Weight starts from 500 g').max(1_000_000)]).optional(),
-  /** Delivery charge (Rs per piece) for customers after the last distance row (30 km+). Blank = not set. */
+  /** Per-piece delivery charge past the last distance row (30 km+). Blank = not set. */
   farDeliveryCharge: z.union([z.null(), z.coerce.number().min(0).max(100_000)]).optional(),
   stock: z.number().int().min(0).default(0),
   attributes: z.array(z.string().trim().max(40)).max(10).default([]),
@@ -894,7 +893,7 @@ export const bulkProductsBody = z.object({
   dryRun: z.boolean().optional(),
 });
 
-/* ---------- blog (#38) ---------- */
+/* ---------- blog ---------- */
 export const blogPostBody = z.object({
   title: z.string().trim().min(3).max(160),
   excerpt: z.string().trim().max(300).optional(),

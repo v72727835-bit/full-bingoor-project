@@ -12,10 +12,8 @@ import { Settings } from '../src/models/Settings';
 import { signAccessToken } from '../src/utils/jwt';
 
 /*
- * After the customer fills and saves an address, the app queries the catalogue
- * at that pin. Everything a warehouse there stocks must show: the home feed is
- * serviceable with products, the categories list is there, and the product list
- * returns the items - all from the warehouse that serves that location.
+ * After saving an address the app queries the catalogue at that pin: home feed,
+ * categories and product list must all come back from the serving warehouse.
  */
 test('the catalogue at a saved location shows every product and category available there', { timeout: 900000 }, async () => {
   const db = await MongoMemoryServer.create({ binary: { version: '8.2.6' }, instance: { launchTimeout: 60000 } });
@@ -36,8 +34,7 @@ test('the catalogue at a saved location shows every product and category availab
       { name: 'Aloo Bhujia', shop: shop._id, category: snacks._id, price: 50, mrp: 55, stock: 50 },
     ]);
 
-    // The home feed's "shops near you" uses a $near query, which needs the shop's
-    // 2dsphere index. Production builds it on boot; build it here too.
+    // "shops near you" uses $near, needs the 2dsphere index (built on boot in prod)
     await Shop.init();
 
     const token = signAccessToken(String(owner._id), 'seller'); // any logged-in user; catalogue is public

@@ -12,7 +12,7 @@ import { CoinTxn } from '../src/models/CoinTxn';
 import { moveOrderStatus } from '../src/services/orderFlow.service';
 import { signAccessToken } from '../src/utils/jwt';
 
-/* Gold coins: welcome 50, friend 100, friend's first delivered order 100, every own delivered order 50 - each exactly once. */
+/* coins: welcome 50, friend 100, friend's first delivered order 100, each own delivered order 50, all once */
 test('referral coins and shopping coins are paid once each', { timeout: 900000 }, async () => {
   const db = await MongoMemoryServer.create({ binary: { version: '8.2.6' }, instance: { launchTimeout: 60000 } });
   await mongoose.connect(db.getUri());
@@ -49,7 +49,7 @@ test('referral coins and shopping coins are paid once each', { timeout: 900000 }
     assert.equal(a.balance, 0);
     assert.deepEqual([a.rules.signupCoins, a.rules.referrerCoins, a.rules.firstOrderCoins, a.rules.orderCoins], [50, 100, 100, 50]);
 
-    // Bob enters Anu's code (typed any way): Bob +50, Anu +100. Not twice, not his own, not a wrong one.
+    // Bob uses Anu's code (any casing): Bob +50, Anu +100. Not twice, not own code, not a bad code.
     const ok1 = await use(bob, ` ${a.code.toLowerCase()} `);
     assert.equal(ok1.status, 200, JSON.stringify(ok1.body));
     assert.deepEqual([ok1.body.data.coins, ok1.body.data.balance], [50, 50]);
@@ -59,7 +59,7 @@ test('referral coins and shopping coins are paid once each', { timeout: 900000 }
     assert.equal((await use(anu, 'ZZZZZZZ')).status, 404, 'unknown code');
     assert.equal((await get(anu)).referred, 1);
 
-    // Bob's FIRST delivered order: Bob +50 shopping, Anu +100 first-order bonus. His second: only Bob +50.
+    // Bob's first delivered order: Bob +50, Anu +100. Second order: Bob +50 only.
     const first = await deliver(bob, 'BG-1');
     assert.equal((await get(bob)).balance, 100);
     assert.equal((await get(anu)).balance, 200);
@@ -71,7 +71,7 @@ test('referral coins and shopping coins are paid once each', { timeout: 900000 }
     await awardOrderCoins(first);
     assert.equal((await get(bob)).balance, 150);
 
-    // The coin rain: Anu has not opened her account since her code was used and Bob shopped - 200 coins rain once.
+    // coin rain: 200 unseen coins for Anu, shown once
     assert.equal((await get(anu)).unseen, 200);
     assert.equal((await fetch(`${base}/coins/seen`, { method: 'POST', headers: h(anu) })).status, 200);
     assert.equal((await get(anu)).unseen, 0, 'shown once');

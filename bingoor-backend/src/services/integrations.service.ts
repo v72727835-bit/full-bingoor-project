@@ -14,9 +14,9 @@ export interface LiveIntegrations {
   razorpayKeySecret?: string;
   razorpayWebhookSecret?: string;
   razorpayEnabled: boolean;
-  /** Google Maps JS API key (client-side). Required for maps; no alternative provider is used. */
+  /** Google Maps JS key (browser side). Required, no other provider. */
   googleMapsApiKey?: string;
-  /** WhatsApp order alerts (Meta Cloud API). On when a token and phone number id are saved and it is not switched off. */
+  /** WhatsApp alerts: on when token + phone number id are saved and not switched off. */
   whatsapp: { enabled: boolean; phoneNumberId?: string; token?: string; templateName?: string; templateLang: string };
   shiprocket: {
     email?: string;
@@ -55,12 +55,12 @@ export function invalidateIntegrations() {
 export async function getIntegrations(): Promise<LiveIntegrations> {
   if (cache && Date.now() - cache.at < TTL_MS) return cache.value;
   const doc = await Integrations.findOne({ key: 'global' }).lean();
-  // Credentials are a pair. Never combine an admin key with an unrelated
-  // environment secret (including when the saved secret cannot be decrypted).
+  // credentials come as a pair; never mix an admin key with an env secret
+  // (also when the saved secret can't be decrypted)
   const savedRazorpay = !!(doc?.razorpay?.keyId || doc?.razorpay?.keySecretEnc);
   const value: LiveIntegrations = {
-    // A value of the wrong shape (e.g. the Google client secret pasted as the ID) is treated as not set:
-    // the ID is sent to every visitor's browser, and a wrong one only breaks the login popup.
+    // wrong-looking value (e.g. client secret pasted as the ID) counts as unset;
+    // the ID goes to every browser and a bad one breaks the login popup
     googleClientId: wellFormed(doc?.google?.clientId || env.GOOGLE_CLIENT_ID, GOOGLE_CLIENT_ID),
     facebookAppId: wellFormed(doc?.facebook?.appId || env.FACEBOOK_APP_ID, FACEBOOK_APP_ID),
     facebookAppSecret: safeOpen(doc?.facebook?.appSecretEnc) || env.FACEBOOK_APP_SECRET,

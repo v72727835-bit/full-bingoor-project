@@ -4,14 +4,14 @@ import { afterEach, beforeEach, mock, test } from 'node:test';
 import { clearRoadCache, decodePolyline, ROAD_FACTOR, roadKm, roadLegs, roadLegsTo, roadRoute, testRoadDistance, waypointsAlong } from '../src/services/roadDistance.service';
 import { haversineKm } from '../src/utils/helpers';
 
-/* Distances are by the SHORTEST ROAD route from Google (project rule: Google exclusively), never a straight line. */
+/* shortest road route from Google, never a straight line */
 const A = { lat: 26.814162, lng: 75.773166 }; // warehouse
 const B = { lat: 26.9, lng: 75.8 };
 const C = { lat: 26.7, lng: 75.7 };
 
 // A real Google encoded polyline: decodes to (38.5,-120.2) (40.7,-120.95) (43.252,-126.453).
 const POLY = '_p~iF~ps|U_ulLnnqC_mqNvxq`@';
-/** A Google Directions reply: one route per distance (metres), each with the sample polyline. */
+/** Fake Directions reply: one route per distance (metres), same sample polyline. */
 const google = (...metres: number[]) => () =>
   new Response(JSON.stringify({ status: 'OK', routes: metres.map((value) => ({ legs: [{ distance: { value } }], overview_polyline: { points: POLY } })) }), { status: 200 });
 
@@ -86,7 +86,7 @@ test('roadRoute draws the SHORTEST road, as [lat, lng] points, and never a strai
 });
 
 test('a refused Google key falls back to an estimate and is not asked again for a while', async () => {
-  // The key is refused (e.g. restricted to websites): the straight-line estimate is used, and Google is not hammered.
+  // refused key (e.g. website-restricted): straight-line estimate, and we back off
   reply = () => new Response(JSON.stringify({ status: 'REQUEST_DENIED', error_message: 'referer restrictions' }), { status: 200 });
   assert.equal((await roadLegs(A, [B]))[0].road, false);
   const googleCalls = urls.filter((u) => u.startsWith('https://maps.googleapis.com')).length;

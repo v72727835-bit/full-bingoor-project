@@ -10,10 +10,7 @@ import { Category } from '../src/models/Category';
 import { Product } from '../src/models/Product';
 import { signAccessToken } from '../src/utils/jwt';
 
-/*
- * When the super admin adds a product with "All warehouses", it is stocked in
- * every warehouse (one listing each). A specific warehouse still adds just one.
- */
+/* "All warehouses" creates one listing per warehouse; a specific warehouse creates one. */
 test('the super admin can add a product to every warehouse at once', { timeout: 900000 }, async () => {
   const db = await MongoMemoryServer.create({ binary: { version: '8.2.6' }, instance: { launchTimeout: 60000 } });
   await mongoose.connect(db.getUri());

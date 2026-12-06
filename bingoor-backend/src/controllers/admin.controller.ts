@@ -194,9 +194,8 @@ export const stats = asyncHandler(async (req, res) => {
 
 /* ============ Products ============ */
 
-// The edit form opens from these rows, so every field it shows must be here:
-// without description / video / cartFeatured / standardCategories the form
-// opened blank and saving it wiped them.
+// the edit form is filled from these rows, so every field it shows has to be selected here
+// (missing ones were wiped on save)
 const ADMIN_PRODUCT_FIELDS =
   'name slug brand description video images icon price mrp unit stock attributes foodType hsn gstRate paymentMode tags isActive rating ratingCount soldCount nameHi points sortCode ratingLabel variantGroup variantLabel cartFeatured dealOfDay standardCategories seller shop category createdAt weightGrams farDeliveryCharge';
 
@@ -271,8 +270,7 @@ export const createProduct = asyncHandler(async (req, res) => {
   await assertLeafCategory(req.body.category);
   const { shop, allWarehouses, ...rest } = req.body as { shop?: string; allWarehouses?: boolean } & Record<string, unknown>;
 
-  // The super admin can stock a product in every warehouse at once: one separate
-  // listing per warehouse (each has its own stock), so it reaches every customer.
+  // "all warehouses": one listing per warehouse, each with its own stock
   if (allWarehouses) {
     const shops = await Shop.find({ isActive: true }).select('_id').lean();
     if (!shops.length) throw new ApiError(400, 'No warehouse exists yet. Create a warehouse first.');
@@ -465,7 +463,7 @@ export const refundOrderAdmin = asyncHandler(async (req, res) => {
 
 /* ============ Shops ============ */
 
-/** No shop-owner portal exists yet, so admin-created shops share one internal owner account. */
+/** No shop-owner portal yet, so admin-created shops share one internal owner. */
 async function getOrCreateSystemShopOwner(): Promise<Types.ObjectId> {
   const existing = await User.findOne({ phone: '9000000000' }).select('_id').lean();
   if (existing) return existing._id as Types.ObjectId;
@@ -581,7 +579,7 @@ export const updateUserAdmin = asyncHandler(async (req, res) => {
   const user = await User.findById(req.params.id).select('+password');
   if (!user) throw new ApiError(404, 'User not found');
 
-  // A phone number or email can belong to one account of each kind (customer, rider, warehouse...).
+  // phone/email can exist once per role (customer, rider, warehouse...)
   if (user.deletedAt) throw new ApiError(404, 'User not found');
   if (update.phone && update.phone !== user.phone) {
     if (await User.exists({ phone: update.phone, role: update.role ?? user.role, _id: { $ne: user._id } })) throw new ApiError(409, 'That phone number is already used by another account');
@@ -615,10 +613,7 @@ export const updateUserAdmin = asyncHandler(async (req, res) => {
   ok(res, saved);
 });
 
-/**
- * Deletes an account for good. An account that already has orders cannot be deleted
- * (the orders would lose their customer or rider): block it instead.
- */
+/** Hard delete. Accounts with orders can't be deleted, block them instead. */
 export const deleteUserAdmin = asyncHandler(async (req, res) => {
   const user = await User.findById(req.params.id).select('name role');
   if (!user) throw new ApiError(404, 'User not found');
@@ -733,7 +728,7 @@ export const deleteCoupon = asyncHandler(async (req, res) => {
 
 /* ============ Account ============ */
 
-/** The signed-in admin's own profile — the Settings page reads this. */
+/** Current admin's profile (Settings page). */
 export const me = asyncHandler(async (req, res) => {
   const user = await User.findById(req.user!.id).select('name phone email role warehouse isActive lastLoginAt createdAt')
       .populate('warehouse', 'name');

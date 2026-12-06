@@ -1,9 +1,8 @@
 import { Schema, model } from 'mongoose';
 
 /**
- * A named row of products the admin pins to the very top or the very bottom of
- * the home screen ("Morning Breakfast"). The aisles sit in between. A product
- * joins a row by listing the row's name on it.
+ * Named product row pinned to the top or bottom of the home screen
+ * ("Morning Breakfast"), aisles go in between. Products join by row name.
  */
 export interface IStandardCategory {
   name: string;

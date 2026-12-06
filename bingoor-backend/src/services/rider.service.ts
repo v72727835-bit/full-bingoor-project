@@ -36,10 +36,7 @@ export async function codSummary(riderIds?: Types.ObjectId[]) {
   return new Map(rows.map((r) => [String(r._id), r]));
 }
 
-/**
- * Pauses a rider once their unsettled COD cash reaches the admin's limit, and
- * raises an alert on the admin dashboard bell. Called after each delivery.
- */
+/** Pause a rider whose unsettled COD cash hits the limit and raise an admin alert. Runs after each delivery. */
 export async function autoPauseIfOverLimit(riderId: string): Promise<boolean> {
   const { settings } = await loadSettings();
   const limit = settings.riderCodLimit ?? 2000;

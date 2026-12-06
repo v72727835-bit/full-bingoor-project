@@ -14,9 +14,8 @@ import { Settings } from '../src/models/Settings';
 import { signAccessToken } from '../src/utils/jwt';
 
 /*
- * Varanasi scenario the user hit: two warehouses both cover the customer, each
- * stocks the same product, each has its own rider. The order must reach the
- * NEAREST warehouse (so its rider's bell rings), not always the same one.
+ * Two warehouses both cover the customer, same product, own riders.
+ * The order must go to the nearest one, not always the same one.
  */
 test('the customer is served by the nearest warehouse, so the order goes to its rider', { timeout: 900000 }, async () => {
   const db = await MongoMemoryServer.create({ binary: { version: '8.2.6' }, instance: { launchTimeout: 60000 } });
@@ -42,8 +41,7 @@ test('the customer is served by the nearest warehouse, so the order goes to its 
     const auth = { authorization: `Bearer ${signAccessToken(String(buyer._id), 'customer')}` };
     const addressId = String(buyer.addresses[0]._id);
 
-    // The listing at the customer's location shows only the nearest warehouse's stock,
-    // even though the far warehouse's copy is far more popular (soldCount 999 vs 1).
+    // only the nearest warehouse's stock, even though the far copy sells more (999 vs 1)
     const list = (await (await fetch(`${base}/products?lat=${here.lat}&lng=${here.lng}`, { headers: auth })).json()) as { data: { _id: string; name: string; shop: { _id: string; name: string } }[] };
     assert.ok(list.data.length > 0, 'the customer sees products');
     for (const card of list.data) {
@@ -66,8 +64,8 @@ test('the customer is served by the nearest warehouse, so the order goes to its 
 });
 
 /*
- * The basket holds the FAR warehouse's copy (added while the customer was elsewhere). The order must still
- * go to the warehouse the customer is shown now, and the rider is routed via that warehouse until pickup.
+ * Basket holds the far warehouse's copy (added elsewhere). Order still goes to the
+ * warehouse shown now, rider routed via that warehouse until pickup.
  */
 test('a basket from another warehouse is moved to the shown warehouse; rider picks up there', { timeout: 900000 }, async () => {
   const db = await MongoMemoryServer.create({ binary: { version: '8.2.6' }, instance: { launchTimeout: 60000 } });
@@ -122,8 +120,8 @@ test('a basket from another warehouse is moved to the shown warehouse; rider pic
 });
 
 /*
- * Warehouse A (2 km from the customer) gets the order. A's rider stands next to warehouse B (20 km away).
- * A's rider must see only warehouse A on the order; B's rider must not see or take the order at all.
+ * A (2 km from customer) gets the order; A's rider is standing next to B (20 km).
+ * A's rider only sees warehouse A; B's rider can't see or take it.
  */
 test("only the order warehouse's rider sees it, and only that warehouse is shown", { timeout: 900000 }, async () => {
   const db = await MongoMemoryServer.create({ binary: { version: '8.2.6' }, instance: { launchTimeout: 60000 } });
@@ -185,10 +183,9 @@ test("only the order warehouse's rider sees it, and only that warehouse is shown
 });
 
 /*
- * The user's example: the customer's nearest warehouse is NEAR (2 km). FAR (9 km) is the one next to the rider.
- * The item exists only at FAR, so the basket (and the order's stock) stays with FAR. The rider must still be
- * shown, and navigated to, the customer's nearest warehouse (NEAR) - for "Navigate to warehouse" and
- * "Navigate to customer" alike - and only NEAR's riders get the order.
+ * Nearest warehouse is NEAR (2 km), FAR (9 km) is next to the rider. Item only
+ * exists at FAR, so the stock stays there, but the rider is still shown and
+ * navigated to NEAR (both navigate buttons) and only NEAR's riders get it.
  */
 test("the rider is always sent to the customer's nearest warehouse, even when the stock came from another", { timeout: 900000 }, async () => {
   const db = await MongoMemoryServer.create({ binary: { version: '8.2.6' }, instance: { launchTimeout: 60000 } });

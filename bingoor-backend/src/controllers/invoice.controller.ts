@@ -12,7 +12,7 @@ import { computeGst, resolveState } from '../services/gst';
 
 const origin = (req: Request) => publicOrigin(req);
 
-/** A 30-minute link that opens the bill in any browser, so the apps can hand it to the phone's browser to print or save. */
+/** 30 min link that opens the bill in a browser so the apps can print/save it there. */
 function linkResponse(req: Request, res: Response, orderId: string) {
   const { t, exp } = invoiceToken(orderId);
   const base = `${origin(req)}/api/v1/invoices/${orderId}`;
@@ -65,7 +65,7 @@ export const renderInvoice = asyncHandler(async (req, res) => {
   const shop = typeof order.shop === 'object' ? (order.shop as unknown as { name?: string; phone?: string; gstin?: string; address?: { line1?: string; city?: string; state?: string; pincode?: string } }) : null;
   const company = settings?.company ?? {};
   const gstin = (shop?.gstin || company.gstin || '').toUpperCase();
-  // Where the goods come from: the GSTIN's state, else the warehouse address, else the company's home state.
+  // ship-from state: GSTIN state, else warehouse address, else company state
   const from = resolveState(gstin) ?? resolveState(shop?.address?.state) ?? resolveState(settings?.gst?.homeState) ?? resolveState('Uttar Pradesh')!;
   const to = resolveState(order.address.state);
   const interState = !!to && to.code !== from.code;
@@ -84,8 +84,7 @@ export const renderInvoice = asyncHandler(async (req, res) => {
       social: (settings?.socialLinks ?? {}) as Record<string, string | undefined>,
       siteUrl: site,
       gst,
-      // "Sold by" is the company (name and address from Admin > Store settings > Company);
-      // the warehouse the order left from is printed under it.
+      // "Sold by" is the company (Admin > Store settings > Company), warehouse printed under it
       supplier: {
         name: company.name || 'AUAXI AID',
         address: company.address || shopAddress || '',
@@ -101,7 +100,7 @@ export const renderInvoice = asyncHandler(async (req, res) => {
     `format=${kind === 'pos' ? 'a4' : 'pos'}&exp=${exp}&t=${t}`,
     print === '1',
   );
-  // This page carries its own tiny print script and loads the logo / seal from the uploads folder.
+  // has its own small print script; logo/seal come from uploads
   res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self' https: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'");
   res.setHeader('Cache-Control', 'no-store');
   res.type('html').send(html);

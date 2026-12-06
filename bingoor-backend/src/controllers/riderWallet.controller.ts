@@ -11,7 +11,7 @@ import { earningsSeries, payRules, walletSummary } from '../services/riderPay.se
 import { loadSettings } from '../services/settings.service';
 import { payoutForWithdrawal, razorpayxConfig, syncPayout } from '../services/razorpayx.service';
 
-/** Everything the wallet screen shows at the top: balance, earnings, cash owed, saved account. */
+/** Wallet header: balance, earnings, cash owed, saved account. */
 export const getWallet = asyncHandler(async (req, res) => {
   const id = req.user!.id;
   const { settings } = await loadSettings();
@@ -50,10 +50,7 @@ export const listWalletTxns = asyncHandler(async (req, res) => {
   ok(res, rows, pageMeta(page, limit, total));
 });
 
-/**
- * Earnings for the graph: a per-day total for the last `days` days, plus the
- * today / week / month roll-ups.
- */
+/** Daily earnings for the last `days` days, plus today/week/month totals. */
 export const earningsSummary = asyncHandler(async (req, res) => {
   const days = Number(req.query.days) || 14;
   ok(res, await earningsSeries(req.user!.id, days));
@@ -93,9 +90,8 @@ export const requestWithdraw = asyncHandler(async (req, res) => {
     throw e;
   });
 
-  // When RazorpayX is on in fully-automatic mode, pay it out at once. If the
-  // payout call fails, the request simply stays pending for an admin to handle,
-  // so the rider never loses the money.
+  // Auto-payout if RazorpayX is in full-auto mode. On failure the request just
+  // stays pending for an admin, the rider doesn't lose anything.
   const cfg = await razorpayxConfig();
   if (cfg?.autoPayout) {
     try {

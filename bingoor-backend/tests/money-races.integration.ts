@@ -12,10 +12,7 @@ import { WalletTxn } from '../src/models/WalletTxn';
 import { SellerTxn } from '../src/models/SellerTxn';
 import { signAccessToken } from '../src/utils/jwt';
 
-/*
- * Money must move exactly once even when the same request arrives several times
- * at the same moment (double tap, flaky network retry, or someone doing it on purpose).
- */
+/* Money moves exactly once even when the same request lands several times at once. */
 test('parallel withdrawals and "delivered" taps can never pay twice', { timeout: 900000 }, async () => {
   const db = await MongoMemoryServer.create({ binary: { version: '8.2.6' }, instance: { launchTimeout: 60000 } });
   await mongoose.connect(db.getUri());
@@ -38,8 +35,8 @@ test('parallel withdrawals and "delivered" taps can never pay twice', { timeout:
     await WalletTxn.create({ rider: rider._id, kind: 'earning', amount: 500, status: 'completed', note: 'seed' });
     const riderTries = await Promise.all(Array.from({ length: 5 }, () => post('/rider/wallet/withdraw', riderToken, { amount: 400, method: 'upi' })));
     assert.deepEqual(riderTries.map((r) => r.status).filter((s) => s === 201).length, 1, `statuses: ${riderTries.map((r) => r.status)}`);
-    // A request that loses the race gets 409 (a withdrawal is already waiting) or, when it only
-    // reaches the balance check after the winner is saved, 400 (the pending money is already held).
+    // losers get 409 (withdrawal already pending) or 400 if they hit the
+    // balance check after the winner saved
     assert.ok(riderTries.every((r) => [201, 400, 409].includes(r.status)), `statuses: ${riderTries.map((r) => r.status)}`);
     assert.equal(await WalletTxn.countDocuments({ rider: rider._id, kind: 'withdrawal' }), 1);
 

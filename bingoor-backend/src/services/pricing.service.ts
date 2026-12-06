@@ -50,7 +50,7 @@ const DEFAULTS: Pricing = {
   beyondCodMessage: 'For long distance "COD" option is not available',
 };
 
-/** Rows saved before each row had its own time: what that row used to promise (up to 15 km same day, then next day). */
+/** Rows saved before per-row times existed: up to 15 km same day, then next day. */
 function legacyDays(b: Band): number {
   return b.upToKm <= 15 ? 0 : 1;
 }
@@ -60,10 +60,7 @@ export function bandDays(b: Band): number {
   return typeof b.days === 'number' && b.days >= 0 ? Math.round(b.days) : legacyDays(b);
 }
 
-/**
- * The words for a number of days when the admin typed none: same day = the admin's 1st delivery time
- * ("19 minutes"), 1 = "Next day delivery", N = "N days delivery".
- */
+/** Default text for N days: 0 = the admin's first delivery time ("19 minutes"), 1 = "Next day delivery", N = "N days delivery". */
 export function deliveryTextFor(settings: Partial<Pick<ISettings, 'deliverySlots'>> | null, days: number): string {
   if (days >= 2) return `${days} days delivery`;
   if (days === 1) return 'Next day delivery';
@@ -71,8 +68,8 @@ export function deliveryTextFor(settings: Partial<Pick<ISettings, 'deliverySlots
 }
 
 /**
- * The delivery time always in full words: a short "19 min" / "19 minutes" / "2 hr" typed by the admin is shown as
- * "19 minute delivery" / "2 hour delivery" (client: never the cut "19 min"). Anything else stays exactly as typed.
+ * Always full words: "19 min" / "19 minutes" / "2 hr" -> "19 minute delivery" / "2 hour delivery".
+ * Anything else stays as typed.
  */
 export function fullDeliveryText(text: string | null | undefined): string {
   const t = (text ?? '').trim();
@@ -88,12 +85,12 @@ export function sortedBands(settings: Pick<ISettings, 'pricing'> | null): Band[]
 }
 
 /**
- * Prices one delivery from the admin's distance rows. The warehouse's road distance to the customer picks the
- * row (the previous row's km up to this row's km); that row decides the minimum shopping, free delivery, fee,
- * red order, points AND the delivery time shown to the customer, exactly as the admin typed them. Past the last
- * row the long-distance rules apply. The handling fee is added in every case.
+ * Price one delivery from the admin's distance rows. Road km from the warehouse
+ * picks the row (previous row's km up to this one); the row sets min order, free
+ * delivery, fee, red order, points and the ETA text. Past the last row the
+ * long-distance rules apply. Handling fee always added.
  *
- * In every row the minimum shopping must be reached; the delivery fee is charged until the free-delivery amount.
+ * Min order must be reached in every row; delivery fee is charged below the free-delivery amount.
  */
 export function quoteDelivery(
   settings: QuoteSettings | null,
@@ -104,7 +101,7 @@ export function quoteDelivery(
   const bands = sortedBands(settings);
   const { subtotal, distanceKm, slot } = input;
 
-  // Unknown distance (no location yet): the nearest row, so the customer is never blocked before choosing a place.
+  // unknown distance: nearest row, so nobody is blocked before picking a place
   let band: Band | undefined = distanceKm === null ? bands[0] : bands.find((b) => distanceKm <= b.upToKm);
   const longDistance = !band;
   let minOrder: number;
@@ -119,8 +116,8 @@ export function quoteDelivery(
     fee = band.fee;
     redOrder = !!band.redOrder;
     days = bandDays(band);
-    // Same-day rows show the admin's 1st delivery time box ("19 minute delivery", "2 hour delivery", "Same day
-    // delivery"...) everywhere; next-day and longer rows show their own row text.
+    // same-day rows use the admin's first delivery time text everywhere;
+    // next-day and longer use their own row text
     deliveryText = days === 0 ? deliveryTextFor(settings, 0) : fullDeliveryText(band.deliveryText) || deliveryTextFor(settings, days);
   } else {
     band = bands[bands.length - 1];
@@ -130,9 +127,8 @@ export function quoteDelivery(
     days = pricing.beyondDays ?? 3;
     deliveryText = fullDeliveryText(pricing.beyondDeliveryText) || deliveryTextFor(settings, days);
   }
-  // Past the last row (30 km+): the delivery charge is what the admin set on each product (per piece), added up.
-  // It is always charged (no free-delivery amount). Only when no product in the basket has one does the old
-  // long-distance fee / last row's fee apply.
+  // Past the last row (30 km+): sum of per-product delivery charges, always charged.
+  // Only if no product has one does the old long-distance / last row fee apply.
   const productCharge = longDistance && (input.farCharge ?? 0) > 0 ? round2(input.farCharge!) : 0;
   if (productCharge) {
     fee = productCharge;
@@ -144,8 +140,7 @@ export function quoteDelivery(
     deliveryText = deliveryTextFor(settings, 1);
   }
 
-  // Every row (the nearest included): the minimum shopping must be reached before ordering. The delivery fee is
-  // charged until the free-delivery amount is reached.
+  // min order applies in every row incl. the nearest; fee charged until free-delivery amount
   const belowMinPaysFee = false;
   const meetsMinOrder = subtotal >= minOrder;
 
@@ -170,15 +165,14 @@ export function quoteDelivery(
     deliveryText,
     redOrder,
     longDistance,
-    // Past the last band COD is refused, because a long run is too far to
-    // send a rider out carrying cash. Product payment permissions are applied
-    // on top of this by the cart/order controllers.
+    // no COD past the last band (too far to send a rider with cash).
+    // Per-product payment rules are applied on top in the controllers.
     codAllowed: !(longDistance && (pricing.beyondCodDisabled ?? true)),
     total: round2(subtotal + deliveryFee + handlingFee + twoHourFee),
   };
 }
 
-/** The payment choices with the admin's charges; any the admin never saved fall back to the defaults. */
+/** Payment options with the admin's charges; unsaved ones use defaults. */
 export function paymentOptions(settings: Pick<ISettings, 'paymentOptions'> | null): PaymentOptionSetting[] {
   const saved = settings?.paymentOptions ?? [];
   return DEFAULT_PAYMENT_OPTIONS.map((d) => ({ ...d, ...(saved.find((s) => s.key === d.key) ?? {}) }));
@@ -190,18 +184,14 @@ export function paymentFeePct(option: PaymentOptionSetting | undefined, amount: 
   return option.highPct !== undefined && option.highPct !== null && option.highFrom && amount >= option.highFrom ? option.highPct : option.pct;
 }
 
-/** #36: what paying with `key` adds to a bill of `amount` (rupees, 2 decimals). */
+/** What paying with `key` adds to a bill of `amount` (rupees, 2 decimals). */
 export function paymentFee(settings: Pick<ISettings, 'paymentOptions'> | null, key: PayOption | undefined, amount: number): number {
   if (!key) return 0;
   const option = paymentOptions(settings).find((o) => o.key === key);
   return round2((amount * paymentFeePct(option, amount)) / 100);
 }
 
-/**
- * Point 8: cash on delivery is switched off every day after a cut-off time
- * (default 7 PM IST), controlled from the admin panel. Returns whether COD is
- * blocked right now and the message to show. Evaluated in IST (UTC+5:30).
- */
+/** Daily COD cut-off (default 7 PM, set in admin). Returns whether COD is blocked now and the message. IST. */
 export function codTimeBlocked(
   settings: Pick<ISettings, 'cod'> | null,
   now: Date = new Date(),
@@ -218,21 +208,16 @@ export function codTimeBlocked(
   return { enabled: true, time, blocked: nowMin >= cutoffMin, message };
 }
 
-/**
- * The delivery days for one order. 6-day aisles only slow the order down when
- * every item in it is from a 6-day aisle; as soon as it holds anything else,
- * the customer's location decides (`quoteDays`).
- */
+/** Delivery days for an order. 6-day aisles only count if every item is from one; otherwise `quoteDays`. */
 export function orderDeliveryDays(quoteDays: number, lineDays: number[]): number {
   return lineDays.length > 0 && lineDays.every((d) => d > 0) ? Math.max(quoteDays, ...lineDays) : quoteDays;
 }
 
 /**
- * One quote for the whole basket, however many warehouses fill it. The customer
- * sees one shop: the minimum order, free-delivery amount and fees are judged on
- * the cart total (e.g. Rs 199 across everything, not Rs 199 per warehouse). The
- * band is chosen by the farthest warehouse in the basket, so the promise and fee
- * are never better than the slowest leg. Fees are charged once.
+ * One quote for the whole basket however many warehouses fill it. Min order,
+ * free delivery and fees go by the cart total (Rs 199 overall, not per
+ * warehouse). Band is picked by the farthest warehouse so the promise is never
+ * better than the slowest leg. Fees charged once.
  */
 export function quoteCart(
   settings: QuoteSettings | null,
@@ -246,10 +231,9 @@ export function quoteCart(
 }
 
 /**
- * Cart points the basket must reach before checkout, by distance (client rule):
- * e.g. the first row (up to 9 km) never, 9-15 km 70, 15-25 km 150, 25-30 km 180. A band without
- * its own number uses the global Cart points target; past the last band the
- * "beyond" number (else the last band's). Unknown distance: the global target.
+ * Cart points needed before checkout, by distance. E.g. up to 9 km none,
+ * 9-15 km 70, 15-25 km 150, 25-30 km 180. Bands without a number use the global
+ * target; past the last band the "beyond" number (else the last band's).
  */
 export function pointsTarget(
   settings: Pick<ISettings, 'pricing' | 'cartPoints'> | null,
@@ -259,8 +243,8 @@ export function pointsTarget(
   if (!rule?.enabled) return 0;
   const global = rule.target ?? 0;
   const bands = [...(settings?.pricing?.bands ?? [])].sort((a, b) => a.upToKm - b.upToKm);
-  // Without a known distance no band applies, so nothing is asked (it used to fall back to the global
-  // target, and the website added 50-point products near the warehouse where the admin set none).
+  // no distance -> no band -> nothing required (falling back to the global target
+  // made the site add 50-point products near the warehouse)
   if (distanceKm === null) return 0;
   if (!bands.length) return global;
   const own = (n: number | null | undefined) => (typeof n === 'number' && n >= 0 ? n : undefined);
@@ -268,6 +252,6 @@ export function pointsTarget(
   // The first (nearest) row never needs points (client: "0-9 km: point ki jarurat nahi hai").
   if (band === bands[0]) return 0;
   if (band) return own(band.points) ?? global;
-  // Past the last row (3 day delivery) only the admin's own "Long distance: points needed" applies; blank = none.
+  // past the last row only "Long distance: points needed" applies; blank = none
   return own(settings?.pricing?.beyondPoints) ?? 0;
 }

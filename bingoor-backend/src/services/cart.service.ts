@@ -26,10 +26,7 @@ export function deliveryFeeFor(shop: Pick<IShop, 'deliveryFee'>, subtotal: numbe
   return subtotal >= env.FREE_DELIVERY_ABOVE ? 0 : shop.deliveryFee;
 }
 
-/**
- * Loads the user's cart with live product + shop data, grouped by shop.
- * Products that no longer exist are dropped from the cart automatically.
- */
+/** User's cart with live product/shop data, grouped by shop. Deleted products are dropped. */
 export async function resolveCart(userId: string): Promise<ResolvedGroup[]> {
   const cart = await Cart.findOne({ user: userId }).lean();
   if (!cart || cart.items.length === 0) return [];
@@ -37,9 +34,8 @@ export async function resolveCart(userId: string): Promise<ResolvedGroup[]> {
   if (missing.length) {
     await Cart.updateOne({ user: userId }, { $pull: { items: { product: { $in: missing } } } });
   }
-  // A line asking for more than the warehouse has left (9 bottles, 5 in stock) dropped out of the bill as
-  // "insufficient stock": the checkout showed Item total Rs 315 but To pay Rs 41 and "add Rs 299 more".
-  // Carts already saved that way stayed broken. Bring such lines down to what is in stock, and save it.
+  // Lines asking for more than is in stock (9 wanted, 5 left) used to fall out of the bill
+  // (item total 315, to pay 41). Clamp them to stock and save.
   const fixes: { product: Types.ObjectId; quantity: number }[] = [];
   for (const g of groups) {
     for (const l of g.lines) {
@@ -57,7 +53,7 @@ export async function resolveCart(userId: string): Promise<ResolvedGroup[]> {
   return groups;
 }
 
-/** Groups a list of {product, quantity} by shop with live product data; `missing` are ids that no longer exist. */
+/** Group {product, quantity} by shop with live data; `missing` = ids that no longer exist. */
 export async function resolveItems(items: { product: Types.ObjectId | string; quantity: number }[]): Promise<{ groups: ResolvedGroup[]; missing: Types.ObjectId[] }> {
   if (items.length === 0) return { groups: [], missing: [] };
   const products = (await Product.find({ _id: { $in: items.map((i) => i.product) } })
@@ -129,8 +125,7 @@ export function buildCartView(groups: ResolvedGroup[]) {
 
     groupSubtotal = round2(groupSubtotal);
     const fee = groupSubtotal > 0 ? deliveryFeeFor(g.shop, groupSubtotal) : 0;
-    // No per-warehouse minimum: the customer shops one store and the minimum order is
-    // judged on the whole basket (/cart/quote, quoteCart). A warehouse is never named.
+    // no per-warehouse minimum, it's judged on the whole basket (quoteCart)
     const meetsMinOrder = true;
     if (!g.shop.isOpen) hasIssues = true;
     subtotal += groupSubtotal;
@@ -164,7 +159,7 @@ export function buildCartView(groups: ResolvedGroup[]) {
   };
 }
 
-/** The admin's per-product delivery charge for customers after 30 km, for one warehouse's lines (x quantity). */
+/** Admin's per-product delivery charge past 30 km, summed over one warehouse's lines. */
 export function farChargeOf(g: ResolvedGroup): number {
   let total = 0;
   for (const l of g.lines) if (!lineIssue(g, l)) total += ((l.product as { farDeliveryCharge?: number | null }).farDeliveryCharge ?? 0) * l.quantity;
@@ -179,11 +174,10 @@ export function cartPointsTotal(groups: ResolvedGroup[]): number {
 }
 
 /**
- * The cart-points rule. Customers never see the numbers - only whether
- * checkout is open (`met`), a row of top-up products, and the one product
- * that is added for them when they are short.
+ * Cart points rule. Customers never see the numbers, only whether checkout
+ * is open (`met`), a row of top-up products, and the product auto-added when short.
  */
-/** The delivery distance a basket is judged on: the farthest warehouse in it from the point, by road. */
+/** Basket distance = farthest warehouse in it, by road. */
 export async function basketKm(groups: ResolvedGroup[], point?: { lat?: number; lng?: number } | null): Promise<number | null> {
   if (!point?.lat || !point?.lng) return null;
   const places = groups
@@ -207,8 +201,7 @@ async function pointsView(groups: ResolvedGroup[], distanceKm: number | null = n
   const needed = Math.max(0, target - total);
   if (needed === 0) return { enabled: true, met: true, suggestions: [], autoAddId: null, autoAddQty: 0 };
 
-  // The top-up pool = products the admin ticked on the product form
-  // (cartFeatured), plus any picked in the global Delivery & Pricing list (#35).
+  // top-up pool: products marked cartFeatured plus the ones picked in Delivery & Pricing
   const pool = (await Product.find({
     isActive: true,
     stock: { $gt: 0 },
@@ -216,20 +209,18 @@ async function pointsView(groups: ResolvedGroup[], distanceKm: number | null = n
   })
     .select('name slug images icon unit price mrp points stock sortCode category shop')
     .lean()) as unknown as (Pick<IProduct, 'name' | 'slug' | 'images' | 'icon' | 'unit' | 'price' | 'mrp' | 'points' | 'stock' | 'sortCode' | 'category' | 'shop'> & { _id: Types.ObjectId })[];
-  // Only from the warehouses already in the basket: a top-up from another
-  // warehouse becomes a separate delivery with its own minimum order, which
-  // blocked checkout (it showed "add ₹-113 more").
+  // only from warehouses already in the basket, otherwise it becomes a separate
+  // delivery with its own minimum (showed "add ₹-113 more")
   const cartShops = new Set(groups.map((g) => String(g.shop._id)));
   const notInCart = pool.filter((p) => !inCart.has(String(p._id)) && p.points > 0);
   const sameShop = notInCart.filter((p) => cartShops.has(String(p.shop)));
   const usable = sameShop.length ? sameShop : notInCart;
 
   const closes = (p: (typeof usable)[number]) => p.points >= needed;
-  // A different product each time, from every product that closes the gap - the
-  // client saw the same two again and again when it was always the cheapest one.
+  // random pick among everything that closes the gap; always-cheapest kept showing the same two
   const anyOf = (list: typeof usable) => (list.length ? list[Math.floor(Math.random() * list.length)] : undefined);
   const pick = anyOf(usable.filter(closes)) ?? [...usable].sort((a, b) => b.points - a.points)[0];
-  // As many of it as it takes to complete the points in one go (no single product may carry enough), never above its stock.
+  // enough of it to finish the points in one go, capped at stock
   const autoAddQty = pick ? Math.max(1, Math.min(Math.ceil(needed / pick.points), pick.stock, MAX_QTY_PER_ITEM)) : 0;
   return {
     enabled: true,
@@ -265,13 +256,13 @@ export async function getCartView(userId: string, point?: { lat?: number; lng?: 
   return { ...buildCartView(groups), points: await pointsView(groups, await basketKm(groups, at)) };
 }
 
-/** The same view for a visitor who has not signed in yet: their basket lives in the browser / phone. */
+/** Same view for a guest; their basket lives on the device. */
 export async function guestCartView(items: { product: string; quantity: number }[], point?: { lat: number; lng: number }) {
   const { groups } = await resolveItems(items);
   return { groups, view: { ...buildCartView(groups), points: await pointsView(groups, await basketKm(groups, point)) } };
 }
 
-/** #35 "See all": every product the admin picked for the cart rows, in sort-code order. */
+/** "See all": every product the admin picked for the cart rows, in sort-code order. */
 export async function pointsProductIds(): Promise<Types.ObjectId[]> {
   const { settings } = await loadSettings();
   if (!settings.cartPoints?.enabled) return [];
@@ -290,10 +281,10 @@ export async function pointsProductIds(): Promise<Types.ObjectId[]> {
 const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
- * Keeps a customer's basket on the warehouse they are shown (their nearest serving one), so the order and its
- * rider go to THAT warehouse. A line from another warehouse (added before the location changed, or as a guest)
- * is swapped for the same item at the serving warehouse: the same size group and size, else the same name and
- * pack size, in stock. A line with no such item stays as it is. Returns how many lines moved.
+ * Keep the basket on the customer's serving warehouse so the order and rider go there.
+ * Lines from another warehouse (added before a location change, or as a guest) are
+ * swapped for the same item there: same size group + size, else same name + pack size,
+ * in stock. Lines with no match stay. Returns the number of lines moved.
  */
 export async function alignCartToWarehouse(userId: string, shopId: Types.ObjectId | string): Promise<number> {
   const cart = await Cart.findOne({ user: userId });
@@ -318,9 +309,8 @@ export async function alignCartToWarehouse(userId: string, shopId: Types.ObjectI
       item.quantity = 0;
     } else {
       item.product = twin._id as Types.ObjectId;
-      // PDF: the twin can hold less stock than the line asked for (9 of an item, 5 left). Unclamped, the whole
-      // line became "insufficient stock", dropped out of the bill (To pay ₹41 for a ₹315 cart) and the minimum
-      // order said "add ₹299 more". Keep as many as this warehouse has.
+      // twin may have less stock than requested; unclamped, the line fell out of the bill
+      // (to pay ₹41 on a ₹315 cart). Take what this warehouse has.
       item.quantity = Math.max(1, Math.min(item.quantity, twin.stock, MAX_QTY_PER_ITEM));
     }
     moved++;

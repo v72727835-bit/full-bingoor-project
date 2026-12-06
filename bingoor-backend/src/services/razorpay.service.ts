@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import { getIntegrations } from './integrations.service';
 import { ApiError } from '../utils/ApiError';
 
-/** Online payments run through Razorpay, with the keys the super admin saved in the admin panel. */
+/** Razorpay client using the keys saved in the admin panel. */
 export async function razorpayKeys(): Promise<{ keyId: string; keySecret: string } | null> {
   const i = await getIntegrations();
   return i.razorpayEnabled && i.razorpayKeyId && i.razorpayKeySecret ? { keyId: i.razorpayKeyId, keySecret: i.razorpayKeySecret } : null;
@@ -10,7 +10,7 @@ export async function razorpayKeys(): Promise<{ keyId: string; keySecret: string
 
 export const razorpayEnabled = async (): Promise<boolean> => !!(await razorpayKeys());
 
-/** The webhook signing secret set in the admin panel (or the RAZORPAY_WEBHOOK_SECRET env fallback). */
+/** Webhook secret from the admin panel, or RAZORPAY_WEBHOOK_SECRET. */
 export async function razorpayWebhookSecret(): Promise<string | undefined> {
   return (await getIntegrations()).razorpayWebhookSecret;
 }

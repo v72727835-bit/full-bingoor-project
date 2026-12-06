@@ -1,21 +1,17 @@
 import { Schema, Types, model } from 'mongoose';
 
-/**
- * One document of shop-wide switches the admin panel edits: the festival tab,
- * the "6 days delivery" aisles, aisles where cash on delivery is off, the
- * rider cash limit and the app download links.
- */
+/** Single shop-wide settings doc: festival tab, 6-day aisles, no-COD aisles, rider cash limit, app links. */
 export interface ISettings {
   key: 'global';
   festival: {
     enabled: boolean;
-    /** Menu label, e.g. "Rakhi", "Diwali" - changed per festival. */
+    /** Menu label, e.g. "Rakhi", "Diwali". */
     name: string;
     banner?: string;
     /** Rows on the festival page: a title and the aisle its products come from. */
     sections: { title: string; category: Types.ObjectId }[];
   };
-  /** Point 30: full-screen promo pages shown on a timer in the app and website. */
+  /** Full-screen promo pages shown on a timer in the app and website. */
   popup: {
     enabled: boolean;
     /** How often a page appears, in seconds (default 210 = 3.5 min). */
@@ -43,14 +39,14 @@ export interface ISettings {
   riderCodLimit: number;
   /** When off, a rider can only mark an order delivered with the customer's 4-digit OTP. */
   riderDirectDelivery: boolean;
-  /** Gold coins: what each action earns, plus the Total coins / Work from home page video and channel link. */
+  /** Coin amounts per action, plus the Total coins / Work from home video and channel link. */
   coins: { signupCoins: number; referrerCoins: number; firstOrderCoins: number; orderCoins: number; videoUrl?: string; moreVideosUrl?: string };
   /** How a rider earns per delivery, by distance. */
   riderPay: {
     enabled: boolean;
     /** Flat amount added to every delivery. */
     baseFare: number;
-    /** Distance bands: a run up to `maxKm` pays `pay` (the base fare is added on top). First match wins, cheapest first. */
+    /** Distance bands: up to `maxKm` pays `pay` on top of the base fare. First match wins, cheapest first. */
     slabs: { maxKm: number; pay: number }[];
     /** Each km beyond the last band pays this much. */
     perKmBeyond: number;
@@ -89,18 +85,18 @@ export interface ISettings {
   /** Delivery pricing by distance from the warehouse. */
   pricing: {
     handlingFee: number;
-    /** `points`: cart points needed for checkout in this band (blank = the global Cart points target, 0 = none). */
+    /** Cart points needed in this band (blank = global target, 0 = none). */
     /**
-     * One row per distance range (the previous row's km up to `upToKm`). `deliveryText` is what customers see
-     * ("19 minutes", "Next day delivery"); `days` is how many days that is (0 = same day) for order dates and lanes.
+     * One row per range (previous row's km up to `upToKm`). `deliveryText` is shown
+     * to customers; `days` is the same in days (0 = same day) for dates and lanes.
      */
     bands: { upToKm: number; minOrder: number; freeAbove: number; fee: number; nextDay: boolean; redOrder: boolean; points?: number; deliveryText?: string; days?: number }[];
     /** Beyond the last band: delivery in this many days, COD off. */
     beyondDays: number;
-    /** What customers past the last row see, e.g. "3 days delivery" (blank = "<beyondDays> days delivery"). */
+    /** Text past the last row, e.g. "3 days delivery" (blank = "<beyondDays> days delivery"). */
     beyondDeliveryText?: string;
     beyondMinOrder: number;
-    /** Point: delivery fee for customers past the last band (30km+). Falls back to the last band's fee when unset. */
+    /** Delivery fee past the last band (30 km+). Falls back to the last band's fee. */
     beyondFee?: number;
     /** Cart points needed past the last band (blank = the last band's). */
     beyondPoints?: number;
@@ -108,11 +104,11 @@ export interface ISettings {
     beyondCodDisabled: boolean;
     /** Shown when a long-distance customer taps COD. */
     beyondCodMessage: string;
-    /** Point 37: the only categories (any level) a long-distance customer sees; empty = all. */
+    /** The only categories (any level) a long-distance customer sees; empty = all. */
     beyondCategories?: Types.ObjectId[];
-    /** Point 37: standard-category rows (home rows) a long-distance customer also sees. */
+    /** Standard-category rows (home rows) a long-distance customer also sees. */
     beyondStandardCategories?: Types.ObjectId[];
-    /** Point 37: single products (e.g. from the festival / Diwali menu) a long-distance customer also sees. */
+    /** Single products (e.g. Diwali menu) long-distance customers also see. */
     beyondProducts?: Types.ObjectId[];
   };
   /** Filters shown on listing pages; the admin can rename, reorder and hide them. */
@@ -123,9 +119,8 @@ export interface ISettings {
   /** Hidden cart-points rule: checkout opens once the basket reaches `target`. */
   cartPoints: { enabled: boolean; target: number; suggestions: Types.ObjectId[] };
   /**
-   * #36: the payment choices at checkout and what each one costs the customer,
-   * as a percent of the bill. `highPct` replaces `pct` once the bill reaches
-   * `highFrom` (debit card: 0.40% up to 1999, 0.90% from 2000).
+   * Checkout payment options and their surcharge as % of the bill. `highPct`
+   * replaces `pct` from `highFrom` up (debit card: 0.40% to 1999, 0.90% from 2000).
    */
   paymentOptions: PaymentOptionSetting[];
 }
@@ -135,7 +130,7 @@ export const PAY_OPTIONS: PayOption[] = ['upi', 'cod', 'debit', 'netbanking', 'c
 export interface PaymentOptionSetting {
   key: PayOption;
   label: string;
-  /** Shown under the option once it is picked, e.g. "PhonePe, Google Pay, Paytm, BHIM... are free". */
+  /** Hint under the option once picked, e.g. "PhonePe, Google Pay, Paytm, BHIM... are free". */
   note?: string;
   enabled: boolean;
   pct: number;

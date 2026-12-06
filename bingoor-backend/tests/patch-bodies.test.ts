@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import * as schemas from '../src/validators/schemas';
 
 /*
- * A PATCH body must only carry what was sent. zod 4 fills in `.default()` values inside
- * `.partial()`, so a price-only product edit used to wipe images, tags and stock.
+ * PATCH bodies only carry what was sent. zod 4 applies defaults inside .partial(),
+ * so a price-only edit used to wipe images, tags and stock.
  */
 test('update bodies never fill in defaults for fields that were not sent', () => {
   const bodies = Object.entries(schemas).filter(([name]) => /UpdateBody$/.test(name)) as [string, { safeParse(v: unknown): { success: boolean; data?: unknown } }][];

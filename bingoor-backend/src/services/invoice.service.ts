@@ -3,7 +3,7 @@ import { env } from '../config/env';
 import { code128Svg, qrSvg } from './barcode';
 import type { GstResult } from './gst';
 
-/* ---------- short-lived signed links, so a bill opens in any browser or app without a login ---------- */
+/* ---- short-lived signed links so a bill opens without login ---- */
 
 const sign = (orderId: string, exp: number) =>
   crypto.createHmac('sha256', env.JWT_ACCESS_SECRET).update(`invoice:${orderId}:${exp}`).digest('hex').slice(0, 32);
@@ -78,7 +78,7 @@ export interface InvoiceData {
   social: Record<string, string | undefined>;
   siteUrl: string;
   gst: GstResult;
-  /** Who supplies the goods: the warehouse (with its own GSTIN) or, failing that, the company. */
+  /** Supplier: the warehouse (own GSTIN) or else the company. */
   supplier: { name: string; address: string; gstin: string; phone?: string; stateText: string; dispatchedFrom?: string };
   /** The customer's GSTIN from their profile, if they added one. */
   buyerGstin?: string;

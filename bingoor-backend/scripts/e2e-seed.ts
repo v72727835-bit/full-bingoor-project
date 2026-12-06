@@ -1,8 +1,7 @@
 /**
- * Test data for the app smoke test (.github/workflows/app-e2e.yml), run after
- * `npm run seed` against a throwaway database: a rider for the first
- * warehouse and one COD order already out for delivery with that rider. The
- * order's delivery OTP is written to e2e-otp.txt for the rider-app script.
+ * Seed for the app smoke test (app-e2e.yml), run after `npm run seed`:
+ * a rider for the first warehouse plus one COD order out for delivery.
+ * The delivery OTP goes to e2e-otp.txt for the rider-app script.
  */
 import fs from 'node:fs';
 import mongoose from 'mongoose';

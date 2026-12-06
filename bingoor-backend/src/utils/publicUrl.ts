@@ -1,13 +1,12 @@
 import type { Request } from 'express';
 
-/** Hosts that are only ever reached over plain http (a laptop, the Android emulator, the LAN). */
+/** Hosts only reachable over plain http (laptop, Android emulator, LAN). */
 const LOCAL_HOST = /^(localhost|127\.\d+\.\d+\.\d+|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|0\.0\.0\.0)(:\d+)?$/i;
 
 /**
- * The origin to put in links we hand out (uploaded files, invoices).
- * The live proxy does not always forward X-Forwarded-Proto, which saved
- * images as http://api.bingoor.com/... - and Android apps refuse to load
- * plain-http images. A public host is therefore always https.
+ * Origin for links we hand out (uploads, invoices). The proxy doesn't always
+ * send X-Forwarded-Proto, so images got saved as http:// and Android won't load
+ * those. Public hosts are always https.
  */
 export function publicOrigin(req: Request): string {
   const host = req.get('host') ?? '';
@@ -16,7 +15,7 @@ export function publicOrigin(req: Request): string {
   return `${proto}://${host}`;
 }
 
-/** http://(anything.)bingoor.com links in stored data, e.g. images uploaded before the fix above. */
+/** http://(*.)bingoor.com links in stored data, e.g. older uploads. */
 const HTTP_BINGOOR = /http:\/\/((?:[a-z0-9-]+\.)*bingoor\.com)(?=[/"?#:]|$)/gi;
 
 /** Rewrites our own http links to https inside any JSON-able value. */

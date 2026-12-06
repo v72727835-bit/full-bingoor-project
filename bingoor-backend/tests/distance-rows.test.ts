@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { quoteDelivery, quoteCart } from '../src/services/pricing.service';
 
-/* The admin's own table (as the client entered it): every value - time, minimum, fees - comes from these rows. */
+/* admin's distance table; time, minimum and fees all come from these rows */
 const settings = {
   twoHourCharge: { enabled: false, amount: 0 },
   // The admin's 1st delivery time box: what every same-day row shows.
@@ -11,7 +11,7 @@ const settings = {
   pricing: {
     handlingFee: 2,
     bands: [
-      // The client's table (PDF): minimum, delivery fee, free delivery above, points.
+      // minimum, delivery fee, free delivery above, points
       { upToKm: 9, minOrder: 199, freeAbove: 199, fee: 39, nextDay: false, redOrder: false, points: 0, deliveryText: '', days: 0 },
       { upToKm: 15, minOrder: 299, freeAbove: 999, fee: 70, nextDay: false, redOrder: true, points: 70, deliveryText: '', days: 0 },
       { upToKm: 25, minOrder: 599, freeAbove: 699, fee: 100, nextDay: true, redOrder: false, points: 150, deliveryText: 'Next day delivery', days: 1 },

@@ -1,9 +1,6 @@
 import { Schema, Types, model } from 'mongoose';
 
-/**
- * One line in a customer's coin history. Amounts are always positive credits. The unique indexes make every
- * award happen exactly once (a retried request or a second tap can never pay twice).
- */
+/** Coin history line. Amounts are positive credits; unique indexes make each award happen once. */
 export type CoinKind = 'referral_bonus' | 'referrer_bonus' | 'first_order_bonus' | 'order_reward' | 'adjustment';
 
 export interface ICoinTxn {

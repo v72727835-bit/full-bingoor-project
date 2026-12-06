@@ -30,7 +30,7 @@ const label = (path: PropertyKey[]): string => {
   return LABELS[key] ?? key.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
 };
 
-/** One sentence a person can act on, instead of zod's "String must contain at least 5 character(s)". */
+/** Readable one-liner instead of zod's "String must contain at least 5 character(s)". */
 function sentence(issue: ZodIssue): string {
   const who = label(issue.path) || 'This field';
   switch (issue.code) {
@@ -43,7 +43,7 @@ function sentence(issue: ZodIssue): string {
     case 'invalid_format':
       return issue.format === 'email' ? `${who} is not a valid email address` : issue.message && !/^Invalid/.test(issue.message) ? issue.message : `${who} is not valid`;
     default:
-      // Custom messages we wrote ourselves ("Enter a valid 10-digit mobile number") read best as they are.
+      // our own custom messages are fine as is
       return issue.message && !/^Invalid/.test(issue.message) ? (issue.path.length ? `${who}: ${issue.message}` : issue.message) : `${who} is not valid`;
   }
 }
@@ -59,7 +59,7 @@ export const validate =
     } catch (err) {
       if (err instanceof ZodError) {
         const flat = z.flattenError(err);
-        // The headline already says what is wrong, so every client (website, app, panels) can show it as is.
+        // headline is already readable, clients can show it directly
         const message = Array.from(new Set(err.issues.slice(0, 3).map(sentence))).join('. ');
         return next(new ApiError(400, message || 'Validation failed', { ...flat.fieldErrors, _form: flat.formErrors }));
       }

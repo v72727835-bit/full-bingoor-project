@@ -12,8 +12,8 @@ import { Settings } from '../src/models/Settings';
 import { clearRoadCache } from '../src/services/roadDistance.service';
 
 /*
- * A product (and category) page opened with the customer's location: lat/lng arrive as text in the URL and
- * used to crash the road-distance lookup ("Something went wrong"). They must work, and a bad point is ignored.
+ * Product/category page with location: lat/lng come in as strings and used to
+ * crash the road distance lookup. Must work; bad points are ignored.
  */
 test('product and category pages open with a location, by road', { timeout: 900000 }, async () => {
   const db = await MongoMemoryServer.create({ binary: { version: '8.2.6' }, instance: { launchTimeout: 60000 } });

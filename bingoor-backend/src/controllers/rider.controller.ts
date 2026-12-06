@@ -56,20 +56,17 @@ export const getProfile = asyncHandler(async (req, res) => {
 
 /** Most open orders (pickups + the rider's own deliveries) one app screen ever holds. */
 const OPEN_CAP = 100;
-/** Orders the warehouse has accepted are shown to riders straight away; they can take one once it is ready. */
+/** Accepted orders show up for riders immediately; they can take one once it's ready. */
 const UPCOMING = ['accepted', 'preparing', 'ready_for_pickup'];
 
-/**
- * Orders of these warehouses for a rider: by the customer's nearest warehouse (`pickupShop`), which is the one the
- * customer was shown; an older order without it goes by its own warehouse.
- */
+/** Filter by `pickupShop` (customer's nearest warehouse); older orders without it use their own shop. */
 const ofWarehouses = (shops: Types.ObjectId[]): FilterQuery<IOrder> => ({
   $or: [{ pickupShop: { $in: shops } }, { pickupShop: { $exists: false }, shop: { $in: shops } }],
 });
 
 const SHOP_FIELDS = 'name address phone location';
 type Populated = { shop?: unknown; pickupShop?: unknown };
-/** The rider is shown - and navigated to - the customer's nearest warehouse, never another one. */
+/** Rider always goes to the customer's nearest warehouse. */
 function asRiderOrder<T extends Populated>(order: T): T {
   if (order.pickupShop && typeof order.pickupShop === 'object') return { ...order, shop: order.pickupShop };
   return order;
@@ -92,9 +89,9 @@ export const listOrders = asyncHandler(async (req, res) => {
   const delivered: FilterQuery<IOrder> = { ...base, rider: req.user!.id, status: 'delivered' };
 
   if (!status) {
-    // The app's main list. Open work comes first and in full; delivered history is only the latest page.
-    // (One list sorted oldest-first used to fill up with old deliveries, so new pickups never showed.)
-    // A paused rider sees only their own orders - no new pickups until resumed.
+    // Open work first and in full, then only the latest page of delivered history.
+    // (a single oldest-first list filled up with old deliveries and hid new pickups)
+    // Paused riders only see their own orders.
     const open: FilterQuery<IOrder> = rider.riderPaused ? active : { ...base, $or: [{ status: { $in: UPCOMING }, rider: { $exists: false } }, { rider: req.user!.id, status: 'out_for_delivery' }] };
     const [openOrders, doneOrders, doneTotal] = await Promise.all([
       page === 1 ? findRiderOrders(open, 1, 0, OPEN_CAP) : Promise.resolve([]),
@@ -115,7 +112,7 @@ export const listOrders = asyncHandler(async (req, res) => {
   ok(res, orders, pageMeta(page, limit, total));
 });
 
-/** A rider can take an order as soon as the warehouse accepts it (as the admin can assign one), not only once it is packed. */
+/** Riders can take an order once the warehouse accepts it, not only after packing. */
 export const acceptOrder = asyncHandler(async (req, res) => {
   const rider = await User.findById(req.user!.id).select('warehouse warehouses riderPaused riderLongDistance').lean();
   const shops = rider ? riderWarehouseIds(rider) : [];
@@ -148,8 +145,7 @@ export const deliverOrder = asyncHandler(async (req, res) => {
   }
   const now = new Date();
   const hasLoc = typeof body.lat === 'number' && typeof body.lng === 'number';
-  // One atomic step: two taps (or a retried request) can't both deliver, so the
-  // earnings below are credited exactly once.
+  // atomic so a double tap / retry can't deliver twice and double the earnings
   const updated = await Order.findOneAndUpdate(
     { _id: order._id, rider: req.user!.id, status: 'out_for_delivery' },
     {
@@ -168,7 +164,7 @@ export const deliverOrder = asyncHandler(async (req, res) => {
   await creditDeliveryEarning(order._id).catch(() => undefined);
   // Sellers earn their net (item sales minus commission) on the same delivery.
   await creditSellerEarnings(order._id).catch(() => undefined);
-  // The customer earns their shopping coins (and a friend who referred them is paid on their first order).
+  // shopping coins, plus the referrer's bonus on a first order
   await awardOrderCoins(order._id).catch(() => undefined);
   const result = await Order.findById(order._id).select('-statusHistory -deliveryOtp').populate('shop', 'name').populate('user', 'name phone').lean();
   // Cash on delivery: pause the rider once their unsubmitted cash crosses the limit.
@@ -176,10 +172,7 @@ export const deliverOrder = asyncHandler(async (req, res) => {
   ok(res, result);
 });
 
-/**
- * The rider drops a delivery they accepted: it goes back to "ready for pickup"
- * for another rider, and counts against this rider in the admin panel.
- */
+/** Rider drops an accepted delivery: back to ready-for-pickup, and it counts against them in admin. */
 export const cancelOrder = asyncHandler(async (req, res) => {
   const { reason } = req.body as { reason?: string };
   const order = await Order.findOneAndUpdate(
@@ -196,9 +189,8 @@ export const cancelOrder = asyncHandler(async (req, res) => {
   ok(res, { message: 'Delivery cancelled. The order is back in the pickup queue.' });
 });
 /**
- * The rider app reports its position every few seconds while it has a parcel.
- * It is written onto each order the rider is carrying so the customer's order
- * page can show where the delivery is.
+ * Rider position, sent every few seconds while carrying a parcel. Copied onto
+ * each order they carry so the customer can track it.
  */
 export const updateLocation = asyncHandler(async (req, res) => {
   const { lat, lng } = req.body as { lat: number; lng: number };
@@ -228,7 +220,7 @@ export const pickedUp = asyncHandler(async (req, res) => {
   ok(res, { pickedUpAt: order.pickedUpAt });
 });
 
-/** Shortest-road km (and the road itself) from the rider's position to a place, e.g. the customer. Never a straight line. */
+/** Shortest road km (and the route) from the rider to a place. */
 export const roadDistance = asyncHandler(async (req, res) => {
   const { fromLat, fromLng, toLat, toLng } = req.query as unknown as { fromLat: number; fromLng: number; toLat: number; toLng: number };
   const r = await roadRoute({ lat: fromLat, lng: fromLng }, { lat: toLat, lng: toLng });
@@ -236,8 +228,8 @@ export const roadDistance = asyncHandler(async (req, res) => {
 });
 
 /**
- * The route the rider is sent on: the shortest road, with a few points along it. A map app given those as
- * stops follows this same road, so "Navigate" shows the same route and km as everywhere else.
+ * Route for the rider: shortest road plus a few waypoints, so external map
+ * apps follow the same road and show the same km.
  */
 export const route = asyncHandler(async (req, res) => {
   const { fromLat, fromLng, toLat, toLng } = req.query as unknown as { fromLat: number; fromLng: number; toLat: number; toLng: number };

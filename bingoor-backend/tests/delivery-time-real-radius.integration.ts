@@ -13,10 +13,10 @@ import { Cart } from '../src/models/Cart';
 import { signAccessToken } from '../src/utils/jwt';
 
 /*
- * The live bug: a warehouse with an ordinary delivery radius (10 km, the admin default) made
- * every customer past 10 km "not serviceable", so "Next day delivery" (15-30 km) and
- * "3 days delivery" (30+ km) never showed and the header fell back to "19 minutes".
- * The distance tiers must hold everywhere - home, coverage, product list, product page, cart.
+ * Regression: a normal 10 km delivery radius made everyone past 10 km
+ * unserviceable, so "Next day" (15-30 km) and "3 days" (30+) never showed and
+ * the header fell back to "19 minutes". Tiers must hold on home, coverage,
+ * product list, product page and cart.
  */
 test('15-30 km shows next day and 30+ km shows 3 days even when the warehouse radius is 10 km', { timeout: 900000 }, async () => {
   const db = await MongoMemoryServer.create({ binary: { version: '8.2.6' }, instance: { launchTimeout: 60000 } });
@@ -57,7 +57,7 @@ test('15-30 km shows next day and 30+ km shows 3 days even when the warehouse ra
 
       const cov = (await get(`/coverage?${pin(km)}`)).body.data;
       assert.equal(cov.serviceable, true, `${km} km: coverage says we deliver`);
-      // The pin picker shows the one warehouse the order comes from, how far it is and when it arrives.
+      // pin picker: serving warehouse, distance, ETA
       assert.ok(Math.abs(cov.nearest.distanceKm - km) < 0.6, `${km} km: nearest distance ${cov.nearest.distanceKm}`);
       assert.equal(cov.nearest.deliveryDays, days, `${km} km: nearest deliveryDays`);
       assert.equal(cov.nearest.deliveryText, text, `${km} km: nearest deliveryText`);

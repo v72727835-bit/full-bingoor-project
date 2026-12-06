@@ -4,10 +4,9 @@ import { Category } from '../models/Category';
 import { ISettings, Settings } from '../models/Settings';
 
 /**
- * Shop-wide settings plus the category rules derived from them, cached in
- * memory. The rules are looked up for every product card, so they are
- * resolved once (which aisles - including every child aisle - deliver in
- * N days, and where COD is off) and then read synchronously.
+ * Shop settings plus derived category rules, cached in memory. The rules are
+ * hit for every product card, so they're resolved once (which aisles and their
+ * children deliver in N days, where COD is off) and read synchronously.
  */
 type SettingsLean = ISettings & { _id: Types.ObjectId };
 
@@ -35,7 +34,7 @@ async function withDescendants(roots: Types.ObjectId[]): Promise<Set<string>> {
 }
 
 export async function getSettingsDoc(): Promise<SettingsLean> {
-  // Not lean, so fields added to the schema after the settings were first saved get their defaults.
+  // not lean, so newer schema fields get their defaults
   const found = await Settings.findOne({ key: 'global' });
   if (found) return found.toObject() as SettingsLean;
   // First run: create the defaults. Fruits & vegetables start with COD off, as requested.
@@ -92,9 +91,8 @@ export function productRules(
   const aisleCod = !cache || !id ? true : !cache.codOff.has(id);
   return {
     deliveryDays: cache && id && cache.sixDay.has(id) ? cache.settings.sixDay.days : null,
-    // A product set to "online only" never takes cash and "COD only" always does.
-    // "both" is the schema default every product has, so it must not override the
-    // admin's "no cash on delivery" aisles - otherwise that tick never applies.
+    // "online" never takes cash, "cod" always does. "both" is the default on every
+    // product, so it must not override the admin's no-COD aisles.
     codAvailable: mode === 'online' ? false : mode === 'cod' ? true : aisleCod,
     onlineAvailable: mode !== 'cod',
     paymentMode: mode,
@@ -105,7 +103,7 @@ export function codMessage(): string {
   return cache?.settings.cod?.message ?? 'Cash on delivery is not available for some items in your cart.';
 }
 
-/** Why COD is off when the customer is simply too far away. */
+/** COD-off reason when the customer is too far. */
 export function longDistanceCodMessage(): string {
   return (
     cache?.settings.pricing?.beyondCodMessage ?? 'For long distance "COD" option is not available'

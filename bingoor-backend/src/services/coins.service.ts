@@ -6,11 +6,11 @@ import { ApiError } from '../utils/ApiError';
 import { loadSettings } from './settings.service';
 
 /**
- * Gold coins. A customer earns them three ways:
- *  - entering a friend's referral code: the welcome coins (50),
- *  - the friend who shared the code: a bonus when it is used (100) and another when the new customer's FIRST order is delivered (100),
- *  - every delivered order of their own (50).
- * The amounts are set in the admin panel. Each award is one CoinTxn, protected by a unique index, so it can only ever happen once.
+ * Gold coins:
+ *  - entering a friend's code: welcome coins (50)
+ *  - the friend: bonus when the code is used (100) and when the new customer's first order is delivered (100)
+ *  - each own delivered order (50)
+ * Amounts come from admin settings. Each award is a CoinTxn with a unique index, so it only happens once.
  */
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I to misread when shared
@@ -33,7 +33,7 @@ export async function coinRules() {
 const makeCode = () => Array.from({ length: 7 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join('');
 export const normaliseCode = (code?: string) => (code ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
-/** The customer's own referral code; made (once) the first time it is asked for. */
+/** Customer's referral code, created on first request. */
 export async function ensureReferralCode(userId: Types.ObjectId | string): Promise<string> {
   const existing = await User.findById(userId).select('referralCode').lean();
   if (!existing) throw new ApiError(404, 'User not found');
@@ -50,7 +50,7 @@ export async function ensureReferralCode(userId: Types.ObjectId | string): Promi
   throw new ApiError(503, 'Could not make a referral code right now. Please try again.');
 }
 
-/** Adds coins exactly once: the unique index on the CoinTxn decides, then the balance moves. Returns true when it was new. */
+/** Add coins once: the CoinTxn unique index decides, then the balance moves. Returns true if new. */
 async function award(user: Types.ObjectId | string, kind: CoinKind, amount: number, extra: { order?: Types.ObjectId; from?: Types.ObjectId; note?: string } = {}): Promise<boolean> {
   if (amount <= 0) return false;
   try {
@@ -63,7 +63,7 @@ async function award(user: Types.ObjectId | string, kind: CoinKind, amount: numb
   return true;
 }
 
-/** A customer enters a friend's code: they get the welcome coins, the friend gets a bonus. Once per customer, never their own code. */
+/** Redeem a friend's code: welcome coins for the customer, bonus for the friend. Once, never your own code. */
 export async function applyReferralCode(userId: string, rawCode: string) {
   const code = normaliseCode(rawCode);
   if (code.length < 4) throw new ApiError(400, 'Enter a valid referral code.');
@@ -88,9 +88,9 @@ export async function applyReferralCode(userId: string, rawCode: string) {
 const ENDED = ['cancelled', 'rejected'];
 
 /**
- * A customer's shopping: 50 coins the moment the order is placed (once per checkout, however many warehouses
- * fill it), and on their very first shopping a bonus for whoever referred them. Safe to call again (placed,
- * delivered...): the award is keyed on the checkout's first order, so it is paid only once.
+ * 50 coins when the order is placed (once per checkout, however many warehouses),
+ * plus the referrer's bonus on the very first shopping. Safe to call repeatedly,
+ * keyed on the checkout's first order.
  */
 export async function awardOrderCoins(orderId: Types.ObjectId | string): Promise<void> {
   const order = await Order.findById(orderId).select('user status checkoutId').lean();
@@ -102,12 +102,12 @@ export async function awardOrderCoins(orderId: Types.ObjectId | string): Promise
 
   const buyer = await User.findById(order.user).select('referredBy').lean();
   if (!buyer?.referredBy) return;
-  // Only the customer's very first shopping pays the friend: no earlier checkout that is still standing.
+  // referrer only paid on the first shopping (no earlier checkout still standing)
   const earlier = await Order.exists({ user: order.user, checkoutId: { $ne: order.checkoutId }, status: { $nin: ENDED }, _id: { $lt: key } });
   if (!earlier) await award(buyer.referredBy, 'first_order_bonus', rules.firstOrderCoins, { order: key, from: order.user as Types.ObjectId, note: "A friend's first shopping" });
 }
 
-/** When every order of a checkout ends up cancelled or rejected, the coins it earned are taken back. */
+/** Take the coins back once every order of a checkout is cancelled/rejected. */
 export async function revokeCheckoutCoins(orderId: Types.ObjectId | string): Promise<void> {
   const order = await Order.findById(orderId).select('checkoutId user').lean();
   if (!order?.checkoutId) return;
@@ -120,7 +120,7 @@ export async function revokeCheckoutCoins(orderId: Types.ObjectId | string): Pro
   }
 }
 
-/** Coins earned since the customer last saw the rain (shown the next time they open their account). */
+/** Coins earned since the coin rain was last shown. */
 async function unseenCoins(userId: string, seenAt?: Date | null): Promise<number> {
   const [row] = await CoinTxn.aggregate<{ n: number }>([
     { $match: { user: new Types.ObjectId(userId), ...(seenAt ? { createdAt: { $gt: seenAt } } : {}) } },
@@ -158,9 +158,9 @@ export async function coinsSummary(userId: string) {
     history,
     /** Coins from referrals (friends using the code and their first shopping). */
     referralCoins: fromFriends[0]?.n ?? 0,
-    /** Friends who used the code: first name only, when, and whether their first shopping has happened. */
+    /** Friends who used the code: first name, date, whether they've shopped yet. */
     friends: friends.map((f) => ({ name: (f.name ?? '').trim().split(/\s+/)[0] || 'Friend', joinedAt: f.referredAt, shopped: firstDone.has(String(f._id)) })),
-    /** Coins earned since the rain was last shown: the account page rains this many and then marks them seen. */
+    /** Unseen coins; the account page rains this many then marks them seen. */
     unseen: await unseenCoins(userId, user?.coinsSeenAt),
   };
 }

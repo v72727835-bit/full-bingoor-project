@@ -61,29 +61,29 @@ export interface IOrder {
   rider?: Types.ObjectId;
   /** Last position the rider's phone reported while out for delivery. */
   riderLocation?: { lat: number; lng: number; at: Date };
-  /** When the rider collected the parcel at the order's own warehouse; until then navigation goes via that warehouse. */
+  /** When the rider picked up at the order's warehouse; navigation goes via the warehouse until then. */
   pickedUpAt?: Date;
   /**
-   * The customer's nearest warehouse (by road from the delivery address) when the order was placed - the one the
-   * customer was shown. The rider is always sent here (pickup and "Navigate to customer") and only its riders get
-   * the order, even when some stock came from another warehouse.
+   * Customer's nearest warehouse by road at order time (the one they were shown).
+   * The rider is always sent here and only its riders get the order, even if
+   * some stock came from elsewhere.
    */
   pickupShop?: Types.ObjectId;
   /** COD cash the rider has handed to the cash department. */
   codSettled?: boolean;
   /** Longest delivery promise in the order, in days (e.g. 6); absent = same day. */
   deliveryDays?: number;
-  /** The delivery time shown when it was placed (the admin's text for that distance), e.g. "19 minutes". */
+  /** ETA text shown at order time, e.g. "19 minutes". */
   deliveryText?: string;
   /** Sellers whose products are in this order (for their dashboards). */
   sellerIds?: Types.ObjectId[];
   /** Which home-page slot the customer picked. */
   slot?: 'instant' | 'twoHour' | 'nextDay';
   handlingFee?: number;
-  /** #36: how the customer chose to pay (UPI, debit card...) and what that choice added to the bill. */
+  /** Payment method picked (UPI, debit card...) and what it added to the bill. */
   payOption?: 'upi' | 'cod' | 'debit' | 'netbanking' | 'credit' | 'rupay';
   paymentFee?: number;
-  /** #35: tip for the delivery partner (no GST); credited to the rider with the delivery earning. */
+  /** Rider tip (no GST), paid out with the delivery earning. */
   tip?: number;
   /** 9-15 km orders go to the rider in red. */
   redOrder?: boolean;
@@ -121,7 +121,7 @@ export interface IOrder {
   cancelledBy?: 'customer' | 'shop' | 'admin';
   cancelReason?: string;
   deliveredAt?: Date;
-  /** True when the rider marked it delivered without the customer's OTP (audit trail). */
+  /** Delivered without the customer's OTP. */
   deliveredWithoutOtp?: boolean;
   /** Where the rider's phone was when they marked it delivered without the OTP. */
   deliveredAtLocation?: { lat: number; lng: number };
@@ -164,9 +164,9 @@ const orderSchema = new Schema<IOrder>(
     redOrder: { type: Boolean, default: false },
     longDistance: { type: Boolean, default: false, index: true },
     distanceKm: Number,
-    /** True when `distanceKm` is by road (orders placed before that carry a straight line and are corrected when used). */
+    /** `distanceKm` is by road. Older orders have straight-line km and get corrected when used. */
     distanceRoad: Boolean,
-    /** 2 = `distanceKm` is the SHORTEST road route (the one every screen and the rider's pay use); anything else is measured again when used. */
+    /** 2 = `distanceKm` is the shortest road route (used for screens and rider pay); otherwise re-measured. */
     distanceV: Number,
     sellerIds: { type: [{ type: Schema.Types.ObjectId, ref: 'User' }], default: undefined, index: true },
     totalWeightGrams: Number,
@@ -235,11 +235,9 @@ const orderSchema = new Schema<IOrder>(
 );
 
 orderSchema.index({ user: 1, createdAt: -1 });
-// ISSUE-08: POST /rider/location runs updateMany({ rider, status }) on every
-// heartbeat; without this index each heartbeat is a full collection scan.
+// rider location heartbeat does updateMany({ rider, status }); avoid a collection scan
 orderSchema.index({ rider: 1, status: 1 });
-// Seller/warehouse order lists and the admin order feed filter by shop/status
-// and sort by newest.
+// seller/admin order lists: filter by shop/status, newest first
 orderSchema.index({ shop: 1, status: 1, createdAt: -1 });
 orderSchema.index({ pickupShop: 1, status: 1 });
 orderSchema.index({ status: 1, createdAt: -1 });

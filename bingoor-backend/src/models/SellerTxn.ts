@@ -1,13 +1,11 @@
 import { Schema, Types, model } from 'mongoose';
 
 /**
- * One line in a seller's (warehouse's) earnings ledger.
+ * Seller (warehouse) earnings ledger line.
  *
- * An `earning` is credited when an order carrying the seller's products is
- * delivered: the net is the item sales minus the super admin's commission. A
- * `withdrawal` is a payout the seller asks for; it is held `pending` until the
- * super admin verifies and pays it (through RazorpayX or by hand), then `paid`,
- * or `rejected` so the balance returns.
+ * `earning`: credited on delivery, item sales minus commission.
+ * `withdrawal`: payout request, `pending` until the super admin pays it
+ * (RazorpayX or by hand) -> `paid`, or `rejected` and the balance returns.
  */
 export type SellerTxnKind = 'earning' | 'adjustment' | 'withdrawal';
 export type SellerTxnStatus = 'completed' | 'pending' | 'paid' | 'rejected';
@@ -59,7 +57,7 @@ schema.index({ kind: 1, status: 1 });
 // One earning per seller per order (so a re-delivered/redundant credit can't double-pay).
 schema.index({ seller: 1, order: 1, kind: 1 }, { unique: true, partialFilterExpression: { kind: 'earning', order: { $exists: true } } });
 
-// At most one open withdrawal per seller (two parallel requests can't both pass the balance check).
+// one open withdrawal per seller, so parallel requests can't both pass the balance check
 schema.index({ seller: 1, kind: 1 }, { unique: true, partialFilterExpression: { status: 'pending' } });
 
 export const SellerTxn = model<ISellerTxn>('SellerTxn', schema);

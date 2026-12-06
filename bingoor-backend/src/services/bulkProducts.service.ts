@@ -5,11 +5,11 @@ import { Product } from '../models/Product';
 import { Shop } from '../models/Shop';
 
 /**
- * Bulk product import for the super admin and the warehouse panel.
+ * Bulk product import (super admin + warehouse panel).
  *
- * The browser reads the CSV and sends plain rows; this checks every row on its
- * own, so one bad line never blocks the rest, and answers with a result per row
- * ("row 7: Category 'Aples' not found") the person can fix and upload again.
+ * The browser parses the CSV and sends rows. Each row is checked on its own so
+ * one bad line doesn't block the rest; the reply has a result per row
+ * ("row 7: Category 'Aples' not found").
  */
 
 export const MAX_BULK_ROWS = 300;
@@ -91,7 +91,7 @@ export interface BulkContext {
   dryRun?: boolean;
 }
 
-/** "Non-Veg", "non veg" and "nonveg" all mean the same thing; anything unknown is left for the schema to reject. */
+/** "Non-Veg" / "non veg" / "nonveg" -> same value; unknown values are left for the schema to reject. */
 const foodTypeOf = (v: unknown): string => {
   const s = (blank(v) ?? '').toLowerCase().replace(/[^a-z]/g, '');
   if (s === 'veg' || s === 'vegetarian') return 'veg';

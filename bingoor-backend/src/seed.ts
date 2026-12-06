@@ -1,8 +1,7 @@
 /**
- * Loads the demo catalogue so the app has something real to show.
+ * Demo catalogue.
  *   npm run seed
- * WARNING: clears users, categories, shops, products, carts, orders and reviews
- * in the target database.
+ * WARNING: wipes users, categories, shops, products, carts, orders and reviews.
  */
 import { CATALOG, SeedProduct } from './data/catalog';
 import { artFor } from './data/productArt';
@@ -18,10 +17,7 @@ import { User } from './models/User';
 // Sample area: Robertsganj, Sonbhadra (lat, lng)
 const BASE = { lat: 24.6905, lng: 83.0687 };
 
-/**
- * Deterministic pseudo-random from a string, so re-seeding gives the same
- * ratings and stock instead of the catalogue shuffling under the customer.
- */
+/** Deterministic pseudo-random from a string so re-seeding gives the same ratings/stock. */
 function hash(s: string): number {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) {

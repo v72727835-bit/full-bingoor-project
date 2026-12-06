@@ -1,13 +1,11 @@
 import { Schema, Types, model } from 'mongoose';
 
 /**
- * One line in a rider's earnings passbook.
+ * Rider earnings passbook line.
  *
- * Earnings (credits) build up as the rider delivers; a withdrawal moves money
- * out to their UPI / bank and is held until an admin marks it paid. A
- * cash-submit is the rider telling us they handed the collected COD cash to
- * the office — it is confirmed by an admin and does not touch the earnings
- * balance, it just clears what they owe.
+ * Credits build up with deliveries; a withdrawal goes to UPI/bank and is held
+ * until an admin marks it paid. cash_submit = rider handed COD cash to the
+ * office; admin confirms it, and it only clears what they owe (earnings untouched).
  */
 export type WalletKind = 'earning' | 'bonus' | 'adjustment' | 'withdrawal' | 'cash_submit';
 export type WalletStatus = 'completed' | 'pending' | 'paid' | 'rejected' | 'confirmed';
@@ -43,8 +41,7 @@ const walletTxnSchema = new Schema<IWalletTxn>(
     method: { type: String, enum: ['upi', 'bank'] },
     destination: { type: String, trim: true },
     reference: { type: String, trim: true },
-    // Without these in the schema Mongoose silently dropped them, so a RazorpayX
-    // payout id was never saved and the withdrawal could not be synced or guarded.
+    // must be in the schema or mongoose drops them (payout id was never saved)
     payoutId: { type: String, trim: true },
     payoutStatus: { type: String, trim: true },
     note: { type: String, trim: true },
@@ -57,8 +54,8 @@ walletTxnSchema.index({ rider: 1, createdAt: -1 });
 walletTxnSchema.index({ kind: 1, status: 1 });
 // One delivery earning per order: a double tap or a retried "delivered" call can't pay twice.
 walletTxnSchema.index({ order: 1, kind: 1 }, { unique: true, partialFilterExpression: { kind: 'earning', order: { $exists: true } } });
-// At most one open withdrawal and one open cash submission per rider, enforced by the
-// database so two requests sent at the same moment can't both pass the balance check.
+// one open withdrawal and one open cash submit per rider, enforced in the db
+// so simultaneous requests can't both pass the balance check
 walletTxnSchema.index({ rider: 1, kind: 1 }, { unique: true, partialFilterExpression: { status: 'pending' } });
 
 export const WalletTxn = model<IWalletTxn>('WalletTxn', walletTxnSchema);

@@ -4,9 +4,9 @@ import { env } from './env';
 mongoose.set('strictQuery', true);
 
 export async function connectDB(): Promise<void> {
-  // A bigger pool lets one instance serve many concurrent requests instead of queueing on 5 sockets.
+  // bigger pool so concurrent requests don't queue on 5 sockets
   await mongoose.connect(env.MONGO_URI, { maxPoolSize: 50, minPoolSize: 5 });
-  // Phone / email used to be unique across all accounts; they are now unique per role (see models/User.ts).
+  // phone/email are unique per role now, not globally (see models/User.ts)
   for (const name of ['phone_1', 'email_1']) {
     try {
       await mongoose.connection.collection('users').dropIndex(name);

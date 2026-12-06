@@ -6,14 +6,12 @@ import { ApiError } from '../utils/ApiError';
 import { getIntegrations } from './integrations.service';
 
 /**
- * RazorpayX payouts: pay a rider's withdrawal straight to their saved UPI or
- * bank account. We keep a RazorpayX "contact" per rider and a "fund account"
- * per saved UPI/bank (recreating the fund account only when the rider changes
- * their details), then create a payout from the business RazorpayX account.
+ * RazorpayX payouts to the rider's saved UPI/bank.
+ * One contact per rider, one fund account per saved UPI/bank (recreated when
+ * details change), payout from the business account.
  *
- * A withdrawal WalletTxn stays `pending` (money held) until RazorpayX confirms
- * the payout processed (then `paid`) or it fails/reverses (then `rejected`, so
- * the balance returns to the rider).
+ * The withdrawal WalletTxn stays `pending` until the payout is processed
+ * (`paid`) or fails/reverses (`rejected`, balance returned).
  */
 const BASE = 'https://api.razorpay.com/v1';
 
@@ -45,12 +43,12 @@ async function call<T>(method: 'GET' | 'POST', path: string, body: unknown, cfg:
   return j as T;
 }
 
-/** A short fingerprint of the rider's current payout details, so we recreate the fund account when they change. */
+/** Fingerprint of the payout details, to know when to recreate the fund account. */
 function fingerprint(payout: { upi?: string; bankNumber?: string; bankIfsc?: string } | undefined, method: 'upi' | 'bank'): string {
   return method === 'upi' ? `upi:${payout?.upi ?? ''}` : `bank:${payout?.bankNumber ?? ''}:${payout?.bankIfsc ?? ''}`;
 }
 
-/** Make sure the rider has a RazorpayX contact and a fund account for the chosen method; returns the fund account id. */
+/** Ensure contact + fund account for the chosen method; returns the fund account id. */
 async function ensureFundAccount(riderId: string, method: 'upi' | 'bank', cfg: RazorpayxConfig): Promise<string> {
   const rider = await User.findById(riderId).select('name phone payout');
   if (!rider) throw new ApiError(404, 'Rider not found');
@@ -86,7 +84,7 @@ const DONE: Record<string, 'paid' | 'rejected' | null> = {
   failed: 'rejected',
 };
 
-/** How a payout status maps onto our held/settled states, for both rider and seller ledgers. */
+/** Payout status -> our held/settled state (rider and seller ledgers). */
 export const payoutSettlement = (status: string): 'paid' | 'rejected' | null => DONE[status] ?? null;
 
 /** Create a RazorpayX payout to any user's saved UPI/bank. Returns the payout id and status. */
@@ -129,9 +127,8 @@ export async function fetchPayoutStatus(payoutId: string): Promise<string | null
 }
 
 /**
- * Create a RazorpayX payout for a pending withdrawal and record its id/status.
- * Leaves the withdrawal `pending` while the payout is still in flight; a later
- * sync (webhook or wallet refresh) settles it to `paid` or `rejected`.
+ * Create the payout for a pending withdrawal and store its id/status. Stays
+ * `pending` while in flight; webhook or wallet refresh settles it later.
  */
 export async function payoutForWithdrawal(txnId: string | Types.ObjectId): Promise<void> {
   const cfg = await razorpayxConfig();
@@ -184,7 +181,7 @@ export async function syncPayout(txnId: string | Types.ObjectId): Promise<void> 
   await txn.save();
 }
 
-/** Settle a withdrawal from a RazorpayX webhook; we re-fetch the real status rather than trusting the body. */
+/** Settle from a webhook; re-fetch the real status instead of trusting the body. */
 export async function syncPayoutById(payoutId: string): Promise<void> {
   const txn = await WalletTxn.findOne({ kind: 'withdrawal', payoutId }).select('_id');
   if (txn) await syncPayout(txn._id);
@@ -198,7 +195,7 @@ export async function testRazorpayx() {
   return { ok: true, accountNumber: cfg.accountNumber };
 }
 
-/** Optional webhook signature check, when a webhook secret is configured in the environment. */
+/** Signature check when a webhook secret is set in env. */
 export function verifyRazorpayxWebhook(rawBody: string, signature: string, secret: string): boolean {
   const expected = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
   const a = Buffer.from(expected);

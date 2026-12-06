@@ -52,13 +52,12 @@ test('product COD / online / both modes control cart, quotes and checkout at nea
         await fillCart();
         const cart = await request('/cart');
         const item = cart.body.data.groups[0].items[0];
-        // 'cod' forces cash on, 'online' forces it off; 'both' (the default) follows the aisle, which has COD off here.
+        // 'cod' forces cash on, 'online' off; 'both' follows the aisle (COD off here)
         assert.equal(item.codAvailable, mode === 'cod', `${mode}: aisle COD-off applies unless the product is COD-only`);
         assert.equal(item.onlineAvailable, mode !== 'cod');
         const quote = await request(`/cart/quote?addressId=${address._id}&slot=nextDay`);
         assert.equal(quote.body.data.longDistance, i === 1);
-        // COD is off for an online-only product AND beyond the last distance band
-        // (i === 1 here is past every band, so long-distance COD is refused).
+        // COD off for online-only, and past the last band (i === 1 is past every band)
         const codAllowed = mode === 'cod' && i !== 1;
         assert.equal(quote.body.data.codAllowed, codAllowed);
         assert.equal(quote.body.data.codMessage === undefined, i === 0 && mode === 'cod');
@@ -68,8 +67,7 @@ test('product COD / online / both modes control cart, quotes and checkout at nea
           assert.equal(cod.body.data.orders[0].paymentMethod, 'cod');
           assert.equal(cod.body.data.orders[0].longDistance, false);
         } else {
-          // A product without cash (online-only, or 'both' in a COD-off aisle) refuses COD itself;
-          // the COD-only product is refused only by the long-distance rule.
+          // no-cash products refuse COD themselves; the COD-only one only hits the distance rule
           assert.equal(cod.body.details[0].reason, mode === 'cod' ? 'cod_long_distance' : 'cod_unavailable');
         }
         await fillCart();
@@ -83,8 +81,7 @@ test('product COD / online / both modes control cart, quotes and checkout at nea
       }
     }
     assert.equal(productRules(category._id).codAvailable, false, 'legacy products still inherit category defaults');
-    // COD orders succeed only for the COD-only product at the near address (the far
-    // address is past the last band, and 'both' follows the aisle's COD-off): 1 order.
+    // only the COD-only product at the near address goes through: 1 order
     assert.equal(await Order.countDocuments(), 1);
     assert.equal((await Product.findById(product._id))?.stock, 90, 'only successful COD orders reserve stock');
   } finally {

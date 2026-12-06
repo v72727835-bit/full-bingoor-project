@@ -1,13 +1,12 @@
 /**
- * The whole shop catalogue in one place.
+ * Full shop catalogue.
  *
- * Three levels, the way a customer thinks about them:
- *   group      "Grocery & Kitchen"      - a heading on the Categories page
- *     category "Vegetables & Fruits"    - a tile the customer taps
- *       child  "Fresh Vegetables"       - the rail on the left of the listing page
+ * Three levels:
+ *   group      "Grocery & Kitchen"      - heading on the Categories page
+ *     category "Vegetables & Fruits"    - tile
+ *       child  "Fresh Vegetables"       - left rail on the listing page
  *
- * `icon` is a Fluent Emoji Flat name; the app ships a PNG for each one, so the
- * tiles are real artwork instead of stock photos that never match the product.
+ * `icon` is a Fluent Emoji Flat name; the app ships a PNG for each.
  */
 
 /** name, brand, price, mrp, unit, food type, attribute chips */

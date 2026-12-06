@@ -91,8 +91,7 @@ export const logout = asyncHandler(async (req, res) => {
   if (refreshToken) {
     await User.updateOne({ _id: req.user!.id }, { $pull: { refreshTokens: { hash: sha256(refreshToken) } } });
   } else if (req.get('x-session-cookie')) {
-    // A browser whose session cookie is already gone: nothing to revoke, and its
-    // missing cookie must not sign the customer out of their phone too.
+    // cookie already gone: nothing to revoke, and don't log the phone out because of it
   } else {
     await User.updateOne({ _id: req.user!.id }, { $set: { refreshTokens: [] } }); // log out everywhere
   }
@@ -135,7 +134,7 @@ async function signInWithSocial(p: SocialProfile) {
   if (user && user.role !== 'customer') throw new ApiError(403, 'This login is for customers only.');
   if (user && !user.isActive) throw new ApiError(403, 'Your account has been disabled. Please contact support.');
   if (!user) {
-    // No phone yet: a placeholder keeps the unique phone field valid, and the customer adds a real one in their profile.
+    // no phone yet: placeholder keeps the unique index happy, customer adds a real one later
     user = await User.create({
       name: p.name || 'Customer',
       phone: `s${crypto.randomBytes(6).toString('hex')}`,
@@ -155,7 +154,7 @@ export const googleLogin = asyncHandler(async (req, res) => {
   const { googleClientId } = await getIntegrations();
   if (!googleClientId) throw new ApiError(503, 'Login with Google is not switched on yet.');
   const { accessToken, idToken } = req.body as { accessToken?: string; idToken?: string };
-  // The token must have been issued to OUR Google client, or anyone could sign in with another app's token.
+  // token must be issued to our client id, not some other app's
   const info = await getJson<{ aud?: string; azp?: string; email?: string; email_verified?: string | boolean; sub?: string; name?: string }>(
     `https://oauth2.googleapis.com/tokeninfo?${idToken ? 'id_token' : 'access_token'}=${encodeURIComponent(idToken ?? accessToken!)}`,
   );
@@ -192,11 +191,9 @@ export const facebookLogin = asyncHandler(async (req, res) => {
 });
 
 /**
- * Continue with Instagram (Instagram API with Instagram Login). The website
- * sends the one-time code Instagram gave it; only the server knows the app
- * secret, so only the server can turn that code into the customer's Instagram
- * id - a code made for another app is refused by Instagram itself. Instagram
- * shares no email, so the account is matched on the Instagram id alone.
+ * Instagram login. The site sends the one-time code; only the server has the
+ * app secret to exchange it for the Instagram user id. Instagram gives no
+ * email, so accounts are matched on the id.
  */
 export const instagramLogin = asyncHandler(async (req, res) => {
   const { instagramAppId, instagramAppSecret } = await getIntegrations();

@@ -11,7 +11,7 @@ import { Product } from '../src/models/Product';
 import { Order } from '../src/models/Order';
 import { signAccessToken } from '../src/utils/jwt';
 
-/* The app asks the customer to rate a delivered order until every product in it has been rated. */
+/* rate prompt keeps showing until every product in the order is rated */
 test('a delivered, unrated order is offered for rating until rated', { timeout: 900000 }, async () => {
   const db = await MongoMemoryServer.create({ binary: { version: '8.2.6' }, instance: { launchTimeout: 60000 } });
   await mongoose.connect(db.getUri());
