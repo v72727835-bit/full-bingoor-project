@@ -251,10 +251,15 @@ export const riderLocationBody = z.object({
 export const riderDeliveryBody = z.object({ otp: z.string().trim().regex(/^\d{4}$/, 'Enter the 4-digit delivery OTP').optional(), direct: z.boolean().optional(), lat: z.number().min(-90).max(90).optional(), lng: z.number().min(-180).max(180).optional() }).refine((b) => !!b.otp || b.direct, { message: 'Enter the 4-digit delivery OTP' });
 
 /* ---------- admin ---------- */
+const totpCodeField = z.string().trim().regex(/^\d{3}\s?\d{3}$/, 'Enter the 6-digit code');
 export const adminLoginBody = z.object({
   identifier: z.string().trim().min(3),
   password: z.string().min(1),
+  code: totpCodeField.optional(),
 });
+export const adminTwoFactorStartBody = z.object({ password: z.string().min(1) });
+export const adminTwoFactorEnableBody = z.object({ code: totpCodeField });
+export const adminTwoFactorDisableBody = z.object({ password: z.string().min(1), code: totpCodeField });
 
 /** A GST rate (%), or null to go back to the shop-wide default. */
 const gstRateField = z.preprocess((v) => (v === '' ? undefined : v), z.union([z.null(), z.coerce.number().min(0).max(28)]).optional());

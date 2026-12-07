@@ -169,7 +169,7 @@ export const deleteCoupon = async (id: string): Promise<void> => {
 };
 
 /* ---------- my account ---------- */
-export const fetchMe = async (): Promise<AdminUser & { lastLoginAt?: string; createdAt?: string }> =>
+export const fetchMe = async (): Promise<AdminUser & { lastLoginAt?: string; createdAt?: string; twoFactorEnabled?: boolean }> =>
   (await api.get('/admin/me')).data.data;
 
 export const updateMe = async (body: { name?: string; email?: string; phone?: string }): Promise<AdminUser> =>
@@ -180,6 +180,18 @@ export const changeMyPassword = async (
   newPassword: string,
 ): Promise<{ accessToken: string; refreshToken: string }> =>
   (await api.post('/admin/me/password', { currentPassword, newPassword })).data.data;
+
+/* ---------- two-step login ---------- */
+export const startTwoFactor = async (password: string): Promise<{ secret: string; otpauthUrl: string; qrSvg: string }> =>
+  (await api.post('/admin/me/2fa/start', { password })).data.data;
+
+export const enableTwoFactor = async (code: string): Promise<void> => {
+  await api.post('/admin/me/2fa/enable', { code });
+};
+
+export const disableTwoFactor = async (password: string, code: string): Promise<void> => {
+  await api.post('/admin/me/2fa/disable', { password, code });
+};
 
 /* ---------- settings ---------- */
 export const fetchSettings = async (): Promise<Settings> => (await api.get('/admin/settings')).data.data;

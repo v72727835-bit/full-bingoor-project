@@ -104,6 +104,11 @@ export interface IUser {
   /** Wrong sign-in passwords in a row, and when a lock from too many of them ends. */
   failedLogins?: number;
   lockUntil?: Date;
+  /** Admin two-step login: secrets are stored sealed (secretBox). */
+  twoFactorEnabled?: boolean;
+  twoFactorSecret?: string;
+  twoFactorPending?: string;
+  twoFactorLastStep?: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -143,6 +148,10 @@ const userSchema = new Schema<IUser, UserModel, IUserMethods>(
     password: { type: String, required: true, select: false },
     failedLogins: Number,
     lockUntil: Date,
+    twoFactorEnabled: Boolean,
+    twoFactorSecret: { type: String, select: false },
+    twoFactorPending: { type: String, select: false },
+    twoFactorLastStep: { type: Number, select: false },
     role: {
       type: String,
       enum: ['customer', 'rider', 'shop', 'admin', 'seller'],
@@ -230,6 +239,9 @@ const userSchema = new Schema<IUser, UserModel, IUserMethods>(
         delete ret.refreshTokens;
         delete ret.failedLogins;
         delete ret.lockUntil;
+        delete ret.twoFactorSecret;
+        delete ret.twoFactorPending;
+        delete ret.twoFactorLastStep;
         delete ret.__v;
         return ret;
       },

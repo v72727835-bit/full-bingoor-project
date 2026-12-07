@@ -10,6 +10,9 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [seller, setSeller] = useState(true);
+  // Admins with two-step login on are asked for the authenticator code after the password.
+  const [needCode, setNeedCode] = useState(false);
+  const [code, setCode] = useState('');
 
   if (user) return <Navigate to="/" replace />;
 
@@ -18,8 +21,15 @@ export default function LoginPage() {
     setError('');
     setLoading(true);
     try {
-      await login(identifier, password, seller);
+      await login(identifier, password, seller, needCode ? code : undefined);
     } catch (err) {
+      if ((err as { twoFactor?: boolean }).twoFactor) {
+        // The first time this is just the request for the code, not a mistake.
+        if (needCode) setError((err as Error).message);
+        setNeedCode(true);
+        setCode('');
+        return;
+      }
       setError(err instanceof Error ? err.message : 'Login failed');
     } finally {
       setLoading(false);
@@ -55,11 +65,24 @@ export default function LoginPage() {
             required
           />
         </Field>
+        {needCode && !seller && (
+          <Field label="6-digit code from your authenticator app">
+            <input
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/[^\d]/g, '').slice(0, 6))}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              placeholder="123456"
+              autoFocus
+              required
+            />
+          </Field>
+        )}
         <Button type="submit" disabled={loading} style={{ width: '100%', marginTop: 6 }}>
           {loading ? 'Signing in…' : 'Sign in'}
         </Button>
         <div className="login-or"><span>OR</span></div>
-        <button type="button" className="login-switch" onClick={() => { setSeller((v) => !v); setError(''); }}>
+        <button type="button" className="login-switch" onClick={() => { setSeller((v) => !v); setError(''); setNeedCode(false); setCode(''); }}>
           {seller ? 'Admin login' : 'Seller login'}
         </button>
       </form>

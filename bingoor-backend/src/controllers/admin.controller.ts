@@ -19,20 +19,35 @@ import { escapeRegex } from '../utils/helpers';
 import { sha256, signAccessToken, signRefreshToken } from '../utils/jwt';
 import { created, ok, pageMeta } from '../utils/response';
 import { verifyLoginPassword } from '../services/loginGuard.service';
+import { matchTotp, newTotpSecret, otpauthUrl } from '../utils/totp';
+import { open as openSecret, seal } from '../utils/secretBox';
+import { qrSvg } from '../services/barcode';
 
 const MAX_SESSIONS = 5;
 
 /* ============ Auth ============ */
 
 export const login = asyncHandler(async (req, res) => {
-  const { identifier, password } = req.body as { identifier: string; password: string };
+  const { identifier, password, code } = req.body as { identifier: string; password: string; code?: string };
 
   const query = identifier.includes('@')
     ? { email: identifier.toLowerCase(), role: 'admin' }
     : { phone: identifier.replace(/[\s-]/g, '').replace(/^(\+91|91)(?=\d{10}$)/, ''), role: 'admin' };
 
-  const found = await User.findOne(query).select('+password');
-  const user = await verifyLoginPassword(found, password, 'Invalid email/phone or password', JSON.stringify(query));
+  const found = await User.findOne(query).select('+password +twoFactorSecret +twoFactorLastStep');
+  // With two-step login on, the authenticator code is checked after the password,
+  // and a wrong or missing code counts as a failed try.
+  const user = await verifyLoginPassword(found, password, 'Invalid email/phone or password', JSON.stringify(query), async (u) => {
+    if (!u.twoFactorEnabled || !u.twoFactorSecret) return null;
+    if (!code) return new ApiError(401, 'Enter the 6-digit code from your authenticator app.', { twoFactor: true });
+    const step = matchTotp(openSecret(u.twoFactorSecret), code, u.twoFactorLastStep ?? -1);
+    if (step === null) return new ApiError(401, 'That code is not right. Use the newest code in your authenticator app.', { twoFactor: true });
+    const claimed = await User.updateOne(
+      { _id: u._id, $or: [{ twoFactorLastStep: { $exists: false } }, { twoFactorLastStep: { $lt: step } }] },
+      { $set: { twoFactorLastStep: step } },
+    );
+    return claimed.modifiedCount ? null : new ApiError(401, 'That code was already used. Wait for the next one.', { twoFactor: true });
+  });
   if (!user.isActive) throw new ApiError(403, 'Your account has been disabled.');
   if (user.role !== 'admin') throw new ApiError(403, 'This login is for admins only.');
 
@@ -730,7 +745,7 @@ export const deleteCoupon = asyncHandler(async (req, res) => {
 
 /** Current admin's profile (Settings page). */
 export const me = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.user!.id).select('name phone email role warehouse isActive lastLoginAt createdAt')
+  const user = await User.findById(req.user!.id).select('name phone email role warehouse isActive lastLoginAt createdAt twoFactorEnabled')
       .populate('warehouse', 'name');
   if (!user) throw new ApiError(404, 'User not found');
   ok(res, user);
@@ -769,4 +784,53 @@ export const changeMyPassword = asyncHandler(async (req, res) => {
     { $push: { refreshTokens: { $each: [{ hash: sha256(refreshToken), createdAt: new Date() }], $slice: -MAX_SESSIONS } } },
   );
   ok(res, { message: 'Password changed', accessToken, refreshToken });
+});
+
+/* ============ Two-step login (authenticator app) ============ */
+
+async function meWithPassword(id: string, password: string) {
+  const user = await User.findById(id).select('+password +twoFactorSecret +twoFactorPending +twoFactorLastStep');
+  if (!user) throw new ApiError(404, 'User not found');
+  if (!(await user.comparePassword(password))) throw new ApiError(401, 'Current password is wrong');
+  return user;
+}
+
+/** Starts setup: a new secret to scan. Two-step login is on only after `enable` with a code. */
+export const startTwoFactor = asyncHandler(async (req, res) => {
+  const user = await meWithPassword(req.user!.id, (req.body as { password: string }).password);
+  if (user.twoFactorEnabled) throw new ApiError(409, 'Two-step login is already on.');
+  const secret = newTotpSecret();
+  user.twoFactorPending = seal(secret);
+  await user.save();
+  const url = otpauthUrl(secret, user.email || user.phone);
+  ok(res, { secret, otpauthUrl: url, qrSvg: qrSvg(url, 200) });
+});
+
+export const enableTwoFactor = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user!.id).select('+twoFactorPending');
+  if (!user?.twoFactorPending) throw new ApiError(400, 'Start the setup first.');
+  const secret = openSecret(user.twoFactorPending);
+  const step = matchTotp(secret, (req.body as { code: string }).code);
+  if (step === null) throw new ApiError(400, 'That code is not right. Check that the phone time is set automatically and try the newest code.');
+  user.twoFactorSecret = user.twoFactorPending;
+  user.twoFactorPending = undefined;
+  user.twoFactorLastStep = step;
+  user.twoFactorEnabled = true;
+  await user.save();
+  ok(res, { twoFactorEnabled: true });
+});
+
+export const disableTwoFactor = asyncHandler(async (req, res) => {
+  const { password, code } = req.body as { password: string; code: string };
+  const user = await meWithPassword(req.user!.id, password);
+  if (!user.twoFactorEnabled || !user.twoFactorSecret) throw new ApiError(400, 'Two-step login is not on.');
+  if (matchTotp(openSecret(user.twoFactorSecret), code, user.twoFactorLastStep ?? -1) === null) {
+    throw new ApiError(400, 'That code is not right. Use the newest code in your authenticator app.');
+  }
+  user.twoFactorEnabled = false;
+  user.twoFactorSecret = undefined;
+  user.twoFactorPending = undefined;
+  user.twoFactorLastStep = undefined;
+  await user.save();
+  ok(res, { twoFactorEnabled: false });
 });

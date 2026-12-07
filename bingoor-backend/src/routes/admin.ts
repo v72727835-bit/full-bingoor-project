@@ -42,6 +42,9 @@ router.patch('/standard-categories/:id', validate({ params: v.idParam, body: v.s
 router.delete('/standard-categories/:id', validate({ params: v.idParam }), extra.deleteStandardCategory);
 router.patch('/me', validate({ body: v.adminProfileBody }), admin.updateMe);
 router.post('/me/password', validate({ body: v.adminPasswordBody }), admin.changeMyPassword);
+router.post('/me/2fa/start', authLimiter, validate({ body: v.adminTwoFactorStartBody }), admin.startTwoFactor);
+router.post('/me/2fa/enable', authLimiter, validate({ body: v.adminTwoFactorEnableBody }), admin.enableTwoFactor);
+router.post('/me/2fa/disable', authLimiter, validate({ body: v.adminTwoFactorDisableBody }), admin.disableTwoFactor);
 
 router.post('/uploads/images', uploadProductImages, uploads.uploadImages);
 router.post('/uploads/video', uploadProductVideo, uploads.uploadVideo);

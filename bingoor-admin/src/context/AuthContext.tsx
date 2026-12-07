@@ -1,13 +1,15 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import axios from 'axios';
 import { api, getErrorMessage, refreshTokens, setSessionExpiredHandler, tokens } from '../api/client';
 import { AdminUser } from '../types';
 
 interface AuthApi {
   user: AdminUser | null;
   loading: boolean;
-  login: (identifier: string, password: string, asSeller?: boolean) => Promise<void>;
+  /** Throws an Error with `twoFactor: true` when the account needs its authenticator code. */
+  login: (identifier: string, password: string, asSeller?: boolean, code?: string) => Promise<void>;
   logout: () => void;
 }
 
@@ -39,13 +41,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const login = async (identifier: string, password: string, asSeller = false) => {
+  const login = async (identifier: string, password: string, asSeller = false, code?: string) => {
     try {
-      const { data } = await api.post(asSeller ? '/seller/auth/login' : '/admin/auth/login', { identifier, password });
+      const body = { identifier, password, ...(code && !asSeller ? { code } : {}) };
+      const { data } = await api.post(asSeller ? '/seller/auth/login' : '/admin/auth/login', body);
       tokens.save(data.data.accessToken, data.data.user);
       setUser(data.data.user);
     } catch (err) {
-      throw new Error(getErrorMessage(err));
+      const twoFactor = axios.isAxiosError(err) && (err.response?.data as { details?: { twoFactor?: boolean } } | undefined)?.details?.twoFactor === true;
+      throw Object.assign(new Error(getErrorMessage(err)), { twoFactor });
     }
   };
 

@@ -43,7 +43,14 @@ type LoginUser = {
  * handles one machine, this handles many hitting one account.
  * `key` is the normalised sign-in name, used to count tries on names with no account.
  */
-export async function verifyLoginPassword<T extends LoginUser>(user: T | null, password: string, invalidMessage: string, key: string): Promise<T> {
+export async function verifyLoginPassword<T extends LoginUser>(
+  user: T | null,
+  password: string,
+  invalidMessage: string,
+  key: string,
+  /** A second step (admin authenticator code): returns an error to send back, or null. Counts as a failed try. */
+  secondStep?: (user: T) => Promise<ApiError | null>,
+): Promise<T> {
   if (!user) {
     await bcrypt.compare(password, DUMMY_HASH);
     failUnknown(key, invalidMessage);
@@ -70,14 +77,19 @@ export async function verifyLoginPassword<T extends LoginUser>(user: T | null, p
     const current = await User.findById(user._id, { lockUntil: 1 }).lean();
     throw new ApiError(429, lockedMessage(current?.lockUntil ? new Date(current.lockUntil).getTime() : Date.now() + LOCK_MS));
   }
+  let failure = new ApiError(401, invalidMessage);
   if (await user.comparePassword(password)) {
-    await User.updateOne({ _id: user._id, ...unlocked }, { $unset: { failedLogins: 1, lockUntil: 1 } });
-    return user;
+    const second = secondStep ? await secondStep(user) : null;
+    if (!second) {
+      await User.updateOne({ _id: user._id, ...unlocked }, { $unset: { failedLogins: 1, lockUntil: 1 } });
+      return user;
+    }
+    failure = second;
   }
   if ((reserved.failedLogins ?? 0) >= MAX_FAILED_LOGINS) {
     const until = new Date(Date.now() + LOCK_MS);
     await User.updateOne({ _id: user._id }, { $set: { lockUntil: until }, $unset: { failedLogins: 1 } });
     throw new ApiError(429, lockedMessage(until.getTime()));
   }
-  throw new ApiError(401, invalidMessage);
+  throw failure;
 }

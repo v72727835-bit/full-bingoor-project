@@ -6,7 +6,8 @@
  *   # or leave out ADMIN_PASSWORD to get a hidden prompt
  *
  * Phone is required; you log in with email + password. The password never
- * comes from argv. Same phone/email again updates the existing account.
+ * comes from argv. Same phone/email again updates the existing account and
+ * turns off two-step login (for an admin who lost their authenticator phone).
  */
 import { connectDB, disconnectDB } from './config/db';
 import { User } from './models/User';
@@ -34,6 +35,11 @@ async function main() {
     existing.password = password; // pre-save hook hashes it
     existing.role = 'admin';
     existing.isActive = true;
+    // Also the way back in for an admin who lost the phone with the authenticator app.
+    existing.twoFactorEnabled = false;
+    existing.twoFactorSecret = undefined;
+    existing.twoFactorPending = undefined;
+    existing.twoFactorLastStep = undefined;
     await existing.save();
     console.log(`Updated existing user -> admin: ${existing.email} (${existing.phone})`);
   } else {
