@@ -43,7 +43,10 @@ export async function payWithRazorpay(opts: {
       currency: 'INR',
       name: 'Bingoor',
       description: 'Your Bingoor order',
+      image: `${window.location.origin}/logo-mark.png`,
       prefill: { name: opts.name, contact: opts.phone, email: opts.email },
+      // Email is optional for us: Razorpay only asks for it when we already have one to fill in.
+      ...(opts.email ? {} : { hidden: { email: true } }),
       theme: { color: '#B8005F' },
       ...(opts.method && ONLY[opts.method]
         ? { config: { display: { blocks: { only: { name: ONLY[opts.method].name, instruments: ONLY[opts.method].instruments } }, sequence: ['block.only'], preferences: { show_default_blocks: false } } } }
