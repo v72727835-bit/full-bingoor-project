@@ -5,6 +5,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      action:
+        description: 'deploy = normal deploy; web-stop = switch bingoor.com off (API and admin keep running); web-start = switch it back on'
+        type: choice
+        options: [deploy, web-stop, web-start]
+        default: deploy
 
 concurrency:
   group: deploy-production
@@ -20,6 +26,7 @@ jobs:
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          ACTION: ${{ inputs.action || 'deploy' }}
         run: |
           # The key lives in the job's temp folder and is removed after.
           d="$RUNNER_TEMP/ssh"
@@ -28,6 +35,10 @@ jobs:
           printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > "$d/deploy_key"
           chmod 600 "$d/deploy_key"
           ssh-keyscan -H "$DEPLOY_HOST" > "$d/known_hosts" 2>/dev/null
-          # The key is pinned to /usr/local/bin/bingoor-deploy on the server,
-          # so no remote command is sent.
-          ssh -i "$d/deploy_key" -o UserKnownHostsFile="$d/known_hosts" -o BatchMode=yes -o ServerAliveInterval=30 "root@$DEPLOY_HOST"
+          # The key is pinned to /usr/local/bin/bingoor-deploy on the server;
+          # the only words it understands are web-stop / web-start (and apks).
+          cmd=()
+          case "$ACTION" in
+            web-stop|web-start) cmd=("$ACTION") ;;
+          esac
+          ssh -i "$d/deploy_key" -o UserKnownHostsFile="$d/known_hosts" -o BatchMode=yes -o ServerAliveInterval=30 "root@$DEPLOY_HOST" "${cmd[@]}"

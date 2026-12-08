@@ -36,6 +36,9 @@ PROXY_CACHE_DIRS="${PROXY_CACHE_DIRS:-/www/server/nginx/proxy_cache_dir /www/www
 SERVICES=(api web admin)
 PM2_APPS=(bingoor-api bingoor-web bingoor-admin)
 HEALTH_URLS=(http://127.0.0.1:5000/health http://127.0.0.1:3000 http://127.0.0.1:5173)
+# While this file exists the website (bingoor.com) stays switched off, deploys
+# included; the API and admin panel keep running. See "web-stop" below.
+WEB_OFF="$BINGOOR_DATA_DIR/web-off"
 
 # ----------------------------------------------------------------------------
 
@@ -80,12 +83,63 @@ publish_apks() {
   echo "   published $n APK(s) to $dl"
 }
 
+clear_proxy_cache() {
+  local d
+  for d in $PROXY_CACHE_DIRS; do
+    [ -d "$d" ] && find "$d" -mindepth 1 -delete
+  done
+  # A reload keeps nginx's in-memory cache index, which went on serving the old
+  # gzip copy of the homepage; only a full restart drops it.
+  if [ -x /etc/init.d/nginx ]; then
+    /etc/init.d/nginx restart >>"$LOG" 2>&1 9>&- || true
+  elif command -v systemctl >/dev/null 2>&1; then
+    systemctl restart nginx >>"$LOG" 2>&1 9>&- || true
+  fi
+}
+
 # The APK workflow connects with the same key and asks only for this (ssh ... apks):
 # no rebuild, no restart.
-if [ "${SSH_ORIGINAL_COMMAND:-}" = "apks" ]; then
-  say "Publishing the app APKs"
-  publish_apks
-  exit 0
+case "${SSH_ORIGINAL_COMMAND:-}" in
+  apks)
+    say "Publishing the app APKs"
+    publish_apks
+    exit 0
+    ;;
+  web-stop)
+    # Switch the website off until "web-start". API and admin are not touched.
+    say "Switching the website off"
+    mkdir -p "$BINGOOR_DATA_DIR"
+    date > "$WEB_OFF"
+    docker compose stop web >>"$LOG" 2>&1 || fail "could not stop the website container"
+    clear_proxy_cache
+    code=$(curl -s -o /dev/null -m 10 -w '%{http_code}' http://127.0.0.1:3000 || true)
+    echo "   website on port 3000 answers: $code (000 = off)"
+    say "Website is off. API and admin keep running."
+    exit 0
+    ;;
+  web-start)
+    say "Switching the website back on"
+    rm -f "$WEB_OFF"
+    docker compose up -d --no-build web >>"$LOG" 2>&1 || fail "could not start the website container"
+    code=000
+    for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+      code=$(curl -s -o /dev/null -m 10 -w '%{http_code}' http://127.0.0.1:3000 || true)
+      [ "$code" = 200 ] && break
+      sleep 5
+    done
+    echo "   website on port 3000 answers: $code"
+    [ "$code" = 200 ] || fail "the website did not come back"
+    clear_proxy_cache
+    say "Website is on again."
+    exit 0
+    ;;
+esac
+
+# A normal deploy leaves a switched-off website off.
+if [ -f "$WEB_OFF" ]; then
+  SERVICES=(api admin)
+  HEALTH_URLS=(http://127.0.0.1:5000/health http://127.0.0.1:5173)
+  echo "   the website is switched off (web-stop); deploying the API and admin only"
 fi
 
 echo "Bingoor deploy started $(date). Log: $LOG"
@@ -127,7 +181,7 @@ for s in "${SERVICES[@]}"; do
     HAD_PREV=1
   fi
 done
-docker compose build >>"$LOG" 2>&1 || fail "image build failed; nothing was changed"
+docker compose build "${SERVICES[@]}" >>"$LOG" 2>&1 || fail "image build failed; nothing was changed"
 
 # pm2 holds the same ports; free them only now that the build has passed.
 ON_PM2=0
@@ -138,7 +192,7 @@ if command -v pm2 >/dev/null 2>&1 && pm2 describe "${PM2_APPS[0]}" >/dev/null 2>
 fi
 
 say "Starting containers"
-docker compose up -d --remove-orphans >>"$LOG" 2>&1 || true
+docker compose up -d --remove-orphans "${SERVICES[@]}" >>"$LOG" 2>&1 || true
 
 say "Checking the apps"
 sleep 5
@@ -148,7 +202,7 @@ if ! healthy; then
     for s in "${SERVICES[@]}"; do
       docker image inspect "bingoor-$s:prev" >/dev/null 2>&1 && docker tag "bingoor-$s:prev" "bingoor-$s:latest"
     done
-    docker compose up -d --no-build --force-recreate >>"$LOG" 2>&1 || true
+    docker compose up -d --no-build --force-recreate "${SERVICES[@]}" >>"$LOG" 2>&1 || true
   elif [ "$ON_PM2" = 1 ]; then
     say "A site did not come back - going back to pm2"
     docker compose down >>"$LOG" 2>&1 || true
@@ -165,16 +219,7 @@ if [ "$ON_PM2" = 1 ]; then
 fi
 
 say "Clearing the proxy caches"
-for d in $PROXY_CACHE_DIRS; do
-  [ -d "$d" ] && find "$d" -mindepth 1 -delete
-done
-# A reload keeps nginx's in-memory cache index, which went on serving the old
-# gzip copy of the homepage; only a full restart drops it.
-if [ -x /etc/init.d/nginx ]; then
-  /etc/init.d/nginx restart >>"$LOG" 2>&1 9>&- || true
-elif command -v systemctl >/dev/null 2>&1; then
-  systemctl restart nginx >>"$LOG" 2>&1 9>&- || true
-fi
+clear_proxy_cache
 
 say "Publishing the app APKs"
 publish_apks || true
