@@ -29,7 +29,20 @@ export default function PayPage() {
     }
     try {
       setState('paying');
-      const paid = await payWithRazorpay({ keyId, orderId, amountPaise: amount, name: '', method: p.get('m') || undefined });
+      // Fill in what the account already has, so Razorpay doesn't ask for it again.
+      const me = await axios
+        .get<{ data?: { name?: string; phone?: string; email?: string } }>(`${API_URL}/me`, { headers: { Authorization: `Bearer ${token}` }, timeout: 10000 })
+        .then((r) => r.data.data ?? {})
+        .catch(() => ({}) as { name?: string; phone?: string; email?: string });
+      const paid = await payWithRazorpay({
+        keyId,
+        orderId,
+        amountPaise: amount,
+        name: me.name ?? '',
+        phone: me.phone,
+        email: me.email || undefined,
+        method: p.get('m') || undefined,
+      });
       await axios.post(`${API_URL}/orders/online/confirm`, paid, { headers: { Authorization: `Bearer ${token}` }, timeout: 30000 });
       setState('done');
     } catch (e) {

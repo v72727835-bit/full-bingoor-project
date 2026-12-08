@@ -3,6 +3,7 @@ import { Cart } from '../models/Cart';
 import { Order } from '../models/Order';
 import { Product } from '../models/Product';
 import { User } from '../models/User';
+import { productCardsByIds } from './catalog.controller';
 import { ApiError } from '../utils/ApiError';
 import { asyncHandler } from '../utils/asyncHandler';
 import { created, ok } from '../utils/response';
@@ -83,15 +84,9 @@ export const deleteAddress = asyncHandler(async (req, res) => {
 
 /* ---------------- wishlist ---------------- */
 export const getWishlist = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.user!.id)
-    .select('wishlist')
-    .populate({
-      path: 'wishlist',
-      match: { isActive: true },
-      select: 'name slug images price mrp unit stock rating ratingCount shop',
-    })
-    .lean();
-  ok(res, (user?.wishlist ?? []).filter(Boolean));
+  const user = await User.findById(req.user!.id).select('wishlist').lean();
+  // Same card as the listings, so stock ("Notify me" vs ADD) and prices match everywhere.
+  ok(res, await productCardsByIds(user?.wishlist ?? []));
 });
 
 export const addToWishlist = asyncHandler(async (req, res) => {

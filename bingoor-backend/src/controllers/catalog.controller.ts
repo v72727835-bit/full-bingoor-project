@@ -985,6 +985,16 @@ export const publicSettings = asyncHandler(async (_req, res) => {
   });
 });
 
+/** Product cards for a list of ids, in the same order and shape as every other listing (stock, price rules, sizes). */
+export async function productCardsByIds(ids: unknown[]): Promise<Record<string, unknown>[]> {
+  if (!ids.length) return [];
+  const rows = await Product.find({ _id: { $in: ids }, isActive: true }).select(CARD_FIELDS).populate('shop', 'name slug isOpen').lean();
+  const byId = new Map(rows.map((r) => [String(r._id), r]));
+  const cards = ids.map((id) => byId.get(String(id))).filter((p): p is (typeof rows)[number] => !!p).map(toCard);
+  await attachVariants(cards as unknown as Record<string, unknown>[]);
+  return cards as unknown as Record<string, unknown>[];
+}
+
 /** "See all" page under the cart: the admin's cart-row products by sort code. */
 export const pointsProducts = asyncHandler(async (_req, res) => {
   const ids = await pointsProductIds();
