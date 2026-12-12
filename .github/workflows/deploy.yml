@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: 'deploy = normal deploy; web-stop = switch bingoor.com off (API and admin keep running); web-start = switch it back on'
+        description: 'deploy = normal deploy; web-stop / web-start = bingoor.com only; all-stop / all-start = API, website and admin together'
         type: choice
-        options: [deploy, web-stop, web-start]
+        options: [deploy, web-stop, web-start, all-stop, all-start]
         default: deploy
 
 concurrency:
@@ -36,9 +36,9 @@ jobs:
           chmod 600 "$d/deploy_key"
           ssh-keyscan -H "$DEPLOY_HOST" > "$d/known_hosts" 2>/dev/null
           # The key is pinned to /usr/local/bin/bingoor-deploy on the server;
-          # the only words it understands are web-stop / web-start (and apks).
+          # the only words it understands are web-/all-stop, web-/all-start (and apks).
           cmd=()
           case "$ACTION" in
-            web-stop|web-start) cmd=("$ACTION") ;;
+            web-stop|web-start|all-stop|all-start) cmd=("$ACTION") ;;
           esac
           ssh -i "$d/deploy_key" -o UserKnownHostsFile="$d/known_hosts" -o BatchMode=yes -o ServerAliveInterval=30 "root@$DEPLOY_HOST" "${cmd[@]}"

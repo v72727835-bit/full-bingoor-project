@@ -39,6 +39,9 @@ HEALTH_URLS=(http://127.0.0.1:5000/health http://127.0.0.1:3000 http://127.0.0.1
 # While this file exists the website (bingoor.com) stays switched off, deploys
 # included; the API and admin panel keep running. See "web-stop" below.
 WEB_OFF="$BINGOOR_DATA_DIR/web-off"
+# While this file exists everything (API, website, admin) stays switched off,
+# deploys included, until "all-start". MongoDB and the data are not touched.
+ALL_OFF="$BINGOOR_DATA_DIR/all-off"
 
 # ----------------------------------------------------------------------------
 
@@ -83,6 +86,20 @@ publish_apks() {
   echo "   published $n APK(s) to $dl"
 }
 
+healthy() {
+  local url code
+  for url in "${HEALTH_URLS[@]}"; do
+    code=000
+    for _ in 1 2 3 4 5 6 7 8; do
+      code=$(curl -s -o /dev/null -m 10 -w '%{http_code}' "$url" || true)
+      [ "$code" = 200 ] && break
+      sleep 5
+    done
+    printf '   %-32s %s\n' "$url" "$code"
+    [ "$code" = 200 ] || return 1
+  done
+}
+
 clear_proxy_cache() {
   local d
   for d in $PROXY_CACHE_DIRS; do
@@ -117,7 +134,37 @@ case "${SSH_ORIGINAL_COMMAND:-}" in
     say "Website is off. API and admin keep running."
     exit 0
     ;;
+  all-stop)
+    say "Switching everything off (API, website, admin)"
+    mkdir -p "$BINGOOR_DATA_DIR"
+    date > "$ALL_OFF"
+    docker compose stop >>"$LOG" 2>&1 || fail "could not stop the containers"
+    clear_proxy_cache
+    for url in "${HEALTH_URLS[@]}"; do
+      printf '   %-32s %s\n' "$url" "$(curl -s -o /dev/null -m 10 -w '%{http_code}' "$url" || true) (000 = off)"
+    done
+    say "Everything is off. The database and uploads are kept."
+    exit 0
+    ;;
+  all-start)
+    say "Switching everything back on"
+    rm -f "$ALL_OFF"
+    up=(api web admin)
+    urls=("${HEALTH_URLS[@]}")
+    if [ -f "$WEB_OFF" ]; then
+      up=(api admin)
+      urls=(http://127.0.0.1:5000/health http://127.0.0.1:5173)
+      echo "   the website stays off (web-stop is still set)"
+    fi
+    docker compose up -d --no-build "${up[@]}" >>"$LOG" 2>&1 || fail "could not start the containers"
+    HEALTH_URLS=("${urls[@]}")
+    healthy || fail "an app did not come back"
+    clear_proxy_cache
+    say "Everything is on again."
+    exit 0
+    ;;
   web-start)
+    [ -f "$ALL_OFF" ] && fail "everything is switched off; run all-start instead"
     say "Switching the website back on"
     rm -f "$WEB_OFF"
     docker compose up -d --no-build web >>"$LOG" 2>&1 || fail "could not start the website container"
@@ -134,6 +181,12 @@ case "${SSH_ORIGINAL_COMMAND:-}" in
     exit 0
     ;;
 esac
+
+# While everything is switched off, a push changes nothing on the server.
+if [ -f "$ALL_OFF" ]; then
+  say "Everything is switched off (all-stop); nothing deployed. Run all-start to switch it back on."
+  exit 0
+fi
 
 # A normal deploy leaves a switched-off website off.
 if [ -f "$WEB_OFF" ]; then
@@ -159,19 +212,6 @@ if [ -d "$LEGACY/bingoor-backend/uploads" ]; then
   cp -an "$LEGACY/bingoor-backend/uploads/." "$BINGOOR_DATA_DIR/uploads/"
 fi
 
-healthy() {
-  local url code
-  for url in "${HEALTH_URLS[@]}"; do
-    code=000
-    for _ in 1 2 3 4 5 6 7 8; do
-      code=$(curl -s -o /dev/null -m 10 -w '%{http_code}' "$url" || true)
-      [ "$code" = 200 ] && break
-      sleep 5
-    done
-    printf '   %-32s %s\n' "$url" "$code"
-    [ "$code" = 200 ] || return 1
-  done
-}
 
 say "Building images (live sites keep running)"
 HAD_PREV=0
