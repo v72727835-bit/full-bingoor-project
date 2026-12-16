@@ -10,10 +10,11 @@ import { useAuth } from '../context/AuthContext';
 import RiderHome from '../screens/RiderHome';
 import LoginScreen from '../screens/LoginScreen';
 import ForgotPasswordScreen from '../screens/ForgotPasswordScreen';
+import { PrivacyScreen, TermsScreen } from '../screens/LegalScreen';
 import { colors } from '../theme';
 
-export type AuthStackParamList = { Login: undefined; ForgotPassword: undefined };
-export type AppStackParamList = { RiderHome: undefined };
+export type AuthStackParamList = { Login: undefined; ForgotPassword: undefined; Privacy: undefined; Terms: undefined };
+export type AppStackParamList = { RiderHome: undefined; Privacy: undefined; Terms: undefined };
 
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
 const AppStack = createNativeStackNavigator<AppStackParamList>();
@@ -48,7 +49,7 @@ export default function RootNavigator() {
   if (initializing) return <Splash />;
   if (offline) return <Offline onRetry={retry} />;
   return <NavigationContainer theme={navTheme}>
-    {user?.role === 'rider' ? <><AppStack.Navigator screenOptions={{ headerShown: false }}><AppStack.Screen name="RiderHome" component={RiderHome} /></AppStack.Navigator></> : <AuthStack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right' }}><AuthStack.Screen name="Login" component={LoginScreen} /><AuthStack.Screen name="ForgotPassword" component={ForgotPasswordScreen} /></AuthStack.Navigator>}
+    {user?.role === 'rider' ? <><AppStack.Navigator screenOptions={{ headerShown: false }}><AppStack.Screen name="RiderHome" component={RiderHome} /><AppStack.Screen name="Privacy" component={PrivacyScreen} /><AppStack.Screen name="Terms" component={TermsScreen} /></AppStack.Navigator></> : <AuthStack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right' }}><AuthStack.Screen name="Login" component={LoginScreen} /><AuthStack.Screen name="ForgotPassword" component={ForgotPasswordScreen} /><AuthStack.Screen name="Privacy" component={PrivacyScreen} /><AuthStack.Screen name="Terms" component={TermsScreen} /></AuthStack.Navigator>}
   </NavigationContainer>;
 }
 

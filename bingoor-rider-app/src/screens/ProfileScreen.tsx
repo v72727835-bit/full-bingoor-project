@@ -1,6 +1,8 @@
 import { Ionicons } from '@react-native-vector-icons/ionicons/static';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Image, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../components/Button';
 import { ErrorBanner } from '../components/AuthLayout';
 import { fetchRiderProfile, fetchWallet } from '../api/rider';
@@ -9,12 +11,14 @@ import { useAuth } from '../context/AuthContext';
 import { RiderProfile, RiderWallet } from '../types';
 import { colors, radius, shadow } from '../theme';
 import { FadeSlide } from '../components/anim';
+import { AppStackParamList } from '../navigation/RootNavigator';
 
 const LOGO = require('../assets/logo-mark.png');
 const money = (v: number) => `₹${Math.round(v).toLocaleString('en-IN')}`;
 
 export default function ProfileScreen() {
   const { user, signOut } = useAuth();
+  const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const [profile, setProfile] = useState<RiderProfile | null>(null);
   const [wallet, setWallet] = useState<RiderWallet | null>(null);
   const [loading, setLoading] = useState(true);
@@ -65,6 +69,16 @@ export default function ProfileScreen() {
         </>
       ) : null}
 
+      <Text style={styles.sectionTitle}>Legal</Text>
+      <View style={styles.card2}>
+        <Pressable onPress={() => navigation.navigate('Terms')} style={[styles.linkRow, styles.linkBorder]} accessibilityRole="button">
+          <Ionicons name="document-text-outline" size={18} color={colors.primary} /><Text style={styles.linkText}>Terms & Conditions</Text><Ionicons name="chevron-forward" size={18} color={colors.muted} />
+        </Pressable>
+        <Pressable onPress={() => navigation.navigate('Privacy')} style={styles.linkRow} accessibilityRole="button">
+          <Ionicons name="shield-checkmark-outline" size={18} color={colors.primary} /><Text style={styles.linkText}>Privacy Policy</Text><Ionicons name="chevron-forward" size={18} color={colors.muted} />
+        </Pressable>
+      </View>
+
       <Button title="Log out" variant="outline" onPress={() => void signOut()} style={{ marginTop: 22 }} />
       <Text style={styles.version}>Bingoor Rider</Text>
     </ScrollView>
@@ -93,5 +107,8 @@ const styles = StyleSheet.create({
   whName: { color: colors.text, fontWeight: '700', fontSize: 14 },
   noticeRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 9, paddingVertical: 6 },
   noticeText: { flex: 1, color: colors.primaryDark, fontSize: 13.5, lineHeight: 19, fontWeight: '600' },
+  linkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 },
+  linkBorder: { borderBottomWidth: 1, borderBottomColor: colors.border },
+  linkText: { flex: 1, color: colors.text, fontWeight: '700', fontSize: 14 },
   version: { textAlign: 'center', color: colors.muted, fontSize: 12, marginTop: 22 },
 });
