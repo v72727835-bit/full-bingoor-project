@@ -309,6 +309,10 @@ export interface Settings {
   riderCodLimit: number;
   riderDirectDelivery?: boolean;
   coins?: { signupCoins: number; referrerCoins: number; firstOrderCoins: number; orderCoins: number; videoUrl?: string; moreVideosUrl?: string };
+  /** Video on the website's Account page, under the referral code box. */
+  profileVideo?: { enabled: boolean; url?: string; moreUrl?: string };
+  /** Boxes on the website's "Free Gifts & Offers" page: text and optional photos. */
+  giftOffers?: { text: string; images: string[] }[];
   riderPay?: {
     enabled: boolean;
     baseFare: number;

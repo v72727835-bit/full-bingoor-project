@@ -480,6 +480,8 @@ export interface PublicSettings {
   /** Daily cut-off after which cash on delivery is refused. */
   codCutoff?: { enabled: boolean; time: string; blocked: boolean; message: string };
   supportPhone?: string;
+  /** Video on the Account page under the referral code; null while the admin has it off. */
+  profileVideo?: { url: string; moreUrl?: string | null } | null;
   /** Full-screen promo pages shown on a timer. */
   popup?: { enabled: boolean; intervalSeconds: number; pages: { image: string; link?: string | null }[] };
   /** Only the delivery times the admin left on, in order. */
@@ -547,4 +549,10 @@ export interface MediaItem {
   videoType?: 'youtube' | 'vimeo' | 'file';
   /** What to play: an iframe address for YouTube / Vimeo, the file link for a direct video. */
   embedUrl?: string;
+}
+
+/** One box on the "Free Gifts & Offers" page: the admin's text and optional photos. */
+export interface GiftOffer {
+  text: string;
+  images: string[];
 }

@@ -72,6 +72,8 @@ export default function SettingsStorePage() {
       <CodCard settings={settings} subCategories={subCategories} onSave={save} />
       <RiderCard settings={settings} onSave={save} />
       <CoinsCard settings={settings} onSave={save} />
+      <ProfileVideoCard settings={settings} onSave={save} />
+      <GiftOffersCard settings={settings} onSave={save} />
       <RiderPayCard settings={settings} onSave={save} />
       <SellerPayCard settings={settings} onSave={save} />
       <CompanyCard settings={settings} onSave={save} />
@@ -578,6 +580,171 @@ function CoinsCard({ settings, onSave }: { settings: Settings; onSave: (patch: R
       </div>
       <div className="modal-actions">
         <Button onClick={submit} disabled={saving}>{saving ? 'Saving…' : 'Save coins'}</Button>
+      </div>
+    </div>
+  );
+}
+
+/* -------------------- account page video & free gifts -------------------- */
+
+function ProfileVideoCard({ settings, onSave }: { settings: Settings; onSave: (patch: Record<string, unknown>) => Promise<void> }) {
+  const pv = settings.profileVideo ?? { enabled: false, url: '', moreUrl: '' };
+  const [enabled, setEnabled] = useState(!!pv.enabled);
+  const [url, setUrl] = useState(pv.url ?? '');
+  const [more, setMore] = useState(pv.moreUrl ?? '');
+  const [saving, setSaving] = useState(false);
+
+  const submit = async () => {
+    setSaving(true);
+    await onSave({ profileVideo: { enabled, url: url.trim(), moreUrl: more.trim() } });
+    setSaving(false);
+  };
+
+  return (
+    <div className="card card-pad" style={{ marginBottom: 18 }}>
+      <h2 className="card-title">Account page video</h2>
+      <div className="page-subtitle" style={{ marginBottom: 12 }}>
+        Shown on the website&apos;s <b>Account</b> page, just below the referral code box, with a <b>More videos</b> button under it
+        that opens your YouTube channel. Turn it off any time with the switch.
+      </div>
+      <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+        <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
+        <span>Show the video (ON / OFF)</span>
+      </label>
+      <div className="field-row">
+        <div style={{ flex: 1, minWidth: 260 }}>
+          <ProductVideoField
+            label="Video"
+            hint="Upload an MP4 / WebM (up to 30 MB) or paste a YouTube link."
+            value={url}
+            onChange={setUrl}
+            upload={uploadProductVideo}
+            maxMb={30}
+          />
+        </div>
+        <Field label='"More videos" link (your YouTube channel)'>
+          <input value={more} onChange={(e) => setMore(e.target.value)} placeholder="https://www.youtube.com/@bingoor" />
+        </Field>
+      </div>
+      <div className="modal-actions">
+        <Button onClick={submit} disabled={saving}>{saving ? 'Saving…' : 'Save video'}</Button>
+      </div>
+    </div>
+  );
+}
+
+const MAX_OFFER_PHOTOS = 10;
+
+function OfferPhotos({ images, onChange }: { images: string[]; onChange: (next: string[]) => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const room = MAX_OFFER_PHOTOS - images.length;
+
+  const pick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []).slice(0, room);
+    e.target.value = '';
+    if (!files.length) return;
+    setBusy(true);
+    setErr('');
+    try {
+      const urls = await uploadImages(files);
+      onChange([...images, ...urls].slice(0, MAX_OFFER_PHOTOS));
+    } catch (error) {
+      setErr(getErrorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const move = (i: number, by: number) => {
+    const j = i + by;
+    if (j < 0 || j >= images.length) return;
+    const next = [...images];
+    [next[i], next[j]] = [next[j], next[i]];
+    onChange(next);
+  };
+
+  return (
+    <Field label={`Product photos (optional, up to ${MAX_OFFER_PHOTOS}) — the first one shows big`}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'flex-start' }}>
+        {images.map((src, i) => (
+          <div key={`${src}-${i}`} style={{ width: 96, textAlign: 'center' }}>
+            <div style={{ width: 96, height: 96, border: '1px solid var(--border, #475569)', borderRadius: 8, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+              <img src={src} alt={`Photo ${i + 1}`} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 2, marginTop: 4 }}>
+              <Button type="button" size="sm" variant="ghost" onClick={() => move(i, -1)} disabled={i === 0} title="Move left">‹</Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => onChange(images.filter((_, k) => k !== i))} title="Remove photo">✕</Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => move(i, 1)} disabled={i === images.length - 1} title="Move right">›</Button>
+            </div>
+          </div>
+        ))}
+        {room > 0 ? (
+          <div>
+            <input ref={ref} type="file" accept="image/*" multiple hidden onChange={pick} />
+            <Button type="button" size="sm" variant="secondary" onClick={() => ref.current?.click()} disabled={busy}>
+              {busy ? 'Uploading…' : images.length ? 'Add more photos' : 'Upload photos'}
+            </Button>
+            <div className="page-subtitle" style={{ marginTop: 4 }}>You can pick several photos at once.</div>
+          </div>
+        ) : null}
+      </div>
+      {err ? <div style={{ color: 'var(--danger, #ef4444)', fontSize: 12, marginTop: 4 }}>{err}</div> : null}
+    </Field>
+  );
+}
+
+function GiftOffersCard({ settings, onSave }: { settings: Settings; onSave: (patch: Record<string, unknown>) => Promise<void> }) {
+  const [offers, setOffers] = useState<{ text: string; images: string[] }[]>(
+    (settings.giftOffers ?? []).map((o) => ({ text: o.text ?? '', images: [...(o.images ?? [])] })),
+  );
+  const [saving, setSaving] = useState(false);
+
+  const setOffer = (i: number, patch: Partial<{ text: string; images: string[] }>) =>
+    setOffers((cur) => cur.map((o, idx) => (idx === i ? { ...o, ...patch } : o)));
+  const addOffer = () => setOffers((cur) => [...cur, { text: '', images: [] }]);
+  const removeOffer = (i: number) => setOffers((cur) => cur.filter((_, idx) => idx !== i));
+  const moveOffer = (i: number, by: number) =>
+    setOffers((cur) => {
+      const j = i + by;
+      if (j < 0 || j >= cur.length) return cur;
+      const next = [...cur];
+      [next[i], next[j]] = [next[j], next[i]];
+      return next;
+    });
+
+  const submit = async () => {
+    setSaving(true);
+    await onSave({ giftOffers: offers.filter((o) => o.text.trim() || o.images.length) });
+    setSaving(false);
+  };
+
+  return (
+    <div className="card card-pad" style={{ marginBottom: 18 }}>
+      <h2 className="card-title">Free Gifts &amp; Offers</h2>
+      <div className="page-subtitle" style={{ marginBottom: 14 }}>
+        A menu on the website&apos;s Account page, just below <b>Work from home</b>. Each box shows as Offer 1, Offer 2, Offer 3… in
+        this order, with its photos on top (like a product page) and your text below. A box can have text only, photos only, or both.
+      </div>
+      {offers.map((o, i) => (
+        <div key={i} style={{ border: '1px solid var(--border, #334155)', borderRadius: 10, padding: 12, marginBottom: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+            <b>Offer {i + 1}</b>
+            <div style={{ display: 'flex', gap: 4 }}>
+              <Button type="button" size="sm" variant="ghost" onClick={() => moveOffer(i, -1)} disabled={i === 0}>Move up</Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => moveOffer(i, 1)} disabled={i === offers.length - 1}>Move down</Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => removeOffer(i)}>Remove offer</Button>
+            </div>
+          </div>
+          <OfferPhotos images={o.images} onChange={(images) => setOffer(i, { images })} />
+          <Field label="Offer text (shown exactly as you type it, line breaks too)">
+            <textarea rows={5} value={o.text} maxLength={5000} onChange={(e) => setOffer(i, { text: e.target.value })} placeholder="Buy above ₹999 and get a free gift…" />
+          </Field>
+        </div>
+      ))}
+      <Button type="button" size="sm" variant="secondary" onClick={addOffer} style={{ marginBottom: 12 }} disabled={offers.length >= 50}>Add an offer</Button>
+      <div className="modal-actions">
+        <Button onClick={submit} disabled={saving}>{saving ? 'Saving…' : 'Save offers'}</Button>
       </div>
     </div>
   );

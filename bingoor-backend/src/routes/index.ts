@@ -75,6 +75,7 @@ router.get('/products/:idOrSlug', catalogCache, validate({ params: v.idOrSlugPar
 router.get('/products/:id/reviews', catalogCache, validate({ params: v.idParam, query: v.pagination }), reviews.listReviews);
 
 router.get('/settings/public', catalogCache, catalog.publicSettings);
+router.get('/gift-offers', catalogCache, catalog.giftOffers);
 router.get('/festival', catalogCache, validate({ query: v.homeQuery }), catalog.festival);
 router.get('/notices', catalogCache, support.listNotices);
 router.get('/blog', catalogCache, validate({ query: v.pagination }), blog.listPosts);
