@@ -1,12 +1,13 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useRef, useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { getErrorMessage, getFieldErrors } from '../api/client';
 import { AuthLayout, ErrorBanner } from '../components/AuthLayout';
 import { Button } from '../components/Button';
 import { TextField, TextInputRef } from '../components/TextField';
 import { useAuth } from '../context/AuthContext';
 import { AuthStackParamList } from '../navigation/RootNavigator';
+import { colors } from '../theme';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
@@ -39,7 +40,15 @@ export default function LoginScreen({ navigation }: Props) {
     <TextField label="Password" icon="lock-closed-outline" placeholder="Your rider password" value={password} onChangeText={setPassword} error={errors.password} secure inputRef={passwordRef} returnKeyType="done" onSubmitEditing={onSubmit} autoComplete="password" />
     <Button title="Sign in as rider" onPress={onSubmit} loading={submitting} style={{ marginTop: 4 }} />
     <Button title="Forgot password?" variant="outline" onPress={() => navigation.navigate('ForgotPassword')} style={{ marginTop: 8 }} />
+    <Text style={styles.legal}>
+      <Text style={styles.legalLink} onPress={() => navigation.navigate('Terms')} accessibilityRole="link">Terms & Conditions</Text>
+      {'  ·  '}
+      <Text style={styles.legalLink} onPress={() => navigation.navigate('Privacy')} accessibilityRole="link">Privacy Policy</Text>
+    </Text>
   </AuthLayout>;
 }
 
-const styles = StyleSheet.create({});
+const styles = StyleSheet.create({
+  legal: { textAlign: 'center', color: colors.muted, fontSize: 13, marginTop: 16 },
+  legalLink: { color: colors.primaryDark, fontWeight: '700' },
+});
