@@ -516,6 +516,21 @@ export const adminSettingsBody = z
         moreVideosUrl: z.string().trim().max(500).refine((u) => u === '' || /^https?:\/\//i.test(u), 'Enter the full link, starting with https://'),
       })
       .partial(),
+    profileVideo: z
+      .object({
+        enabled: z.boolean(),
+        url: z.string().trim().max(500).refine((u) => u === '' || /^https?:\/\//i.test(u), 'Enter the full link, starting with https://'),
+        moreUrl: z.string().trim().max(500).refine((u) => u === '' || /^https?:\/\//i.test(u), 'Enter the full link, starting with https://'),
+      })
+      .partial(),
+    giftOffers: z
+      .array(
+        z.object({
+          text: z.string().max(5000),
+          images: z.array(z.string().trim().min(1).max(500)).max(10, 'Up to 10 photos per offer'),
+        }),
+      )
+      .max(50, 'Up to 50 offers'),
     riderPay: z
       .object({
         enabled: z.boolean(),

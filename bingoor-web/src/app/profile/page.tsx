@@ -8,12 +8,14 @@ import { fetchUnreadCount } from '../../api/support';
 import { changePassword } from '../../api/auth';
 import { getErrorMessage } from '../../lib/client';
 import { useAuth } from '../../context/AuthContext';
+import { useSettings } from '../../context/SettingsContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useToast } from '../../context/ToastContext';
 import { Crumbs } from '../../components/Crumbs';
 import { Icon, IconName } from '../../components/Icon';
 import { InstallAppButton } from '../../components/InstallAppButton';
 import { RequireAuth } from '../../components/RequireAuth';
+import { CoinVideo } from '../../components/coins/CoinVideo';
 import { ReferralBox } from '../../components/coins/ReferralBox';
 import { Alert, Button, Field, Input } from '../../components/ui';
 import s from './profile.module.css';
@@ -24,6 +26,7 @@ const SHORTCUTS: { href: string; label: string; body: string; icon: IconName }[]
   { href: '/wishlist', label: 'Your wishlist', body: 'Items you saved for later', icon: 'heart' },
   { href: '/coins', label: 'Total coins', body: 'On every shopping you get 50 coins', icon: 'wallet' },
   { href: '/work-from-home', label: 'Work from home', body: 'Share your referral code and earn coins', icon: 'gift' },
+  { href: '/free-gifts', label: 'Free Gifts & Offers', body: 'Gifts and offers running right now', icon: 'tag' },
   { href: '/support', label: 'Chat with customer care', body: 'We reply within a couple of hours', icon: 'chat' },
 ];
 
@@ -32,6 +35,7 @@ function ProfileInner() {
   const { theme, toggle } = useTheme();
   const { show } = useToast();
   const router = useRouter();
+  const profileVideo = useSettings()?.profileVideo;
 
   const [name, setName] = useState(user?.name ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
@@ -107,6 +111,13 @@ function ProfileInner() {
 
       {/* The referral box, and the coin rain for anything earned since the last visit. */}
       <ReferralBox />
+
+      {/* The admin's video (switched on/off in Store settings) with a "More videos" link to the channel. */}
+      {profileVideo?.url ? (
+        <div style={{ marginBottom: 18 }}>
+          <CoinVideo url={profileVideo.url} moreUrl={profileVideo.moreUrl ?? undefined} />
+        </div>
+      ) : null}
 
       <div className={s.cards}>
         {SHORTCUTS.map((item) => (

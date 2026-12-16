@@ -938,6 +938,15 @@ export const festival = asyncHandler(async (req, res) => {
   });
 });
 
+/** "Free Gifts & Offers" page: the admin's boxes in order; a box needs text or at least one photo. */
+export const giftOffers = asyncHandler(async (_req, res) => {
+  const settings = cachedSettings() ?? (await loadSettings()).settings;
+  const offers = (settings.giftOffers ?? [])
+    .map((o) => ({ text: (o.text ?? '').trim(), images: (o.images ?? []).filter(Boolean) }))
+    .filter((o) => o.text || o.images.length);
+  ok(res, offers);
+});
+
 /** Settings every client needs at start-up: festival tab name, app links, delivery promise. */
 export const publicSettings = asyncHandler(async (_req, res) => {
   const settings = cachedSettings() ?? (await loadSettings()).settings;
@@ -949,6 +958,11 @@ export const publicSettings = asyncHandler(async (_req, res) => {
       intervalSeconds: settings.popup?.intervalSeconds ?? 210,
       pages: (settings.popup?.pages ?? []).filter((p) => p.image).map((p) => ({ image: p.image, link: p.link || null })),
     },
+    // Account-page video: only sent while the admin has it switched on.
+    profileVideo:
+      settings.profileVideo?.enabled && settings.profileVideo.url
+        ? { url: settings.profileVideo.url, moreUrl: settings.profileVideo.moreUrl || null }
+        : null,
     appLinks: settings.appLinks ?? {},
     // Only the pages the admin filled in, so an empty one never shows an icon.
     socialLinks: Object.fromEntries(Object.entries(settings.socialLinks ?? {}).filter(([, v]) => typeof v === 'string' && /^https?:\/\//i.test(v))),

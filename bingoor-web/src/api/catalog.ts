@@ -6,6 +6,7 @@ import * as n from '../lib/normalize';
 import {
   Category,
   FestivalPage,
+  GiftOffer,
   Home,
   MediaItem,
   Notice,
@@ -119,6 +120,12 @@ export const deleteReview = async (reviewId: string) => {
 export const fetchFestival = async (): Promise<FestivalPage> => {
   const { data } = await api.get('/festival');
   return n.festival(data.data);
+};
+
+/** Boxes on the "Free Gifts & Offers" page, in the admin's order. */
+export const fetchGiftOffers = async (): Promise<GiftOffer[]> => {
+  const { data } = await api.get('/gift-offers');
+  return (data.data ?? []) as GiftOffer[];
 };
 
 /** Shop-wide bits the client needs at start-up: festival tab name, app links. */

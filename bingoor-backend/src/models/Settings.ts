@@ -41,6 +41,10 @@ export interface ISettings {
   riderDirectDelivery: boolean;
   /** Coin amounts per action, plus the Total coins / Work from home video and channel link. */
   coins: { signupCoins: number; referrerCoins: number; firstOrderCoins: number; orderCoins: number; videoUrl?: string; moreVideosUrl?: string };
+  /** Video on the website's Account page, under the referral code box, with an on/off switch and a "More videos" link. */
+  profileVideo: { enabled: boolean; url?: string; moreUrl?: string };
+  /** "Free Gifts & Offers" page under Work from home: numbered boxes, each with the admin's text and optional photos. */
+  giftOffers: { text: string; images: string[] }[];
   /** How a rider earns per delivery, by distance. */
   riderPay: {
     enabled: boolean;
@@ -190,6 +194,15 @@ const settingsSchema = new Schema<ISettings>(
       orderCoins: { type: Number, default: 50, min: 0 },
       videoUrl: { type: String, trim: true },
       moreVideosUrl: { type: String, trim: true },
+    },
+    profileVideo: {
+      enabled: { type: Boolean, default: false },
+      url: { type: String, trim: true },
+      moreUrl: { type: String, trim: true },
+    },
+    giftOffers: {
+      type: [{ text: { type: String, default: '' }, images: { type: [String], default: [] }, _id: false }],
+      default: [],
     },
     riderPay: {
       enabled: { type: Boolean, default: true },
