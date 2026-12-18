@@ -171,6 +171,7 @@ router.post('/orders/:id/cancel', ...customerOnly, validate({ params: v.idParam,
 router.post('/orders/:id/reorder', ...customerOnly, validate({ params: v.idParam }), orders.reorder);
 /* ============ Rider delivery ============ */
 router.get('/rider/me', protect, authorize('rider'), rider.touchRider, rider.getProfile);
+router.post('/rider/me/delete', authLimiter, protect, authorize('rider'), validate({ body: v.deleteMeBody }), rider.deleteMyAccount);
 router.get('/rider/orders', protect, authorize('rider'), rider.touchRider, validate({ query: v.riderOrdersQuery }), rider.listOrders);
 router.post('/rider/orders/:id/accept', protect, authorize('rider'), validate({ params: v.idParam }), rider.acceptOrder);
 router.get('/rider/road-distance', protect, authorize('rider'), validate({ query: v.roadDistanceQuery }), rider.roadDistance);

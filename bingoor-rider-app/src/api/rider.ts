@@ -90,3 +90,8 @@ export async function submitCash(amount?: number): Promise<WalletTxn> {
   const { data } = await api.post<ApiEnvelope<WalletTxn>>('/rider/wallet/cash-submit', amount ? { amount } : {});
   return data.data;
 }
+
+/** Deletes this delivery partner's account; refused (409, with the reason) while anything is still owed. */
+export async function deleteMyAccount(password: string): Promise<void> {
+  await api.post('/rider/me/delete', { password });
+}

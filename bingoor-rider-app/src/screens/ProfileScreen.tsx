@@ -69,6 +69,16 @@ export default function ProfileScreen() {
         </>
       ) : null}
 
+      <Text style={styles.sectionTitle}>Help</Text>
+      <View style={styles.card2}>
+        <Pressable onPress={() => navigation.navigate('Contact')} style={[styles.linkRow, styles.linkBorder]} accessibilityRole="button">
+          <Ionicons name="chatbubbles-outline" size={18} color={colors.primary} /><Text style={styles.linkText}>Contact us</Text><Ionicons name="chevron-forward" size={18} color={colors.muted} />
+        </Pressable>
+        <Pressable onPress={() => navigation.navigate('DeleteAccount')} style={styles.linkRow} accessibilityRole="button">
+          <Ionicons name="trash-outline" size={18} color="#B91C1C" /><Text style={[styles.linkText, { color: '#B91C1C' }]}>Delete account</Text><Ionicons name="chevron-forward" size={18} color={colors.muted} />
+        </Pressable>
+      </View>
+
       <Text style={styles.sectionTitle}>Legal</Text>
       <View style={styles.card2}>
         <Pressable onPress={() => navigation.navigate('Terms')} style={[styles.linkRow, styles.linkBorder]} accessibilityRole="button">

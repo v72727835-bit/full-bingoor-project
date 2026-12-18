@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { roadRoute, waypointsAlong } from '../services/roadDistance.service';
 import { FilterQuery, Types } from 'mongoose';
 import { Order, IOrder } from '../models/Order';
@@ -7,7 +8,7 @@ import { asyncHandler } from '../utils/asyncHandler';
 import { ok, pageMeta } from '../utils/response';
 import { RequestHandler } from 'express';
 import { autoPauseIfOverLimit, codSummary } from '../services/rider.service';
-import { creditDeliveryEarning } from '../services/riderPay.service';
+import { creditDeliveryEarning, walletSummary } from '../services/riderPay.service';
 import { awardOrderCoins } from '../services/coins.service';
 import { creditSellerEarnings } from '../services/sellerPay.service';
 import { loadSettings } from '../services/settings.service';
@@ -235,4 +236,44 @@ export const route = asyncHandler(async (req, res) => {
   const { fromLat, fromLng, toLat, toLng } = req.query as unknown as { fromLat: number; fromLng: number; toLat: number; toLng: number };
   const r = await roadRoute({ lat: fromLat, lng: fromLng }, { lat: toLat, lng: toLng });
   ok(res, { km: Math.round(r.km * 10) / 10, road: r.road, points: r.points, waypoints: r.points ? waypointsAlong(r.points, 3) : [] });
+});
+
+const money = (v: number) => `Rs ${Math.round(v).toLocaleString('en-IN')}`;
+
+/**
+ * A delivery partner deletes their own account (Play Store rule), after the
+ * password check. Refused while anything is still owed either way: a parcel
+ * on the way, COD cash not yet submitted, or money left in the wallet.
+ * Past orders and passbook rows stay for the books.
+ */
+export const deleteMyAccount = asyncHandler(async (req, res) => {
+  const { password } = req.body as { password: string };
+  const rider = await User.findById(req.user!.id).select('+password');
+  if (!rider) throw new ApiError(404, 'User not found');
+  if (!(await rider.comparePassword(password))) throw new ApiError(401, 'The password is not correct.');
+  if (await Order.exists({ rider: rider._id, status: { $in: ['accepted', 'preparing', 'ready_for_pickup', 'out_for_delivery'] } })) {
+    throw new ApiError(409, 'You have an order to deliver. Finish or cancel it, then delete your account.');
+  }
+  const cod = (await codSummary([rider._id as Types.ObjectId])).get(String(rider._id))?.pending ?? 0;
+  if (cod > 0) throw new ApiError(409, `Submit your COD cash of ${money(cod)} first, then delete your account.`);
+  const wallet = await walletSummary(rider._id as Types.ObjectId);
+  if (wallet.pendingWithdraw > 0) throw new ApiError(409, `Your withdrawal of ${money(wallet.pendingWithdraw)} is still being paid. Delete your account once it is done.`);
+  if (wallet.balance > 0) throw new ApiError(409, `Withdraw your wallet balance of ${money(wallet.balance)} first, then delete your account.`);
+
+  await User.updateOne(
+    { _id: rider._id },
+    {
+      $set: {
+        name: 'Deleted delivery partner',
+        phone: `deleted-${rider._id}`,
+        password: crypto.randomBytes(24).toString('hex'),
+        isActive: false,
+        deletedAt: new Date(),
+        refreshTokens: [],
+        lastSeenAt: null,
+      },
+      $unset: { email: 1, avatar: 1, payout: 1 },
+    },
+  );
+  ok(res, { deleted: true });
 });
