@@ -16,6 +16,10 @@
   line-height: 1.35;
 }
 
+.line > span:last-child {
+  text-align: left;
+}
+
 .line:hover {
   color: var(--brand-text);
 }
@@ -42,7 +46,13 @@
 }
 
 .lg .line {
-  font-size: 16px;
+  font-size: 15.5px;
+}
+
+@media (max-width: 420px) {
+  .lg .line {
+    font-size: 14.5px;
+  }
 }
 
 .lg .wa {
