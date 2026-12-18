@@ -36,7 +36,6 @@ export function ProfileScreen({ active }: TabScreenProps) {
   const cart = useCartSummary();
   const { items: saved } = useWishlist();
   const goToTab = useGoToTab();
-  const toast = useToast();
 
   const confirmSignOut = () =>
     Alert.alert('Sign out of Bingoor?', 'Your cart and saved items stay on your account.', [
@@ -114,10 +113,16 @@ export function ProfileScreen({ active }: TabScreenProps) {
       onPress: () => navigation.navigate('DeleteAccount'),
     },
     {
+      icon: 'document-text-outline',
+      title: 'Terms & conditions',
+      subtitle: 'The rules for using Bingoor',
+      onPress: () => navigation.navigate('Legal', { doc: 'terms' }),
+    },
+    {
       icon: 'shield-checkmark-outline',
-      title: 'Privacy and terms',
+      title: 'Privacy policy',
       subtitle: 'How your data is used',
-      onPress: () => toast.show('Opening this in the app is coming soon'),
+      onPress: () => navigation.navigate('Legal', { doc: 'privacy' }),
     },
   ];
 

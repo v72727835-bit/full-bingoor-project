@@ -9,6 +9,7 @@ import { PopupPages } from '../components/PopupPages';
 import { RateOrderPrompt } from '../components/RateOrderPrompt';
 import { ChangePasswordScreen } from '../screens/ChangePasswordScreen';
 import { DeleteAccountScreen } from '../screens/DeleteAccountScreen';
+import { LegalScreen } from '../screens/LegalScreen';
 import { CheckoutScreen } from '../screens/CheckoutScreen';
 import { EditProfileScreen } from '../screens/EditProfileScreen';
 import { LoginScreen } from '../screens/LoginScreen';
@@ -91,6 +92,7 @@ function AppFlow() {
       <AppStack.Screen name="EditProfile" component={EditProfileScreen} />
       <AppStack.Screen name="ChangePassword" component={ChangePasswordScreen} />
       <AppStack.Screen name="DeleteAccount" component={DeleteAccountScreen} />
+      <AppStack.Screen name="Legal" component={LegalScreen} />
       <AppStack.Screen name="Coins" component={CoinsScreen} />
       <AppStack.Screen name="WorkFromHome" component={WorkFromHomeScreen} />
     </AppStack.Navigator>

@@ -32,6 +32,7 @@ export type AppStackParamList = {
   EditProfile: undefined;
   ChangePassword: undefined;
   DeleteAccount: undefined;
+  Legal: { doc: 'privacy' | 'terms' };
   Coins: undefined;
   WorkFromHome: undefined;
 };
