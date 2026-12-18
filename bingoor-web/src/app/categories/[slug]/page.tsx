@@ -1,5 +1,6 @@
 'use client';
 
+import { SpecialSlide } from '../../../components/SpecialSlide';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -110,6 +111,8 @@ export default function CategoryPage() {
         {category ? <ShareButtons title={category.name} compact /> : null}
       </header>
 
+      {/* Special order tab when the admin picked this category (or one above it). */}
+      <SpecialSlide categoryIds={[category?.id]} />
       <div className={s.catBody}>
         <ProductListView
           base={{ category: slug }}

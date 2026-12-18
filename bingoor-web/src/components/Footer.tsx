@@ -11,6 +11,7 @@ import { API_URL } from '../lib/config';
 import { LanguageMenu } from './LanguageMenu';
 import { InstallAppButton } from './InstallAppButton';
 import { AppDownloads } from './AppDownloads';
+import { SpecialOrderLines } from './SpecialOrderLines';
 import s from './Footer.module.css';
 
 /**
@@ -102,6 +103,8 @@ export function Footer() {
                 </span>
                 <Icon name="arrow-right" size={16} />
               </InstallAppButton>
+              {/* Desktop: the WhatsApp special-order line fills the space beside the apps. */}
+              <SpecialOrderLines show="whatsapp" className={s.waDesk} />
             </div>
           </div>
 
@@ -170,6 +173,11 @@ export function Footer() {
             <Link href="/videos" className={s.colLink}>Videos</Link>
           </nav>
         </div>
+
+        {/* Special orders: call line on desktop (WhatsApp is up beside the apps);
+            both lines on phones, centred with room around them. */}
+        <SpecialOrderLines show="call" className={`${s.special} ${s.deskOnlyBlock}`} />
+        <SpecialOrderLines className={`${s.special} ${s.phoneOnly}`} />
 
         <div className={s.base}>
           <span>© 2026 www.bingoor.com. All rights reserved.</span>

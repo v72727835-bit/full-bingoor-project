@@ -16,6 +16,7 @@ import { Icon, IconName } from '../../components/Icon';
 import { InstallAppButton } from '../../components/InstallAppButton';
 import { RequireAuth } from '../../components/RequireAuth';
 import { CoinVideo } from '../../components/coins/CoinVideo';
+import { SpecialOrderLines } from '../../components/SpecialOrderLines';
 import { ReferralBox } from '../../components/coins/ReferralBox';
 import { Alert, Button, Field, Input } from '../../components/ui';
 import s from './profile.module.css';
@@ -217,6 +218,9 @@ function ProfileInner() {
           Logout
         </Button>
       </div>
+
+      {/* Special order call / WhatsApp, with room under Logout (admin switch). */}
+      <SpecialOrderLines size="lg" className={s.special} />
     </div>
   );
 }

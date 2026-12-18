@@ -1,5 +1,6 @@
 'use client';
 
+import { SpecialSlide } from '../../../components/SpecialSlide';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -158,6 +159,8 @@ export default function ProductPage() {
 
   return (
     <div className="page rise">
+      {/* Special order tab when this product's category is one the admin picked. */}
+      <SpecialSlide categoryIds={[p.category?.id]} />
       <Crumbs
         trail={[
           ...(p.category?.slug ? [{ label: p.category.name, href: `/categories/${p.category.slug}` }] : []),

@@ -136,3 +136,8 @@
   text-align: center;
   flex-shrink: 0;
 }
+
+/* Special order lines under Logout. */
+.special {
+  padding: 40px 0 28px;
+}

@@ -1,0 +1,82 @@
+/* Right-edge tab: only the arrow shows while parked; the panel slides out beside it. */
+.dock {
+  position: fixed;
+  right: 0;
+  top: 42%;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  transform: translateX(calc(100% - 30px));
+  transition: transform 0.35s var(--ease, ease);
+  max-width: min(360px, calc(100vw - 24px));
+  pointer-events: none;
+}
+
+.dock[data-open='true'] {
+  transform: translateX(0);
+}
+
+.arrow {
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 44px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 10px 0 0 10px;
+  background: #d92d20;
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+}
+
+.panel {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 14px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--line, #e5e5e5);
+  border-right: 0;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  min-height: 52px;
+}
+
+.text {
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--ink, #111);
+  line-height: 1.35;
+}
+
+.num {
+  color: #d92d20;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.wa {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #25d366;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-2, #f2f2f2);
+  color: var(--ink-2, #333);
+  flex-shrink: 0;
+  cursor: pointer;
+}

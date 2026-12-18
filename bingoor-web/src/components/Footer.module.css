@@ -291,3 +291,33 @@
 .afterApps {
   margin-top: 24px;
 }
+
+/* ---- special order lines ---- */
+.special {
+  padding: 28px 0 36px;
+}
+
+.waDesk,
+.deskOnlyBlock {
+  display: none !important;
+}
+
+@media (max-width: 899px) {
+  .special.phoneOnly {
+    padding: 44px 0 52px;
+  }
+}
+
+@media (min-width: 900px) {
+  .phoneOnly {
+    display: none !important;
+  }
+  .deskOnlyBlock {
+    display: flex !important;
+  }
+  .waDesk {
+    display: flex !important;
+    align-self: center;
+    margin-left: auto;
+  }
+}

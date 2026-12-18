@@ -480,6 +480,10 @@ export interface PublicSettings {
   /** Daily cut-off after which cash on delivery is refused. */
   codCutoff?: { enabled: boolean; time: string; blocked: boolean; message: string };
   supportPhone?: string;
+  /** Special order call / WhatsApp lines; null while the admin has them off. */
+  specialOrder?: { callNumber: string | null; whatsappNumber: string | null } | null;
+  /** Message that slides in on these categories (ids include every category under the chosen ones). */
+  specialSlide?: { message: string; callNumber: string | null; whatsappNumber: string | null; intervalSeconds: number; categoryIds: string[] } | null;
   /** Video on the Account page under the referral code; null while the admin has it off. */
   profileVideo?: { url: string; moreUrl?: string | null } | null;
   /** Full-screen promo pages shown on a timer. */
