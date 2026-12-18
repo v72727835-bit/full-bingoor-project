@@ -311,6 +311,16 @@ export interface Settings {
   coins?: { signupCoins: number; referrerCoins: number; firstOrderCoins: number; orderCoins: number; videoUrl?: string; moreVideosUrl?: string };
   /** Video on the website's Account page, under the referral code box. */
   profileVideo?: { enabled: boolean; url?: string; moreUrl?: string };
+  /** Special order call / WhatsApp lines and the sliding message on chosen categories. */
+  specialOrder?: {
+    enabled: boolean;
+    callNumber: string;
+    whatsappNumber: string;
+    slideEnabled: boolean;
+    slideMessage: string;
+    slideIntervalSeconds: number;
+    slideCategories: (CategoryRef | string)[];
+  };
   /** Boxes on the website's "Free Gifts & Offers" page: text and optional photos. */
   giftOffers?: { text: string; images: string[] }[];
   riderPay?: {

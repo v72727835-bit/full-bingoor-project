@@ -15,6 +15,8 @@ interface Cache {
   settings: SettingsLean;
   sixDay: Set<string>;
   codOff: Set<string>;
+  /** Categories (with everything under them) that show the special-order slide. */
+  specialSlide: Set<string>;
 }
 
 const TTL_MS = 30_000;
@@ -48,11 +50,12 @@ export async function getSettingsDoc(): Promise<SettingsLean> {
 
 async function build(): Promise<Cache> {
   const settings = await getSettingsDoc();
-  const [sixDay, codOff] = await Promise.all([
+  const [sixDay, codOff, specialSlide] = await Promise.all([
     withDescendants(settings.sixDay?.categories ?? []),
     withDescendants(settings.cod?.disabledCategories ?? []),
+    withDescendants(settings.specialOrder?.slideCategories ?? []),
   ]);
-  return { at: Date.now(), settings, sixDay, codOff };
+  return { at: Date.now(), settings, sixDay, codOff, specialSlide };
 }
 
 export async function loadSettings(): Promise<Cache> {

@@ -43,6 +43,22 @@ export interface ISettings {
   coins: { signupCoins: number; referrerCoins: number; firstOrderCoins: number; orderCoins: number; videoUrl?: string; moreVideosUrl?: string };
   /** Video on the website's Account page, under the referral code box, with an on/off switch and a "More videos" link. */
   profileVideo: { enabled: boolean; url?: string; moreUrl?: string };
+  /**
+   * Special orders: a call number and a WhatsApp number shown in the website
+   * footer, on the app home and on both Account pages while `enabled` is on.
+   * `slide*` is the message that slides in from the side on the chosen
+   * categories (and every category and product under them).
+   */
+  specialOrder: {
+    enabled: boolean;
+    callNumber: string;
+    whatsappNumber: string;
+    slideEnabled: boolean;
+    slideMessage: string;
+    /** How often the message slides out again, in seconds. */
+    slideIntervalSeconds: number;
+    slideCategories: Types.ObjectId[];
+  };
   /** "Free Gifts & Offers" page under Work from home: numbered boxes, each with the admin's text and optional photos. */
   giftOffers: { text: string; images: string[] }[];
   /** How a rider earns per delivery, by distance. */
@@ -199,6 +215,15 @@ const settingsSchema = new Schema<ISettings>(
       enabled: { type: Boolean, default: false },
       url: { type: String, trim: true },
       moreUrl: { type: String, trim: true },
+    },
+    specialOrder: {
+      enabled: { type: Boolean, default: false },
+      callNumber: { type: String, default: '', trim: true },
+      whatsappNumber: { type: String, default: '', trim: true },
+      slideEnabled: { type: Boolean, default: false },
+      slideMessage: { type: String, default: 'For special order call at', trim: true },
+      slideIntervalSeconds: { type: Number, default: 60, min: 5 },
+      slideCategories: [{ type: Schema.Types.ObjectId, ref: 'Category' }],
     },
     giftOffers: {
       type: [{ text: { type: String, default: '' }, images: { type: [String], default: [] }, _id: false }],

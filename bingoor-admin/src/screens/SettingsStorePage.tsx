@@ -72,6 +72,7 @@ export default function SettingsStorePage() {
       <CodCard settings={settings} subCategories={subCategories} onSave={save} />
       <RiderCard settings={settings} onSave={save} />
       <CoinsCard settings={settings} onSave={save} />
+      <SpecialOrderCard settings={settings} categories={categories} onSave={save} />
       <ProfileVideoCard settings={settings} onSave={save} />
       <GiftOffersCard settings={settings} onSave={save} />
       <RiderPayCard settings={settings} onSave={save} />
@@ -580,6 +581,161 @@ function CoinsCard({ settings, onSave }: { settings: Settings; onSave: (patch: R
       </div>
       <div className="modal-actions">
         <Button onClick={submit} disabled={saving}>{saving ? 'Saving…' : 'Save coins'}</Button>
+      </div>
+    </div>
+  );
+}
+
+/* ----------------------------- special orders ----------------------------- */
+
+function SpecialOrderCard({
+  settings,
+  categories,
+  onSave,
+}: {
+  settings: Settings;
+  categories: Category[];
+  onSave: (patch: Record<string, unknown>) => Promise<void>;
+}) {
+  const so = settings.specialOrder;
+  const [enabled, setEnabled] = useState(!!so?.enabled);
+  const [callNumber, setCallNumber] = useState(so?.callNumber ?? '');
+  const [whatsappNumber, setWhatsappNumber] = useState(so?.whatsappNumber ?? '');
+  const [slideEnabled, setSlideEnabled] = useState(!!so?.slideEnabled);
+  const [slideMessage, setSlideMessage] = useState(so?.slideMessage || 'For special order call at');
+  // Shown in minutes when it divides evenly, so 120 s reads as "2 minutes".
+  const startSeconds = so?.slideIntervalSeconds ?? 60;
+  const [unit, setUnit] = useState<'sec' | 'min'>(startSeconds % 60 === 0 ? 'min' : 'sec');
+  const [interval, setIntervalValue] = useState(String(startSeconds % 60 === 0 ? startSeconds / 60 : startSeconds));
+  const [picked, setPicked] = useState(() => new Set((so?.slideCategories ?? []).map(idOf)));
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState('');
+
+  // Main categories with their sub categories under them.
+  const tree = useMemo(() => {
+    const active = categories.filter((c) => c.level <= 2);
+    const byOrder = (a: Category, b: Category) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name);
+    return active
+      .filter((c) => c.level === 1)
+      .sort(byOrder)
+      .map((main) => ({ main, subs: active.filter((c) => c.level === 2 && c.parent === main._id).sort(byOrder) }));
+  }, [categories]);
+
+  const toggle = (id: string) =>
+    setPicked((cur) => {
+      const next = new Set(cur);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const submit = async () => {
+    const n = Number(interval);
+    if (!Number.isFinite(n) || n <= 0) {
+      setErr('Enter how often the message comes out');
+      return;
+    }
+    const seconds = Math.round(unit === 'min' ? n * 60 : n);
+    if (seconds < 5) {
+      setErr('The shortest gap is 5 seconds');
+      return;
+    }
+    if ((enabled || slideEnabled) && !callNumber.trim() && !whatsappNumber.trim()) {
+      setErr('Enter the call number or the WhatsApp number first');
+      return;
+    }
+    setErr('');
+    setSaving(true);
+    await onSave({
+      specialOrder: {
+        enabled,
+        callNumber: callNumber.trim(),
+        whatsappNumber: whatsappNumber.trim(),
+        slideEnabled,
+        slideMessage: slideMessage.trim(),
+        slideIntervalSeconds: seconds,
+        slideCategories: [...picked],
+      },
+    });
+    setSaving(false);
+  };
+
+  return (
+    <div className="card card-pad" style={{ marginBottom: 18 }}>
+      <h2 className="card-title">Special orders (call &amp; WhatsApp)</h2>
+      <div className="page-subtitle" style={{ marginBottom: 12 }}>
+        &quot;For Special order call at …&quot; and &quot;For Special order send WhatsApp message&quot;. Tapping the number starts a call;
+        tapping the WhatsApp line opens WhatsApp with this number.
+      </div>
+      <div className="field-row">
+        <Field label="Call number">
+          <input value={callNumber} onChange={(e) => setCallNumber(e.target.value)} placeholder="1234567897" inputMode="tel" />
+        </Field>
+        <Field label="WhatsApp number (with country code)">
+          <input value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value)} placeholder="+91 98765 43210" inputMode="tel" />
+        </Field>
+      </div>
+      <label style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '4px 0 18px' }}>
+        <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
+        <span>
+          Show both lines (YES / NO) — website footer (desktop &amp; mobile), website Account page, app Home (bottom) and app
+          Account page
+        </span>
+      </label>
+
+      <div className="stat-label" style={{ marginBottom: 4 }}>
+        Sliding message on categories
+      </div>
+      <div className="page-subtitle" style={{ marginBottom: 10 }}>
+        Slides in from the side with a ✕, goes back after 1 second leaving only an arrow, and slides out again after the gap
+        below. If the customer taps ✕ it stays parked. Shows in the ticked categories, all categories under them and on every
+        product page inside them — app, website mobile and desktop.
+      </div>
+      <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+        <input type="checkbox" checked={slideEnabled} onChange={(e) => setSlideEnabled(e.target.checked)} />
+        <span>Show the sliding message (ON / OFF)</span>
+      </label>
+      <div className="field-row">
+        <Field label="Message (the call number is added after it)">
+          <input value={slideMessage} onChange={(e) => setSlideMessage(e.target.value)} maxLength={200} />
+        </Field>
+        <Field label="Comes out again every">
+          <div style={{ display: 'flex', gap: 8 }}>
+            <input type="number" min={1} value={interval} onChange={(e) => setIntervalValue(e.target.value)} style={{ width: 110 }} />
+            <select value={unit} onChange={(e) => setUnit(e.target.value as 'sec' | 'min')}>
+              <option value="sec">Seconds</option>
+              <option value="min">Minutes</option>
+            </select>
+          </div>
+        </Field>
+      </div>
+      <div className="stat-label" style={{ margin: '8px 0 4px' }}>
+        Categories
+      </div>
+      <div className="page-subtitle" style={{ marginBottom: 10 }}>
+        Tick a main category to cover everything inside it, or tick single sub categories.
+      </div>
+      {tree.map(({ main, subs }) => (
+        <div key={main._id} style={{ marginBottom: 10 }}>
+          <label className="checkbox-row" style={{ fontWeight: 600 }}>
+            <input type="checkbox" checked={picked.has(main._id)} onChange={() => toggle(main._id)} />
+            <span>{main.name}</span>
+          </label>
+          {subs.length > 0 && !picked.has(main._id) && (
+            <div className="picker-grid" style={{ marginLeft: 24, marginTop: 4 }}>
+              {subs.map((c) => (
+                <label key={c._id} className="checkbox-row picker-item">
+                  <input type="checkbox" checked={picked.has(c._id)} onChange={() => toggle(c._id)} />
+                  <span>{c.name}</span>
+                </label>
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
+      <ErrorBanner message={err} />
+      <div className="modal-actions">
+        <Button onClick={submit} disabled={saving}>{saving ? 'Saving…' : 'Save special orders'}</Button>
       </div>
     </div>
   );

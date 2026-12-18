@@ -45,12 +45,14 @@ async function adminSettingsView() {
     .populate('festival.sections.category', 'name slug level')
     .populate('sixDay.categories', 'name slug level')
     .populate('cod.disabledCategories', 'name slug level')
+    .populate('specialOrder.slideCategories', 'name slug level')
     .populate('cartPoints.suggestions', 'name unit');
   if (!doc) return null;
   const settings = doc.toObject();
   const present = <T>(list: T[] | undefined) => (list ?? []).filter((x) => x != null);
   if (settings.sixDay) settings.sixDay.categories = present(settings.sixDay.categories);
   if (settings.cod) settings.cod.disabledCategories = present(settings.cod.disabledCategories);
+  if (settings.specialOrder) settings.specialOrder.slideCategories = present(settings.specialOrder.slideCategories);
   if (settings.cartPoints) settings.cartPoints.suggestions = present(settings.cartPoints.suggestions);
   return settings;
 }

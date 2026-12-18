@@ -949,7 +949,10 @@ export const giftOffers = asyncHandler(async (_req, res) => {
 
 /** Settings every client needs at start-up: festival tab name, app links, delivery promise. */
 export const publicSettings = asyncHandler(async (_req, res) => {
-  const settings = cachedSettings() ?? (await loadSettings()).settings;
+  const loaded = await loadSettings();
+  const settings = loaded.settings;
+  const so = settings.specialOrder;
+  const digits = (n?: string) => (n ?? '').replace(/[^0-9+]/g, '');
   const live = await getIntegrations();
   ok(res, {
     festival: { enabled: settings.festival?.enabled ?? false, name: settings.festival?.name || 'Festival', banner: settings.festival?.banner || null },
@@ -972,6 +975,24 @@ export const publicSettings = asyncHandler(async (_req, res) => {
     codMessage: settings.cod?.message,
     codCutoff: codTimeBlocked(settings),
     supportPhone: settings.supportPhone ?? '',
+    // Special order lines (footer, app home, Account pages): only while switched on
+    // and at least one number is filled in.
+    specialOrder:
+      so?.enabled && (digits(so.callNumber) || digits(so.whatsappNumber))
+        ? { callNumber: so.callNumber || null, whatsappNumber: so.whatsappNumber || null }
+        : null,
+    // The message that slides in on the chosen categories. `categoryIds` already
+    // includes every category under the chosen ones.
+    specialSlide:
+      so?.slideEnabled && (digits(so.callNumber) || digits(so.whatsappNumber))
+        ? {
+            message: so.slideMessage || 'For special order call at',
+            callNumber: so.callNumber || null,
+            whatsappNumber: so.whatsappNumber || null,
+            intervalSeconds: Math.max(5, so.slideIntervalSeconds || 60),
+            categoryIds: [...loaded.specialSlide],
+          }
+        : null,
     // Only the slots the admin left on, so a hidden slot disappears from every client.
     deliverySlots: (settings.deliverySlots ?? []).filter((s) => s.enabled).map((s) => ({ key: s.key, label: s.label })),
     twoHourCharge: settings.twoHourCharge ?? { enabled: false, amount: 0 },

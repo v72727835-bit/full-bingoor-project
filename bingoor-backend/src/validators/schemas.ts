@@ -523,6 +523,17 @@ export const adminSettingsBody = z
         moreUrl: z.string().trim().max(500).refine((u) => u === '' || /^https?:\/\//i.test(u), 'Enter the full link, starting with https://'),
       })
       .partial(),
+    specialOrder: z
+      .object({
+        enabled: z.boolean(),
+        callNumber: z.string().trim().max(20).regex(/^\+?[0-9 -]*$/, 'Only digits, spaces, - and a leading +'),
+        whatsappNumber: z.string().trim().max(20).regex(/^\+?[0-9 -]*$/, 'Only digits, spaces, - and a leading +'),
+        slideEnabled: z.boolean(),
+        slideMessage: z.string().trim().max(200),
+        slideIntervalSeconds: z.coerce.number().int().min(5).max(86_400),
+        slideCategories: z.array(objectId).max(200),
+      })
+      .partial(),
     giftOffers: z
       .array(
         z.object({
