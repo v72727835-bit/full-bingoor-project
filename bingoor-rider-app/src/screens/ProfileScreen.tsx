@@ -80,7 +80,7 @@ export default function ProfileScreen() {
       </View>
 
       <Button title="Log out" variant="outline" onPress={() => void signOut()} style={{ marginTop: 22 }} />
-      <Text style={styles.version}>Bingoor Rider</Text>
+      <Text style={styles.version}>Bingoor Delivery Partner</Text>
     </ScrollView>
   );
 }

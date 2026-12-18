@@ -82,7 +82,7 @@ export function Footer() {
             <div className={s.appRow} style={{ flexWrap: 'wrap' }}>
               {[
                 { key: 'android', label: 'Bingoor', small: 'Android app', href: apps.android || `${DOWNLOADS}/bingoor-customer.apk`, icon: 'android' as const },
-                { key: 'rider', label: 'Rider app', small: 'Android', href: fix(rawApps.rider) || `${DOWNLOADS}/bingoor-rider.apk`, icon: 'android' as const },
+                { key: 'rider', label: 'Delivery Partner', small: 'Android app', href: fix(rawApps.rider) || `${DOWNLOADS}/bingoor-rider.apk`, icon: 'android' as const },
               ].map((a) => (
                 <a key={a.key} href={a.href} className={s.store} target="_blank" rel="noopener noreferrer">
                   <Icon name={a.icon} size={20} />

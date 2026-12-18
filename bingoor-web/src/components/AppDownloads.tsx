@@ -30,7 +30,7 @@ export function AppDownloads() {
     },
     {
       key: 'rider',
-      name: 'Bingoor Rider',
+      name: 'Bingoor Delivery Partner',
       who: 'For delivery partners',
       line: 'Get new pickups with a loud bell, deliver with the customer OTP.',
       href: links.rider || `${DOWNLOADS}/bingoor-rider.apk${V}`,

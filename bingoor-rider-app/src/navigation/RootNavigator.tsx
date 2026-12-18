@@ -26,7 +26,7 @@ function Splash() {
       <FadeSlide>
         <Pulse style={styles.splashLogo}><Image source={LOGO} style={styles.splashLogoImg} /></Pulse>
       </FadeSlide>
-      <FadeSlide delay={120}><Text style={styles.brand}>Bingoor Rider</Text></FadeSlide>
+      <FadeSlide delay={120}><Text style={styles.brand}>Bingoor Delivery Partner</Text></FadeSlide>
       <FadeSlide delay={220}><Text style={styles.splashTag}>Deliver happiness, earn every ride</Text></FadeSlide>
       <ActivityIndicator color={colors.primary} style={{ marginTop: 22 }} />
     </View>

@@ -68,7 +68,7 @@ class RingModule(private val ctx: ReactApplicationContext) : ReactContextBaseJav
     prefs.edit().putBoolean("asked_battery", true).apply()
     try {
       // open the battery optimisation list; the direct-request permission gets sideloaded APKs
-      // flagged as harmful by MIUI / Play Protect. Rider picks Bingoor Rider there.
+      // flagged as harmful by MIUI / Play Protect. Rider picks Bingoor Delivery Partner there.
       val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
       intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
       app.startActivity(intent)
