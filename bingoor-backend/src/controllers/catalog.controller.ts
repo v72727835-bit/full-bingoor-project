@@ -953,6 +953,11 @@ export const publicSettings = asyncHandler(async (_req, res) => {
   const settings = loaded.settings;
   const so = settings.specialOrder;
   const digits = (n?: string) => (n ?? '').replace(/[^0-9+]/g, '');
+  const slideOn = !!(so?.slideEnabled && (digits(so.callNumber) || digits(so.whatsappNumber)) && loaded.specialSlide.size);
+  // Slugs too: some app screens only know the aisle by its slug.
+  const slideSlugs = slideOn
+    ? (await Category.find({ _id: { $in: [...loaded.specialSlide] } }).select('slug').lean()).map((c) => c.slug).filter(Boolean)
+    : [];
   const live = await getIntegrations();
   ok(res, {
     festival: { enabled: settings.festival?.enabled ?? false, name: settings.festival?.name || 'Festival', banner: settings.festival?.banner || null },
@@ -984,13 +989,14 @@ export const publicSettings = asyncHandler(async (_req, res) => {
     // The message that slides in on the chosen categories. `categoryIds` already
     // includes every category under the chosen ones.
     specialSlide:
-      so?.slideEnabled && (digits(so.callNumber) || digits(so.whatsappNumber))
+      slideOn && so
         ? {
             message: so.slideMessage || 'For special order call at',
             callNumber: so.callNumber || null,
             whatsappNumber: so.whatsappNumber || null,
             intervalSeconds: Math.max(5, so.slideIntervalSeconds || 60),
             categoryIds: [...loaded.specialSlide],
+            categorySlugs: slideSlugs,
           }
         : null,
     // Only the slots the admin left on, so a hidden slot disappears from every client.

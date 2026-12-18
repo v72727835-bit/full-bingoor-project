@@ -54,6 +54,7 @@ test('special order numbers and the sliding category message follow the admin sw
     const ids = new Set(s.specialSlide.categoryIds);
     assert.ok(ids.has(String(grocery._id)) && ids.has(String(atta._id)) && ids.has(String(rice._id)));
     assert.ok(!ids.has(String(snacks._id)));
+    assert.deepEqual(new Set(s.specialSlide.categorySlugs), new Set([grocery.slug, atta.slug, rice.slug]));
 
     // Bad input is refused.
     assert.equal((await patch({ specialOrder: { callNumber: 'call me' } })).status, 400);

@@ -1,4 +1,5 @@
 import { Ionicons } from '@react-native-vector-icons/ionicons/static';
+import { SpecialSlide } from '../components/SpecialOrder';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -692,6 +693,8 @@ export function ProductDetailScreen() {
           hint={`${myComment.length}/1000`}
         />
       </Sheet>
+      {/* Special order tab when this product's aisle is one the admin picked. */}
+      <SpecialSlide categoryKeys={[product.category?._id, product.category?.slug]} />
     </View>
   );
 }

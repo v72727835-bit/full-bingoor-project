@@ -1,4 +1,5 @@
 import Icon from '@react-native-vector-icons/ionicons/static';
+import { SpecialSlide } from '../components/SpecialOrder';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -277,6 +278,8 @@ export function CategoryBrowseScreen() {
           <Icon name="chevron-forward" size={ms(17)} color={c.onBrand} />
         </Pressable>
       ) : null}
+      {/* Special order tab when the admin picked this aisle (or one above it). */}
+      <SpecialSlide categoryKeys={[page?._id, params.slug, activeChild?._id, activeSlug]} />
     </View>
   );
 }

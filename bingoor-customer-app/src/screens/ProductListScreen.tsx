@@ -1,4 +1,5 @@
 import { Ionicons } from '@react-native-vector-icons/ionicons/static';
+import { SpecialSlide } from '../components/SpecialOrder';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -196,6 +197,7 @@ export function ProductListScreen() {
           )}
         />
       )}
+      <SpecialSlide categoryKeys={[params.category]} />
     </Screen>
   );
 }

@@ -1,4 +1,5 @@
 import { Ionicons } from '@react-native-vector-icons/ionicons/static';
+import { SpecialOrderLines } from '../components/SpecialOrder';
 import { useNavigation } from '@react-navigation/native';
 import React, { useEffect, useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, StatusBar, StyleSheet, View } from 'react-native';
@@ -189,6 +190,11 @@ export function ProfileScreen({ active }: TabScreenProps) {
             Sign out
           </Txt>
         </Pressable>
+
+        {/* Special order call / WhatsApp with plenty of room under Sign out (admin switch). */}
+        <View style={styles.special}>
+          <SpecialOrderLines large />
+        </View>
 
         <FollowUs />
 
@@ -470,6 +476,7 @@ const styles = themed(({ c }) => ({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: c.border,
   },
+  special: { paddingTop: space.huge, paddingBottom: space.xl },
   signOutText: { marginLeft: space.sm },
 
   footer: { alignItems: 'center', marginTop: space.xxxl },

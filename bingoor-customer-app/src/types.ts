@@ -501,6 +501,17 @@ export interface PublicSettings {
   paymentOptions?: PayOptionDef[];
   /** Full-screen promo pages shown on a timer. */
   popup?: { enabled: boolean; intervalSeconds: number; pages: { image: string; link?: string | null }[] };
+  /** Special order call / WhatsApp lines; null while the admin has them off. */
+  specialOrder?: { callNumber: string | null; whatsappNumber: string | null } | null;
+  /** Message that slides in on these categories (and everything under them). */
+  specialSlide?: {
+    message: string;
+    callNumber: string | null;
+    whatsappNumber: string | null;
+    intervalSeconds: number;
+    categoryIds: string[];
+    categorySlugs?: string[];
+  } | null;
 }
 
 export interface FestivalSection {

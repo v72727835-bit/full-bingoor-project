@@ -1,4 +1,5 @@
 import Icon from '@react-native-vector-icons/ionicons/static';
+import { SpecialOrderLines } from './SpecialOrder';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   FlatList,
@@ -378,6 +379,11 @@ export function HomeSectionView({
 /** Footer at the end of the feed. */
 export function FeedFooter() {
   return (
+    <>
+      {/* Special order lines (admin switch) take the top; the Bingoor block moves down. */}
+      <View style={styles.specialTop}>
+        <SpecialOrderLines />
+      </View>
     <View style={styles.footer}>
       <Txt style={styles.footerMark} numberOfLines={1} adjustsFontSizeToFit>
         Bingoor
@@ -395,6 +401,7 @@ export function FeedFooter() {
         </Txt>
       </View>
     </View>
+    </>
   );
 }
 
@@ -501,6 +508,7 @@ const styles = themed(({ c }) => ({
   storeName: { marginTop: space.sm },
   storeMeta: { flexDirection: 'row', alignItems: 'center', gap: ms(3), marginTop: ms(2) },
 
+  specialTop: { paddingTop: space.xxl },
   footer: { alignItems: 'center', paddingHorizontal: gutter, paddingTop: space.xxxl, paddingBottom: space.xxxl, gap: ms(6) },
   footerMark: { fontSize: ms(44), lineHeight: ms(50), fontWeight: '800', letterSpacing: -1.2, color: c.borderStrong, textAlign: 'center' },
   footerLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: ms(4), marginTop: ms(4) },
